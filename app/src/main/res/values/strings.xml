@@ -35,6 +35,12 @@
     <string name="error_unauthorized">Invalid email or password.</string>
     <string name="error_session_expired">Your session has ended. Please sign in again.</string>
     <string name="error_forbidden">Access denied.</string>
+    <string name="error_bot_challenge_required">Complete the security verification challenge to continue.</string>
+    <string name="error_bot_challenge_failed">Security verification failed. Please try again.</string>
+    <string name="error_bot_challenge_unavailable">Security verification is temporarily unavailable. Please try again shortly.</string>
+    <string name="turnstile_challenge_title">Security verification</string>
+    <string name="turnstile_challenge_subtitle">Complete the check below to continue.</string>
+    <string name="turnstile_challenge_cancel">Cancel</string>
     <string name="error_not_found">Requested resource was not found.</string>
     <string name="error_conflict">This request conflicts with existing account data.</string>
     <string name="error_email_already_exists">An account with this email already exists.</string>

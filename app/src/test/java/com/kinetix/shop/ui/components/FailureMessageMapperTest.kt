@@ -60,6 +60,14 @@ class FailureMessageMapperTest {
             FailureMessageMapper.resolveSpec(ForbiddenFailure("FORBIDDEN")),
         )
         assertEquals(
+            FailureTextSpec(R.string.error_bot_challenge_required),
+            FailureMessageMapper.resolveSpec(ForbiddenFailure("BOT_CHALLENGE_REQUIRED")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_bot_challenge_failed),
+            FailureMessageMapper.resolveSpec(ForbiddenFailure("BOT_CHALLENGE_FAILED")),
+        )
+        assertEquals(
             FailureTextSpec(R.string.error_not_found),
             FailureMessageMapper.resolveSpec(NotFoundFailure("HTTP_404")),
         )

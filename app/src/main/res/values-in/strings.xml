@@ -35,6 +35,12 @@
     <string name="error_unauthorized">Email atau kata sandi salah.</string>
     <string name="error_session_expired">Sesi Anda telah berakhir. Silakan masuk kembali.</string>
     <string name="error_forbidden">Akses ditolak.</string>
+    <string name="error_bot_challenge_required">Selesaikan verifikasi keamanan untuk melanjutkan.</string>
+    <string name="error_bot_challenge_failed">Verifikasi keamanan gagal. Silakan coba lagi.</string>
+    <string name="error_bot_challenge_unavailable">Verifikasi keamanan sedang tidak tersedia. Silakan coba lagi nanti.</string>
+    <string name="turnstile_challenge_title">Verifikasi keamanan</string>
+    <string name="turnstile_challenge_subtitle">Selesaikan pemeriksaan di bawah ini untuk melanjutkan.</string>
+    <string name="turnstile_challenge_cancel">Batal</string>
     <string name="error_not_found">Data yang diminta tidak ditemukan.</string>
     <string name="error_conflict">Permintaan ini bertentangan dengan data akun yang sudah ada.</string>
     <string name="error_email_already_exists">Akun dengan email ini sudah terdaftar.</string>

@@ -52,7 +52,14 @@ object FailureMessageMapper {
                 }
                 FailureTextSpec(resId)
             }
-            is ForbiddenFailure -> FailureTextSpec(R.string.error_forbidden)
+            is ForbiddenFailure -> {
+                val resId = when (failure.code) {
+                    "BOT_CHALLENGE_REQUIRED" -> R.string.error_bot_challenge_required
+                    "BOT_CHALLENGE_FAILED" -> R.string.error_bot_challenge_failed
+                    else -> R.string.error_forbidden
+                }
+                FailureTextSpec(resId)
+            }
             is NotFoundFailure -> {
                 val resId = when (failure.code) {
                     "PRODUCT_NOT_IN_CATALOG" -> R.string.error_product_not_in_catalog
@@ -118,6 +125,7 @@ object FailureMessageMapper {
                     "stale" -> R.string.error_search_index_unavailable
                     "CATALOG_UNAVAILABLE" -> R.string.error_cart_catalog_unavailable
                     "CART_UNAVAILABLE" -> R.string.error_cart_unavailable
+                    "BOT_CHALLENGE_UNAVAILABLE" -> R.string.error_bot_challenge_unavailable
                     else -> R.string.error_unavailable
                 }
                 FailureTextSpec(resId)

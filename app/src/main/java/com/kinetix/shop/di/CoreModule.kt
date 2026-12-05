@@ -12,6 +12,7 @@ import com.kinetix.shop.core.config.AppConfigCheckResult
 import com.kinetix.shop.core.config.AppConfigValid
 import com.kinetix.shop.core.config.AppConfigValidator
 import com.kinetix.shop.core.config.NetworkPolicy
+import com.kinetix.shop.core.config.TurnstileConfig
 import com.kinetix.shop.core.network.RequestCorrelationInterceptor
 import com.kinetix.shop.core.network.RequestCorrelationRecorder
 import com.kinetix.shop.services.config.FeatureFlagProvider
@@ -73,6 +74,17 @@ object CoreModule {
         return AppConfigValidator().validate(
             httpBase = BuildConfig.HTTP_BASE,
             wsBase = BuildConfig.WS_BASE,
+        )
+    }
+
+    @Provides
+    @Singleton
+    fun provideTurnstileConfig(
+        configCheckResult: AppConfigCheckResult,
+    ): TurnstileConfig {
+        val validConfig = configCheckResult as? AppConfigValid ?: return TurnstileConfig()
+        return TurnstileConfig(
+            baseUrl = validConfig.config.httpBase,
         )
     }
 

@@ -51,15 +51,22 @@ class FakeIdentityApiService : IdentityApiService {
         throw UnsupportedOperationException("updateProfileHandler not configured")
     }
 
+    var lastRegisterTurnstileToken: String? = null
+    var lastLoginTurnstileToken: String? = null
+
     override suspend fun register(
         request: CredentialsRequestDto,
+        turnstileToken: String?,
     ): Response<SessionTokensResponseDto> {
+        lastRegisterTurnstileToken = turnstileToken
         return registerHandler(request)
     }
 
     override suspend fun login(
         request: CredentialsRequestDto,
+        turnstileToken: String?,
     ): Response<LoginResponseDto> {
+        lastLoginTurnstileToken = turnstileToken
         return loginHandler(request)
     }
 

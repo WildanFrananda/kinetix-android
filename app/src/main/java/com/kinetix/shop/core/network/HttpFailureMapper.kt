@@ -51,6 +51,7 @@ class HttpFailureMapper @Inject constructor(
 
             403 -> ForbiddenFailure(
                 code = code,
+                challengeUrl = parsed?.challengeUrl,
                 requestId = resolvedRequestId,
             )
 

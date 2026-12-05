@@ -312,4 +312,50 @@ class AuthRepositoryImplTest {
         assertTrue(failure is ConflictFailure)
         assertEquals("EMAIL_ALREADY_EXISTS", (failure as ConflictFailure).code)
     }
+
+    @Test
+    fun forwardsTrimmedTurnstileTokenOnSignInAndRegister() = runTest {
+        val apiService = FakeIdentityApiService().apply {
+            loginHandler = {
+                Response.success(
+                    LoginResponseDto(
+                        mfaRequired = true,
+                        challengeToken = "chal-1",
+                        expiresIn = 300L,
+                        passkeys = false,
+                    )
+                )
+            }
+            registerHandler = {
+                Response.success(
+                    201,
+                    SessionTokensResponseDto(
+                        accessToken = "acc-9",
+                        refreshToken = "ref-9",
+                        expiresIn = 900L,
+                        tokenType = "Bearer",
+                        user = AuthenticatedUserDto(
+                            id = 9L,
+                            email = "buyer@kinetix.test",
+                            role = "customer",
+                            principalId = "usr-9",
+                        ),
+                    ),
+                )
+            }
+        }
+        val repository = AuthRepositoryImpl(
+            apiService = apiService,
+            safeApiCaller = safeApiCaller,
+            errorParser = errorParser,
+            tokenStore = FakeTokenStore(),
+            sessionRepository = FakeSessionRepository(),
+            clock = FakeClock(),
+        )
+
+        repository.signIn("buyer@kinetix.test", "secret", "tok-login")
+        repository.register("buyer@kinetix.test", "StrongPass123!", "tok-reg")
+        assertEquals("tok-login", apiService.lastLoginTurnstileToken)
+        assertEquals("tok-reg", apiService.lastRegisterTurnstileToken)
+    }
 }

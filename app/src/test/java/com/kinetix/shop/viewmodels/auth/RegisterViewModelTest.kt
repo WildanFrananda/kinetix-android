@@ -1,6 +1,8 @@
 package com.kinetix.shop.viewmodels.auth
 
+import com.kinetix.shop.core.config.TurnstileConfig
 import com.kinetix.shop.core.failure.ConflictFailure
+import com.kinetix.shop.core.failure.ForbiddenFailure
 import com.kinetix.shop.core.result.Err
 import com.kinetix.shop.core.result.Ok
 import com.kinetix.shop.fakes.FakeAuthRepository
@@ -8,6 +10,7 @@ import com.kinetix.shop.models.auth.StoredSession
 import com.kinetix.shop.models.ids.AccountId
 import com.kinetix.shop.models.ids.PrincipalId
 import com.kinetix.shop.state.common.FormAuthenticatedUiState
+import com.kinetix.shop.state.common.FormBotChallengeRequiredUiState
 import com.kinetix.shop.state.common.FormErrorUiState
 import com.kinetix.shop.state.common.FormIdleUiState
 import kotlinx.coroutines.Dispatchers
@@ -80,5 +83,48 @@ class RegisterViewModelTest {
         advanceUntilIdle()
 
         assertEquals(FormErrorUiState(conflict), viewModel.uiState.value)
+    }
+
+    @Test
+    fun emitsBotChallengeStateAndForwardsTokenOnRetry() = runTest(testDispatcher) {
+        val repository = FakeAuthRepository().apply {
+            registerResult = Err(ForbiddenFailure(code = "BOT_CHALLENGE_REQUIRED"))
+        }
+        val viewModel = RegisterViewModel(
+            authRepository = repository,
+            turnstileConfig = TurnstileConfig(
+                baseUrl = "https://api.wildanfrananda.my.id",
+            ),
+        )
+
+        viewModel.register(email = "new@kinetix.test", password = "password12345")
+        advanceUntilIdle()
+
+        assertEquals(
+            FormBotChallengeRequiredUiState(
+                challengeUrl = "https://api.wildanfrananda.my.id/api/v1/edge/turnstile/challenge",
+            ),
+            viewModel.uiState.value,
+        )
+
+        val session = StoredSession(
+            accessToken = "acc-3",
+            refreshToken = "ref-3",
+            expiresAtEpochSeconds = 1_700_000_900L,
+            accountId = AccountId(9L),
+            principalId = PrincipalId("usr-9"),
+            email = "new@kinetix.test",
+        )
+        repository.registerResult = Ok(session)
+
+        viewModel.register(
+            email = "new@kinetix.test",
+            password = "password12345",
+            turnstileToken = "cf-reg-token",
+        )
+        advanceUntilIdle()
+
+        assertEquals("cf-reg-token", repository.lastRegisterTurnstileToken)
+        assertEquals(FormAuthenticatedUiState, viewModel.uiState.value)
     }
 }

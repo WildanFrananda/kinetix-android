@@ -24,6 +24,7 @@ data class ApiErrorResponseDto(
     val title: String? = null,
     val status: Int? = null,
     val detail: String? = null,
+    val challengeUrl: String? = null,
     @SerialName("request_id")
     val requestId: String? = null,
 )
