@@ -22,13 +22,17 @@ import com.kinetix.shop.repositories.review.ReviewRepository
 import com.kinetix.shop.repositories.review.ReviewRepositoryImpl
 import com.kinetix.shop.repositories.search.SearchRepository
 import com.kinetix.shop.repositories.search.SearchRepositoryImpl
+import com.kinetix.shop.repositories.wallet.WalletRepository
+import com.kinetix.shop.repositories.wallet.WalletRepositoryImpl
 import com.kinetix.shop.services.auth.InMemoryMfaChallengeStore
 import com.kinetix.shop.services.auth.MfaChallengeStore
 import com.kinetix.shop.services.local.CatalogCacheStore
 import com.kinetix.shop.services.local.OutboxStore
+import com.kinetix.shop.services.local.PendingTransactionStore
 import com.kinetix.shop.services.local.ProfileCacheStore
 import com.kinetix.shop.services.local.RoomCatalogCacheStore
 import com.kinetix.shop.services.local.RoomOutboxStore
+import com.kinetix.shop.services.local.RoomPendingTransactionStore
 import com.kinetix.shop.services.local.RoomProfileCacheStore
 import com.kinetix.shop.services.location.AddressGeocoder
 import com.kinetix.shop.services.location.AndroidAddressGeocoder
@@ -105,6 +109,12 @@ abstract class CoreBindingsModule {
     abstract fun bindOutboxStore(
         impl: RoomOutboxStore,
     ): OutboxStore
+
+    @Binds
+    @Singleton
+    abstract fun bindPendingTransactionStore(
+        impl: RoomPendingTransactionStore,
+    ): PendingTransactionStore
 
     @Binds
     @Singleton
@@ -207,4 +217,10 @@ abstract class CoreBindingsModule {
     abstract fun bindReviewRepository(
         impl: ReviewRepositoryImpl,
     ): ReviewRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindWalletRepository(
+        impl: WalletRepositoryImpl,
+    ): WalletRepository
 }

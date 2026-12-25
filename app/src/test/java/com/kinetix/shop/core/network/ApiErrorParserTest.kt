@@ -60,6 +60,23 @@ class ApiErrorParserTest {
             """{"type":"https://tools.ietf.org/html/rfc9110","title":"One or more validation errors occurred.","status":400,"traceId":"tr-2"}"""
         )
         assertTrue(parser.isServiceJsonError(problemJsonDto))
+        assertEquals("400", problemJsonDto?.status?.content)
+
+        val paymentCancelConflictDto = parser.parse(
+            """{"error":"Top-up can no longer be cancelled","code":"TOP_UP_NOT_CANCELLABLE","referenceNumber":"TOPUP-20261224-0001","status":"SUCCESS"}"""
+        )
+        assertTrue(parser.isServiceJsonError(paymentCancelConflictDto))
+        assertEquals("TOP_UP_NOT_CANCELLABLE", parser.extractErrorCode(paymentCancelConflictDto))
+        assertEquals("TOPUP-20261224-0001", paymentCancelConflictDto?.referenceNumber)
+        assertEquals("SUCCESS", paymentCancelConflictDto?.status?.content)
+
+        val paymentPendingLimitDto = parser.parse(
+            """{"error":"You already have a pending top-up","code":"PENDING_TOP_UP_LIMIT_EXCEEDED","limit":"1","referenceNumber":"TOPUP-20261224-0001"}"""
+        )
+        assertTrue(parser.isServiceJsonError(paymentPendingLimitDto))
+        assertEquals("PENDING_TOP_UP_LIMIT_EXCEEDED", parser.extractErrorCode(paymentPendingLimitDto))
+        assertEquals("1", paymentPendingLimitDto?.limit)
+        assertEquals("TOPUP-20261224-0001", paymentPendingLimitDto?.referenceNumber)
 
         val gateway401Dto = parser.parse("""{"message":"Unauthorized"}""")
         assertFalse(parser.isServiceJsonError(gateway401Dto))

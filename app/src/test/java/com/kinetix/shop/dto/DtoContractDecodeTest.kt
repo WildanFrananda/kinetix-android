@@ -20,6 +20,10 @@ import com.kinetix.shop.dto.review.MerchantReviewsResponseDto
 import com.kinetix.shop.dto.review.ProductReviewsResponseDto
 import com.kinetix.shop.dto.search.SearchProductsResponseDto
 import com.kinetix.shop.dto.search.SearchSuggestionsResponseDto
+import com.kinetix.shop.dto.wallet.TopUpPolicyResponseDto
+import com.kinetix.shop.dto.wallet.TopUpRequestDto
+import com.kinetix.shop.dto.wallet.TopUpResponseDto
+import com.kinetix.shop.dto.wallet.WalletBalanceResponseDto
 import java.lang.reflect.Type
 import java.math.BigDecimal
 import kotlinx.serialization.json.JsonElement
@@ -189,5 +193,87 @@ class DtoContractDecodeTest {
         )
         assertEquals(500, ownerVoucher.quota)
         assertEquals(137, ownerVoucher.usedCount)
+    }
+
+    @Test
+    fun decodesPaymentWalletAndTopUpDtosFromPublishedSamplesAndEncodesExactTopUpBody() {
+        val walletFound = decodeViaRetrofit<WalletBalanceResponseDto>(
+            """{"id":4821,"ownerPrincipalId":"0f8b6c1e-5a2d-4c3b-9e7f-1a2b3c4d5e6f","ownerType":"CUSTOMER","exists":true,"availableBalance":1650000.00,"heldOrPendingBalance":0.00,"currency":"IDR"}"""
+        )
+        assertEquals(4821L, walletFound.id)
+        assertTrue(walletFound.exists)
+        assertEquals(BigDecimal("1650000.00"), BigDecimal(walletFound.availableBalance.content))
+        assertEquals("IDR", walletFound.currency)
+
+        val walletNotYet = decodeViaRetrofit<WalletBalanceResponseDto>(
+            """{"id":null,"ownerPrincipalId":"0f8b6c1e-5a2d-4c3b-9e7f-1a2b3c4d5e6f","ownerType":"CUSTOMER","exists":false,"availableBalance":0.00,"heldOrPendingBalance":0.00,"currency":"IDR"}"""
+        )
+        assertNull(walletNotYet.id)
+        assertEquals(false, walletNotYet.exists)
+        assertEquals(BigDecimal("0.00"), BigDecimal(walletNotYet.availableBalance.content))
+
+        val policy = decodeViaRetrofit<TopUpPolicyResponseDto>(
+            """{"currency":"IDR","maximumAmount":2000000.00,"maximumWalletBalance":2000000.00,"maximumPendingCount":1,"activePendingCount":0,"activePendingReferenceNumber":null,"methods":{"MIDTRANS_VA":{"minimumAmount":20000.00,"adminFeeType":"FLAT","adminFeeAmount":4500.00,"adminFeeBps":0,"expiryMinutes":120,"supportedBanks":["BCA","BNI","BRI","CIMB","PERMATA"]},"MIDTRANS_QRIS":{"minimumAmount":1000.00,"adminFeeType":"PERCENTAGE_BPS_CEIL","adminFeeAmount":0.00,"adminFeeBps":70,"expiryMinutes":15,"supportedBanks":[]}}}"""
+        )
+        assertEquals("IDR", policy.currency)
+        assertEquals(1, policy.maximumPendingCount)
+        assertNull(policy.activePendingReferenceNumber)
+        assertEquals(BigDecimal("20000.00"), BigDecimal(policy.methods.getValue("MIDTRANS_VA").minimumAmount.content))
+        assertEquals(BigDecimal("4500.00"), BigDecimal(policy.methods.getValue("MIDTRANS_VA").adminFeeAmount.content))
+        assertEquals(70, policy.methods.getValue("MIDTRANS_QRIS").adminFeeBps)
+        assertEquals(15, policy.methods.getValue("MIDTRANS_QRIS").expiryMinutes)
+
+        val topUpCharged = decodeViaRetrofit<TopUpResponseDto>(
+            """{"referenceNumber":"TOPUP-7c1e2f0a-3b4d-4e5f-9a8b-1c2d3e4f5a6b","status":"PENDING","amount":150000.00,"adminFee":4500.00,"totalAmount":154500.00,"paymentMethod":"MIDTRANS_VA","instructions":{"bank":"BCA","virtualAccountNumber":"70012845561937","qrCodeUrl":null,"expiresAt":"2026-10-23 12:15:00"}}"""
+        )
+        assertEquals("PENDING", topUpCharged.status)
+        assertEquals(BigDecimal("4500.00"), BigDecimal(topUpCharged.adminFee.content))
+        assertEquals(BigDecimal("154500.00"), BigDecimal(topUpCharged.totalAmount.content))
+        assertEquals("BCA", topUpCharged.instructions?.bank)
+        assertEquals("70012845561937", topUpCharged.instructions?.virtualAccountNumber)
+        assertNull(topUpCharged.instructions?.qrCodeUrl)
+        assertEquals("2026-10-23 12:15:00", topUpCharged.instructions?.expiresAt)
+
+        val topUpReplayed = decodeViaRetrofit<TopUpResponseDto>(
+            """{"referenceNumber":"TOPUP-7c1e2f0a-3b4d-4e5f-9a8b-1c2d3e4f5a6b","status":"SUCCESS","amount":150000.00,"adminFee":4500.00,"totalAmount":154500.00,"paymentMethod":"MIDTRANS_VA","instructions":null}"""
+        )
+        assertEquals("SUCCESS", topUpReplayed.status)
+        assertNull(topUpReplayed.instructions)
+
+        val topUpPendingQris = decodeViaRetrofit<TopUpResponseDto>(
+            """{"referenceNumber":"TOPUP-3c1f9a2e-7b4d-4e8a-9f60-2d5b8c7a1e43","status":"PENDING","amount":250000.00,"adminFee":1750.00,"totalAmount":251750.00,"paymentMethod":"MIDTRANS_QRIS","instructions":{"bank":null,"virtualAccountNumber":null,"qrCodeUrl":"https://payments.example.com/v2/qris/2f4c6e8a-0b1d-4f3a-8c5e-7a9b1d3f5e60/qr-code","expiresAt":"2026-10-22 10:30:00"}}"""
+        )
+        assertEquals("MIDTRANS_QRIS", topUpPendingQris.paymentMethod)
+        assertEquals(BigDecimal("1750.00"), BigDecimal(topUpPendingQris.adminFee.content))
+        assertEquals(BigDecimal("251750.00"), BigDecimal(topUpPendingQris.totalAmount.content))
+        assertNull(topUpPendingQris.instructions?.bank)
+        assertEquals(
+            "https://payments.example.com/v2/qris/2f4c6e8a-0b1d-4f3a-8c5e-7a9b1d3f5e60/qr-code",
+            topUpPendingQris.instructions?.qrCodeUrl,
+        )
+
+        val topUpConcluded = decodeViaRetrofit<TopUpResponseDto>(
+            """{"referenceNumber":"TOPUP-3c1f9a2e-7b4d-4e8a-9f60-2d5b8c7a1e43","status":"EXPIRED","amount":250000.00,"adminFee":1750.00,"totalAmount":251750.00,"paymentMethod":"MIDTRANS_QRIS","instructions":null}"""
+        )
+        assertEquals("EXPIRED", topUpConcluded.status)
+        assertNull(topUpConcluded.instructions)
+
+        val topUpCancelled = decodeViaRetrofit<TopUpResponseDto>(
+            """{"referenceNumber":"TOPUP-7c1e2f0a-3b4d-4e5f-9a8b-1c2d3e4f5a6b","status":"CANCELLED","amount":150000.00,"adminFee":4500.00,"totalAmount":154500.00,"paymentMethod":"MIDTRANS_VA","instructions":null}"""
+        )
+        assertEquals("CANCELLED", topUpCancelled.status)
+        assertNull(topUpCancelled.instructions)
+
+        val vaEncoded = json.encodeToString(
+            TopUpRequestDto.serializer(),
+            TopUpRequestDto(amount = 150000L, paymentMethod = "MIDTRANS_VA", bank = "BCA"),
+        )
+        assertEquals("""{"amount":150000,"paymentMethod":"MIDTRANS_VA","bank":"BCA"}""", vaEncoded)
+
+        val qrisEncoded = json.encodeToString(
+            TopUpRequestDto.serializer(),
+            TopUpRequestDto(amount = 250000L, paymentMethod = "MIDTRANS_QRIS", bank = null),
+        )
+        assertEquals("""{"amount":250000,"paymentMethod":"MIDTRANS_QRIS"}""", qrisEncoded)
     }
 }

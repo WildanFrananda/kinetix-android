@@ -1,0 +1,432 @@
+package com.kinetix.shop.viewmodels.wallet
+
+import com.kinetix.shop.core.config.NetworkPolicy
+import com.kinetix.shop.core.failure.ForbiddenFailure
+import com.kinetix.shop.core.failure.StorageFailure
+import com.kinetix.shop.core.failure.StorageFailureReason
+import com.kinetix.shop.core.failure.TopUpLimitExceededFailure
+import com.kinetix.shop.core.failure.TopUpNotCancellableFailure
+import com.kinetix.shop.core.result.Err
+import com.kinetix.shop.core.result.Ok
+import com.kinetix.shop.fakes.FakeFeatureFlagProvider
+import com.kinetix.shop.fakes.FakeWalletRepository
+import com.kinetix.shop.models.ids.IdempotencyKey
+import com.kinetix.shop.models.ids.PrincipalId
+import com.kinetix.shop.models.ids.TopUpReference
+import com.kinetix.shop.models.transaction.PendingTransactionState
+import com.kinetix.shop.models.wallet.CustomerWallet
+import com.kinetix.shop.models.wallet.TopUpInstructions
+import com.kinetix.shop.models.wallet.TopUpPaymentMethod
+import com.kinetix.shop.models.wallet.TopUpRecord
+import com.kinetix.shop.models.wallet.TopUpStatus
+import com.kinetix.shop.models.wallet.TrackedTopUpItem
+import com.kinetix.shop.models.wallet.VirtualAccountBank
+import com.kinetix.shop.state.wallet.WalletBuyerOnlyUiState
+import com.kinetix.shop.state.wallet.WalletLoadedUiState
+import java.math.BigDecimal
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class WalletViewModelTest {
+    private val testDispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun pollsPendingTopUpsOnlyWhileForegroundedRefreshesBalanceOnSuccessAndStopsWhenTerminal() = runTest(testDispatcher) {
+        val pendingItemOne = TrackedTopUpItem(
+            idempotencyKey = IdempotencyKey("k-1"),
+            state = PendingTransactionState.AWAITING_SETTLEMENT,
+            requestedAmountRupiah = 150_000L,
+            requestedPaymentMethod = TopUpPaymentMethod.MIDTRANS_VA,
+            requestedBank = VirtualAccountBank.BCA,
+            referenceNumber = TopUpReference("TOPUP-1"),
+            status = TopUpStatus.PENDING,
+            liveRecord = null,
+            createdAtEpochSeconds = 100L,
+            updatedAtEpochSeconds = 100L,
+        )
+        val pendingItemTwo = TrackedTopUpItem(
+            idempotencyKey = IdempotencyKey("k-2"),
+            state = PendingTransactionState.AWAITING_SETTLEMENT,
+            requestedAmountRupiah = 50_000L,
+            requestedPaymentMethod = TopUpPaymentMethod.MIDTRANS_QRIS,
+            requestedBank = null,
+            referenceNumber = TopUpReference("TOPUP-2"),
+            status = TopUpStatus.PENDING,
+            liveRecord = null,
+            createdAtEpochSeconds = 90L,
+            updatedAtEpochSeconds = 90L,
+        )
+
+        var pollStep = 0
+        val repo = FakeWalletRepository().apply {
+            trackedTopUpsResult = Ok(listOf(pendingItemOne, pendingItemTwo))
+            refreshStatusHandler = { ref, _ ->
+                if (ref == TopUpReference("TOPUP-1")) {
+                    pollStep += 1
+                    val status = if (pollStep >= 3) TopUpStatus.SUCCESS else TopUpStatus.PENDING
+                    if (status == TopUpStatus.SUCCESS) {
+                        balanceResult = Ok(
+                            CustomerWallet(
+                                id = 1L,
+                                ownerPrincipalId = PrincipalId("buyer-1"),
+                                exists = true,
+                                availableBalance = BigDecimal("650000.00"),
+                                heldOrPendingBalance = BigDecimal.ZERO,
+                                currency = "IDR",
+                            )
+                        )
+                    }
+                    Ok(
+                        TopUpRecord(
+                            referenceNumber = ref,
+                            status = status,
+                            amount = BigDecimal("150000.00"),
+                            adminFee = BigDecimal("4500.00"),
+                            totalAmount = BigDecimal("154500.00"),
+                            paymentMethod = TopUpPaymentMethod.MIDTRANS_VA,
+                            instructions = if (status == TopUpStatus.PENDING) {
+                                TopUpInstructions("BCA", "70012845561937", null, "2026-10-23 12:15:00")
+                            } else {
+                                null
+                            },
+                        )
+                    )
+                } else {
+                    val status = if (pollStep >= 3) TopUpStatus.EXPIRED else TopUpStatus.PENDING
+                    Ok(
+                        TopUpRecord(
+                            referenceNumber = ref,
+                            status = status,
+                            amount = BigDecimal("50000.00"),
+                            adminFee = BigDecimal("350.00"),
+                            totalAmount = BigDecimal("50350.00"),
+                            paymentMethod = TopUpPaymentMethod.MIDTRANS_QRIS,
+                            instructions = null,
+                        )
+                    )
+                }
+            }
+        }
+
+        val viewModel = WalletViewModel(
+            walletRepository = repo,
+            featureFlagProvider = FakeFeatureFlagProvider(walletTopUpEnabled = true),
+        )
+        runCurrent()
+        assertEquals(2, repo.refreshedStatusRefs.size)
+
+        advanceTimeBy(NetworkPolicy.TOP_UP_POLL_INTERVAL_MILLIS * 3)
+        runCurrent()
+        assertEquals(2, repo.refreshedStatusRefs.size)
+
+        viewModel.onScreenStarted()
+        advanceTimeBy(NetworkPolicy.TOP_UP_POLL_INTERVAL_MILLIS)
+        runCurrent()
+        assertEquals(4, repo.refreshedStatusRefs.size)
+
+        viewModel.onScreenStopped()
+        advanceTimeBy(NetworkPolicy.TOP_UP_POLL_INTERVAL_MILLIS * 3)
+        runCurrent()
+        assertEquals(4, repo.refreshedStatusRefs.size)
+
+        viewModel.onScreenStarted()
+        runCurrent()
+        assertEquals(6, repo.refreshedStatusRefs.size)
+
+        val settled = viewModel.uiState.value as WalletLoadedUiState
+        assertEquals(BigDecimal("650000.00"), settled.wallet.availableBalance)
+        assertEquals(TopUpStatus.SUCCESS, settled.trackedTopUps[0].status)
+        assertEquals(TopUpStatus.EXPIRED, settled.trackedTopUps[1].status)
+        assertEquals(3, repo.balanceCallCount)
+
+        advanceTimeBy(NetworkPolicy.TOP_UP_POLL_INTERVAL_MILLIS * 3)
+        runCurrent()
+        assertEquals(6, repo.refreshedStatusRefs.size)
+    }
+
+    @Test
+    fun enforcesLivePolicyMinimumDiscoversServerPendingAndHandlesCancelAndNotCancellable() = runTest(testDispatcher) {
+        val repo = FakeWalletRepository()
+        val initialPolicy = (repo.policyResult as Ok).value
+        repo.policyResult = Ok(
+            initialPolicy.copy(
+                activePendingCount = 1L,
+                activePendingReferenceNumber = TopUpReference("TOPUP-SERVER-1"),
+            )
+        )
+        repo.refreshStatusHandler = { ref, _ ->
+            Ok(
+                TopUpRecord(
+                    referenceNumber = ref,
+                    status = TopUpStatus.PENDING,
+                    amount = BigDecimal("150000.00"),
+                    adminFee = BigDecimal("4500.00"),
+                    totalAmount = BigDecimal("154500.00"),
+                    paymentMethod = TopUpPaymentMethod.MIDTRANS_VA,
+                    instructions = TopUpInstructions("BCA", "70012845561937", null, "2026-10-23 12:15:00"),
+                )
+            )
+        }
+        repo.cancelTopUpHandler = { ref, _ ->
+            repo.policyResult = Ok(
+                initialPolicy.copy(
+                    activePendingCount = 0L,
+                    activePendingReferenceNumber = null,
+                )
+            )
+            Ok(
+                TopUpRecord(
+                    referenceNumber = ref,
+                    status = TopUpStatus.CANCELLED,
+                    amount = BigDecimal("150000.00"),
+                    adminFee = BigDecimal("4500.00"),
+                    totalAmount = BigDecimal("154500.00"),
+                    paymentMethod = TopUpPaymentMethod.MIDTRANS_VA,
+                    instructions = null,
+                )
+            )
+        }
+
+        val viewModel = WalletViewModel(
+            walletRepository = repo,
+            featureFlagProvider = FakeFeatureFlagProvider(walletTopUpEnabled = true),
+        )
+        advanceUntilIdle()
+
+        val loaded = viewModel.uiState.value as WalletLoadedUiState
+        assertEquals(1, loaded.trackedTopUps.size)
+        val discovered = loaded.trackedTopUps.single()
+        assertNull(discovered.idempotencyKey)
+        assertEquals(TopUpReference("TOPUP-SERVER-1"), discovered.referenceNumber)
+        assertEquals(BigDecimal("154500.00"), discovered.liveRecord?.totalAmount)
+        assertTrue(loaded.policy!!.isPendingSlotFull)
+
+        viewModel.createTopUp("10000", TopUpPaymentMethod.MIDTRANS_VA, VirtualAccountBank.BCA)
+        advanceUntilIdle()
+        val belowMinState = viewModel.uiState.value as WalletLoadedUiState
+        assertEquals(
+            TopUpLimitExceededFailure("TOP_UP_AMOUNT_BELOW_MINIMUM", "20000", null),
+            belowMinState.actionFailure,
+        )
+        assertTrue(repo.startTopUpInputs.isEmpty())
+
+        viewModel.cancelTopUp(
+            trackingKey = discovered.trackingKey,
+            idempotencyKey = discovered.idempotencyKey,
+            referenceNumber = TopUpReference("TOPUP-SERVER-1"),
+        )
+        advanceUntilIdle()
+        val afterCancel = viewModel.uiState.value as WalletLoadedUiState
+        assertEquals(TopUpStatus.CANCELLED, afterCancel.trackedTopUps.single().status)
+        assertFalse(afterCancel.policy!!.isPendingSlotFull)
+
+        val raceRepo = FakeWalletRepository().apply {
+            trackedTopUpsResult = Ok(
+                listOf(
+                    TrackedTopUpItem(
+                        idempotencyKey = IdempotencyKey("k-race"),
+                        state = PendingTransactionState.AWAITING_SETTLEMENT,
+                        requestedAmountRupiah = 50_000L,
+                        requestedPaymentMethod = TopUpPaymentMethod.MIDTRANS_QRIS,
+                        requestedBank = null,
+                        referenceNumber = TopUpReference("TOPUP-RACE"),
+                        status = TopUpStatus.PENDING,
+                        liveRecord = null,
+                        createdAtEpochSeconds = 100L,
+                        updatedAtEpochSeconds = 100L,
+                    )
+                )
+            )
+            refreshStatusHandler = { ref, _ ->
+                Ok(
+                    TopUpRecord(
+                        referenceNumber = ref,
+                        status = TopUpStatus.SUCCESS,
+                        amount = BigDecimal("50000.00"),
+                        adminFee = BigDecimal("350.00"),
+                        totalAmount = BigDecimal("50350.00"),
+                        paymentMethod = TopUpPaymentMethod.MIDTRANS_QRIS,
+                        instructions = null,
+                    )
+                )
+            }
+            cancelTopUpHandler = { _, _ ->
+                balanceResult = Ok(
+                    CustomerWallet(
+                        id = 1L,
+                        ownerPrincipalId = PrincipalId("buyer-1"),
+                        exists = true,
+                        availableBalance = BigDecimal("550000.00"),
+                        heldOrPendingBalance = BigDecimal.ZERO,
+                        currency = "IDR",
+                    )
+                )
+                Err(TopUpNotCancellableFailure("TOPUP-RACE", "SUCCESS"))
+            }
+        }
+        val raceVm = WalletViewModel(
+            walletRepository = raceRepo,
+            featureFlagProvider = FakeFeatureFlagProvider(),
+        )
+        advanceUntilIdle()
+        raceVm.cancelTopUp("k-race", IdempotencyKey("k-race"), TopUpReference("TOPUP-RACE"))
+        advanceUntilIdle()
+        val afterRace = raceVm.uiState.value as WalletLoadedUiState
+        assertEquals(TopUpStatus.SUCCESS, afterRace.trackedTopUps.single().status)
+        assertEquals(BigDecimal("550000.00"), afterRace.wallet.availableBalance)
+        assertEquals(TopUpNotCancellableFailure("TOPUP-RACE", "SUCCESS"), afterRace.actionFailure)
+    }
+
+    @Test
+    fun redirectsLimitFailureToPendingTopUpDoesNotAutoReplayUnknownAttemptsAndHonorsFlagAndRole() = runTest(testDispatcher) {
+        val unfinished = TrackedTopUpItem(
+            idempotencyKey = IdempotencyKey("k-unknown"),
+            state = PendingTransactionState.UNKNOWN_OUTCOME,
+            requestedAmountRupiah = 200_000L,
+            requestedPaymentMethod = TopUpPaymentMethod.MIDTRANS_QRIS,
+            requestedBank = null,
+            referenceNumber = null,
+            status = null,
+            liveRecord = null,
+            createdAtEpochSeconds = 120L,
+            updatedAtEpochSeconds = 120L,
+        )
+        val pendingWithoutInstructions = TrackedTopUpItem(
+            idempotencyKey = IdempotencyKey("k-pending-no-instr"),
+            state = PendingTransactionState.AWAITING_SETTLEMENT,
+            requestedAmountRupiah = 100_000L,
+            requestedPaymentMethod = TopUpPaymentMethod.MIDTRANS_QRIS,
+            requestedBank = null,
+            referenceNumber = TopUpReference("TOPUP-PENDING-NO-INSTR"),
+            status = TopUpStatus.PENDING,
+            liveRecord = TopUpRecord(
+                referenceNumber = TopUpReference("TOPUP-PENDING-NO-INSTR"),
+                status = TopUpStatus.PENDING,
+                amount = BigDecimal("100000.00"),
+                adminFee = BigDecimal("700.00"),
+                totalAmount = BigDecimal("100700.00"),
+                paymentMethod = TopUpPaymentMethod.MIDTRANS_QRIS,
+                instructions = null,
+            ),
+            createdAtEpochSeconds = 110L,
+            updatedAtEpochSeconds = 110L,
+        )
+        val pending = TrackedTopUpItem(
+            idempotencyKey = IdempotencyKey("k-pending"),
+            state = PendingTransactionState.AWAITING_SETTLEMENT,
+            requestedAmountRupiah = 300_000L,
+            requestedPaymentMethod = TopUpPaymentMethod.MIDTRANS_VA,
+            requestedBank = VirtualAccountBank.BRI,
+            referenceNumber = TopUpReference("TOPUP-PENDING-1"),
+            status = TopUpStatus.PENDING,
+            liveRecord = TopUpRecord(
+                referenceNumber = TopUpReference("TOPUP-PENDING-1"),
+                status = TopUpStatus.PENDING,
+                amount = BigDecimal("300000.00"),
+                adminFee = BigDecimal("4500.00"),
+                totalAmount = BigDecimal("304500.00"),
+                paymentMethod = TopUpPaymentMethod.MIDTRANS_VA,
+                instructions = TopUpInstructions("BRI", "88800112233", null, "2026-10-23 11:00:00"),
+            ),
+            createdAtEpochSeconds = 100L,
+            updatedAtEpochSeconds = 100L,
+        )
+
+        val repo = FakeWalletRepository().apply {
+            trackedTopUpsResult = Ok(listOf(unfinished, pendingWithoutInstructions, pending))
+            refreshStatusHandler = { ref, _ ->
+                if (ref == TopUpReference("TOPUP-PENDING-NO-INSTR")) {
+                    Ok(pendingWithoutInstructions.liveRecord!!)
+                } else {
+                    Ok(pending.liveRecord!!)
+                }
+            }
+            startTopUpHandler = {
+                Err(TopUpLimitExceededFailure("WALLET_BALANCE_LIMIT_EXCEEDED", "2000000", null))
+            }
+            retryPendingTopUpHandler = {
+                Ok(
+                    TopUpRecord(
+                        referenceNumber = TopUpReference("TOPUP-FINISHED"),
+                        status = TopUpStatus.PENDING,
+                        amount = BigDecimal("200000.00"),
+                        adminFee = BigDecimal("1400.00"),
+                        totalAmount = BigDecimal("201400.00"),
+                        paymentMethod = TopUpPaymentMethod.MIDTRANS_QRIS,
+                        instructions = null,
+                    )
+                )
+            }
+        }
+        val flags = FakeFeatureFlagProvider(walletTopUpEnabled = true)
+        val viewModel = WalletViewModel(
+            walletRepository = repo,
+            featureFlagProvider = flags,
+        )
+        advanceUntilIdle()
+
+        assertTrue(repo.retriedKeys.isEmpty())
+
+        viewModel.createTopUp("1500000", TopUpPaymentMethod.MIDTRANS_QRIS, null)
+        advanceUntilIdle()
+        val afterLimit = viewModel.uiState.value as WalletLoadedUiState
+        assertEquals(TopUpReference("TOPUP-PENDING-1"), afterLimit.highlightedPendingReference)
+
+        viewModel.retryPendingTopUp(IdempotencyKey("k-unknown"))
+        advanceUntilIdle()
+        assertEquals(listOf(IdempotencyKey("k-unknown")), repo.retriedKeys)
+
+        flags.walletTopUpEnabled = false
+        viewModel.createTopUp("50000", TopUpPaymentMethod.MIDTRANS_QRIS, null)
+        advanceUntilIdle()
+        val disabledState = viewModel.uiState.value as WalletLoadedUiState
+        assertFalse(disabledState.isTopUpEnabled)
+        assertEquals(1, repo.startTopUpInputs.size)
+
+        val ledgerFailRepo = FakeWalletRepository().apply {
+            trackedTopUpsResult = Err(StorageFailure(StorageFailureReason.LEDGER_UNAVAILABLE))
+        }
+        val ledgerFailVm = WalletViewModel(
+            walletRepository = ledgerFailRepo,
+            featureFlagProvider = FakeFeatureFlagProvider(),
+        )
+        advanceUntilIdle()
+        val ledgerFailState = ledgerFailVm.uiState.value as WalletLoadedUiState
+        assertEquals(StorageFailure(StorageFailureReason.LEDGER_UNAVAILABLE), ledgerFailState.ledgerUnavailableFailure)
+
+        val sellerRepo = FakeWalletRepository().apply {
+            balanceResult = Err(ForbiddenFailure("CUSTOMER_ROLE_REQUIRED"))
+        }
+        val sellerVm = WalletViewModel(
+            walletRepository = sellerRepo,
+            featureFlagProvider = FakeFeatureFlagProvider(),
+        )
+        advanceUntilIdle()
+        assertTrue(sellerVm.uiState.value is WalletBuyerOnlyUiState)
+    }
+}

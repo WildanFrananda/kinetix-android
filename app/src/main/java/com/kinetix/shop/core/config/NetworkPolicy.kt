@@ -15,4 +15,5 @@ object NetworkPolicy {
     const val MIN_PASSWORD_LENGTH = 12
     const val TOTP_CODE_LENGTH = 6
     const val ONE_SECOND_MILLIS = 1_000L
+    const val TOP_UP_POLL_INTERVAL_MILLIS = 8_000L
 }

@@ -17,7 +17,12 @@ import com.kinetix.shop.core.failure.NotFoundFailure
 import com.kinetix.shop.core.failure.RateLimitedFailure
 import com.kinetix.shop.core.failure.SignInDelayedFailure
 import com.kinetix.shop.core.failure.StorageFailure
+import com.kinetix.shop.core.failure.StorageFailureReason
 import com.kinetix.shop.core.failure.TimeoutFailure
+import com.kinetix.shop.core.failure.TopUpGatewayPendingFailure
+import com.kinetix.shop.core.failure.TopUpGatewayRefusedFailure
+import com.kinetix.shop.core.failure.TopUpLimitExceededFailure
+import com.kinetix.shop.core.failure.TopUpNotCancellableFailure
 import com.kinetix.shop.core.failure.UnauthorizedFailure
 import com.kinetix.shop.core.failure.UnavailableFailure
 import com.kinetix.shop.core.failure.UnknownOutcomeFailure
@@ -25,6 +30,7 @@ import com.kinetix.shop.core.failure.UnreadableAnswerFailure
 import com.kinetix.shop.core.failure.ValidationFailure
 import com.kinetix.shop.core.failure.WrongPasswordFailure
 import com.kinetix.shop.core.failure.WrongTwoFactorCodeFailure
+import com.kinetix.shop.core.format.LocaleFormatter
 
 object FailureMessageMapper {
     fun resolveSpec(
@@ -56,6 +62,7 @@ object FailureMessageMapper {
                 val resId = when (failure.code) {
                     "BOT_CHALLENGE_REQUIRED" -> R.string.error_bot_challenge_required
                     "BOT_CHALLENGE_FAILED" -> R.string.error_bot_challenge_failed
+                    "CUSTOMER_ROLE_REQUIRED" -> R.string.error_wallet_buyer_only
                     else -> R.string.error_forbidden
                 }
                 FailureTextSpec(resId)
@@ -63,6 +70,7 @@ object FailureMessageMapper {
             is NotFoundFailure -> {
                 val resId = when (failure.code) {
                     "PRODUCT_NOT_IN_CATALOG" -> R.string.error_product_not_in_catalog
+                    "TOP_UP_NOT_FOUND" -> R.string.error_wallet_topup_not_found
                     else -> R.string.error_not_found
                 }
                 FailureTextSpec(resId)
@@ -71,6 +79,8 @@ object FailureMessageMapper {
                 val resId = when (failure.code) {
                     "EMAIL_ALREADY_EXISTS" -> R.string.error_email_already_exists
                     "CART_BUSY" -> R.string.error_cart_busy
+                    "IDEMPOTENCY_KEY_REUSED" -> R.string.error_wallet_key_reused
+                    "TOP_UP_CANNOT_CANCEL" -> R.string.error_wallet_cannot_cancel
                     else -> R.string.error_conflict
                 }
                 FailureTextSpec(resId)
@@ -99,6 +109,9 @@ object FailureMessageMapper {
                     ClientValidationReason.INVALID_TOTP_CODE -> R.string.error_invalid_totp_code
                     ClientValidationReason.PASSWORD_REQUIRED -> R.string.error_password_required
                     ClientValidationReason.PROFILE_FIELDS_REQUIRED -> R.string.error_profile_fields_required
+                    ClientValidationReason.TOP_UP_AMOUNT_INVALID -> R.string.error_wallet_amount_invalid
+                    ClientValidationReason.TOP_UP_BANK_REQUIRED -> R.string.error_wallet_bank_required
+                    ClientValidationReason.TOP_UP_BANK_NOT_ALLOWED -> R.string.error_wallet_bank_not_allowed
                 }
                 FailureTextSpec(resId)
             }
@@ -126,13 +139,64 @@ object FailureMessageMapper {
                     "CATALOG_UNAVAILABLE" -> R.string.error_cart_catalog_unavailable
                     "CART_UNAVAILABLE" -> R.string.error_cart_unavailable
                     "BOT_CHALLENGE_UNAVAILABLE" -> R.string.error_bot_challenge_unavailable
+                    "TOP_UP_CANCEL_UNAVAILABLE" -> R.string.error_wallet_cancel_unavailable
                     else -> R.string.error_unavailable
                 }
                 FailureTextSpec(resId)
             }
             is NetworkFailure -> FailureTextSpec(R.string.error_network)
             is UnreadableAnswerFailure -> FailureTextSpec(R.string.error_unreadable_response)
-            is StorageFailure -> FailureTextSpec(R.string.error_storage)
+            is StorageFailure -> {
+                val resId = when (failure.reason) {
+                    StorageFailureReason.LEDGER_UNAVAILABLE -> R.string.error_ledger_unavailable
+                    StorageFailureReason.CORRUPT_RECORD -> R.string.error_ledger_corrupt_record
+                    else -> R.string.error_storage
+                }
+                FailureTextSpec(resId)
+            }
+            is TopUpLimitExceededFailure -> {
+                val formattedLimit = failure.limitAmount?.takeIf { it.isNotBlank() }?.let { raw ->
+                    LocaleFormatter.formatMoney(
+                        amountString = raw,
+                        currencyCode = "IDR",
+                    )
+                }
+                when (failure.code) {
+                    "TOP_UP_AMOUNT_BELOW_MINIMUM" -> if (formattedLimit != null) {
+                        FailureTextSpec(
+                            resId = R.string.error_wallet_amount_below_minimum_format,
+                            formatArgs = listOf(formattedLimit),
+                        )
+                    } else {
+                        FailureTextSpec(R.string.error_wallet_amount_below_minimum)
+                    }
+
+                    "TOP_UP_AMOUNT_ABOVE_LIMIT" -> if (formattedLimit != null) {
+                        FailureTextSpec(
+                            resId = R.string.error_wallet_amount_above_limit_format,
+                            formatArgs = listOf(formattedLimit),
+                        )
+                    } else {
+                        FailureTextSpec(R.string.error_wallet_amount_above_limit)
+                    }
+
+                    "WALLET_BALANCE_LIMIT_EXCEEDED" -> if (formattedLimit != null) {
+                        FailureTextSpec(
+                            resId = R.string.error_wallet_balance_limit_exceeded_format,
+                            formatArgs = listOf(formattedLimit),
+                        )
+                    } else {
+                        FailureTextSpec(R.string.error_wallet_balance_limit_exceeded)
+                    }
+
+                    "PENDING_TOP_UP_LIMIT_EXCEEDED" -> FailureTextSpec(R.string.error_wallet_pending_limit_exceeded)
+
+                    else -> FailureTextSpec(R.string.error_validation_generic)
+                }
+            }
+            is TopUpNotCancellableFailure -> FailureTextSpec(R.string.error_wallet_not_cancellable)
+            is TopUpGatewayRefusedFailure -> FailureTextSpec(R.string.error_wallet_gateway_refused)
+            is TopUpGatewayPendingFailure -> FailureTextSpec(R.string.error_wallet_gateway_pending)
             is UnknownOutcomeFailure -> {
                 val resId = when (failure.code) {
                     "corrupt_record" -> R.string.error_search_corrupt_record

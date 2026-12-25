@@ -3,6 +3,7 @@ package com.kinetix.shop.core.network
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 
 @Serializable
 data class ApiErrorResponseDto(
@@ -22,7 +23,7 @@ data class ApiErrorResponseDto(
     val referenceNumber: String? = null,
     val type: String? = null,
     val title: String? = null,
-    val status: Int? = null,
+    val status: JsonPrimitive? = null,
     val detail: String? = null,
     val challengeUrl: String? = null,
     @SerialName("request_id")
