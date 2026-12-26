@@ -9,7 +9,6 @@ import com.kinetix.shop.core.result.UnitSentinel
 import com.kinetix.shop.core.time.Clock
 import com.kinetix.shop.models.ids.IdempotencyKey
 import com.kinetix.shop.models.ids.PrincipalId
-import com.kinetix.shop.models.ids.TopUpReference
 import com.kinetix.shop.models.transaction.PendingTransactionOperationType
 import com.kinetix.shop.models.transaction.PendingTransactionRecord
 import com.kinetix.shop.models.transaction.PendingTransactionState
@@ -113,7 +112,7 @@ class RoomPendingTransactionStore @Inject constructor(
     override suspend fun updateOutcome(
         idempotencyKey: IdempotencyKey,
         state: PendingTransactionState,
-        referenceNumber: TopUpReference?,
+        referenceNumber: String?,
         lastKnownStatus: String?,
     ): Result<UnitSentinel> {
         return runSafely("update_outcome") {
@@ -121,7 +120,7 @@ class RoomPendingTransactionStore @Inject constructor(
                 dao.updateState(
                     idempotencyKey = idempotencyKey.value,
                     state = state.name,
-                    referenceNumber = referenceNumber?.value,
+                    referenceNumber = referenceNumber,
                     lastKnownStatus = lastKnownStatus,
                     updatedAtEpochSeconds = clock.nowEpochSeconds(),
                 )
@@ -170,7 +169,7 @@ class RoomPendingTransactionStore @Inject constructor(
                 operationType = operationType,
                 requestBodyJson = entity.requestBodyJson,
                 state = state,
-                referenceNumber = entity.referenceNumber?.takeIf { it.isNotBlank() }?.let { TopUpReference(it) },
+                referenceNumber = entity.referenceNumber?.takeIf { it.isNotBlank() },
                 lastKnownStatus = entity.lastKnownStatus,
                 createdAtEpochSeconds = entity.createdAtEpochSeconds,
                 updatedAtEpochSeconds = entity.updatedAtEpochSeconds,

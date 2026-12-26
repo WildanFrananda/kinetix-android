@@ -65,6 +65,7 @@ import com.kinetix.shop.viewmodels.cart.CartViewModel
 fun CartScreen(
     viewModel: CartViewModel,
     onNavigateToWallet: () -> Unit = {},
+    onProceedToCheckout: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var voucherInput by rememberSaveable { mutableStateOf("") }
@@ -598,6 +599,22 @@ fun CartScreen(
                                 fontWeight = FontWeight.Bold,
                             ),
                             color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Button(
+                        enabled = !loaded.isMutating && !loaded.cart.hasMultipleMerchants(),
+                        shape = MaterialTheme.shapes.small,
+                        onClick = onProceedToCheckout,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
+                            .height(48.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.cart_proceed_to_checkout),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                            ),
                         )
                     }
                 }

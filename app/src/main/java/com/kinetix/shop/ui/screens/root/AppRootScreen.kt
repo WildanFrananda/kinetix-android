@@ -73,6 +73,7 @@ import com.kinetix.shop.models.auth.SessionSignedIn
 import com.kinetix.shop.models.auth.SessionSignedOut
 import com.kinetix.shop.models.auth.SessionUnreadable
 import com.kinetix.shop.routes.CartRoute
+import com.kinetix.shop.routes.CheckoutRoute
 import com.kinetix.shop.routes.HomeRoute
 import com.kinetix.shop.routes.ProductDetailRoute
 import com.kinetix.shop.routes.ProfileRoute
@@ -86,6 +87,7 @@ import com.kinetix.shop.state.common.FormAuthenticatedUiState
 import com.kinetix.shop.state.common.FormChallengeExpiredUiState
 import com.kinetix.shop.state.common.FormMfaChallengeUiState
 import com.kinetix.shop.ui.components.CartSkeleton
+import com.kinetix.shop.ui.components.CheckoutSkeleton
 import com.kinetix.shop.ui.components.ProfileSkeleton
 import com.kinetix.shop.ui.components.WalletSkeleton
 import com.kinetix.shop.ui.screens.auth.RegisterScreen
@@ -95,6 +97,7 @@ import com.kinetix.shop.ui.screens.auth.TwoFactorVerifyScreen
 import com.kinetix.shop.ui.screens.cart.CartScreen
 import com.kinetix.shop.ui.screens.catalog.HomeScreen
 import com.kinetix.shop.ui.screens.catalog.ProductDetailScreen
+import com.kinetix.shop.ui.screens.checkout.CheckoutScreen
 import com.kinetix.shop.ui.screens.config.ForceUpdateScreen
 import com.kinetix.shop.ui.screens.profile.ProfileScreen
 import com.kinetix.shop.ui.screens.search.SearchScreen
@@ -107,6 +110,7 @@ import com.kinetix.shop.viewmodels.auth.TwoFactorVerifyViewModel
 import com.kinetix.shop.viewmodels.cart.CartViewModel
 import com.kinetix.shop.viewmodels.catalog.HomeCatalogViewModel
 import com.kinetix.shop.viewmodels.catalog.ProductDetailViewModel
+import com.kinetix.shop.viewmodels.checkout.CheckoutViewModel
 import com.kinetix.shop.viewmodels.profile.ProfileViewModel
 import com.kinetix.shop.viewmodels.root.AppRootViewModel
 import com.kinetix.shop.viewmodels.search.SearchViewModel
@@ -122,6 +126,7 @@ fun AppRootScreen(
     val sessionState by viewModel.sessionState.collectAsStateWithLifecycle()
     val forceUpdateRequired by viewModel.forceUpdateRequired.collectAsStateWithLifecycle()
     val unfinishedTopUpCount by viewModel.unfinishedTopUpCount.collectAsStateWithLifecycle()
+    val unfinishedCheckoutCount by viewModel.unfinishedCheckoutCount.collectAsStateWithLifecycle()
     var pendingAuthTarget by rememberSaveable { mutableStateOf<String?>(null) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -148,6 +153,7 @@ fun AppRootScreen(
     val isOnHome = currentDestination?.hasRoute<HomeRoute>() == true
     val isOnSearch = currentDestination?.hasRoute<SearchRoute>() == true
     val isOnCart = currentDestination?.hasRoute<CartRoute>() == true
+    val isOnCheckout = currentDestination?.hasRoute<CheckoutRoute>() == true
     val isOnWallet = currentDestination?.hasRoute<WalletRoute>() == true
     val isOnProfile = currentDestination?.hasRoute<ProfileRoute>() == true
     val isOnTwoFactorSettings = currentDestination?.hasRoute<TwoFactorSettingsRoute>() == true
@@ -164,6 +170,12 @@ fun AppRootScreen(
             pendingAuthTarget = "cart"
             navController.navigate(SignInRoute) {
                 popUpTo<CartRoute> { inclusive = true }
+                launchSingleTop = true
+            }
+        } else if (isOnCheckout) {
+            pendingAuthTarget = "checkout"
+            navController.navigate(SignInRoute) {
+                popUpTo<CheckoutRoute> { inclusive = true }
                 launchSingleTop = true
             }
         } else if (isOnWallet) {
@@ -200,12 +212,26 @@ fun AppRootScreen(
         }
     }
 
+    fun navigateToCheckout() {
+        if (isSignedIn) {
+            navController.navigate(CheckoutRoute) {
+                launchSingleTop = true
+            }
+        } else {
+            pendingAuthTarget = "checkout"
+            navController.navigate(SignInRoute) {
+                launchSingleTop = true
+            }
+        }
+    }
+
     fun handleAuthenticated() {
         val target = pendingAuthTarget
         pendingAuthTarget = null
         navController.popBackStack<SignInRoute>(inclusive = true)
         when (target) {
             "cart" -> navController.navigate(CartRoute) { launchSingleTop = true }
+            "checkout" -> navController.navigate(CheckoutRoute) { launchSingleTop = true }
             "wallet" -> navController.navigate(WalletRoute) { launchSingleTop = true }
             "profile" -> navController.navigate(ProfileRoute) { launchSingleTop = true }
             "two_factor_settings" -> navController.navigate(TwoFactorSettingsRoute) {
@@ -416,6 +442,43 @@ fun AppRootScreen(
                                 ) {
                                     Text(
                                         text = stringResource(R.string.wallet_unfinished_root_action),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+                        }
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.outline,
+                        )
+                    }
+                    if (unfinishedCheckoutCount > 0 && !isOnCheckout) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.checkout_unfinished_root_banner),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = KinetixPalette.WarningAmber,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 8.dp),
+                                )
+                                TextButton(
+                                    onClick = { navigateToCheckout() },
+                                    shape = MaterialTheme.shapes.small,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.checkout_unfinished_root_action),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary,
                                     )
@@ -646,6 +709,78 @@ fun AppRootScreen(
                             CartScreen(
                                 viewModel = cartViewModel,
                                 onNavigateToWallet = { navigateToWallet() },
+                                onProceedToCheckout = { navigateToCheckout() },
+                            )
+                        }
+
+                        is SessionSignedOut -> Unit
+                    }
+                }
+                composable<CheckoutRoute> {
+                    when (sessionState) {
+                        is SessionRestoring -> {
+                            CheckoutSkeleton(
+                                modifier = Modifier.padding(16.dp),
+                            )
+                        }
+
+                        is SessionUnreadable -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(24.dp),
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.session_unreadable_message),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Button(
+                                    shape = MaterialTheme.shapes.small,
+                                    onClick = {
+                                        pendingAuthTarget = "checkout"
+                                        navController.navigate(SignInRoute) {
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                ) {
+                                    Text(text = stringResource(R.string.session_unreadable_sign_in_action))
+                                }
+                            }
+                        }
+
+                        is SessionSignedIn -> {
+                            val checkoutViewModel: CheckoutViewModel = hiltViewModel()
+                            val checkoutLifecycleOwner = LocalLifecycleOwner.current
+                            DisposableEffect(checkoutLifecycleOwner, checkoutViewModel) {
+                                val observer = LifecycleEventObserver { _, event ->
+                                    when (event) {
+                                        Lifecycle.Event.ON_START -> checkoutViewModel.onScreenStarted()
+                                        Lifecycle.Event.ON_STOP -> checkoutViewModel.onScreenStopped()
+                                        else -> Unit
+                                    }
+                                }
+                                checkoutLifecycleOwner.lifecycle.addObserver(observer)
+                                onDispose {
+                                    checkoutViewModel.onScreenStopped()
+                                    viewModel.refreshPendingTransactions()
+                                    checkoutLifecycleOwner.lifecycle.removeObserver(observer)
+                                }
+                            }
+                            CheckoutScreen(
+                                viewModel = checkoutViewModel,
+                                onNavigateToWallet = { navigateToWallet() },
+                                onBackToCart = {
+                                    navController.popBackStack()
+                                },
+                                onContinueShopping = {
+                                    navController.navigate(HomeRoute) {
+                                        popUpTo<HomeRoute> { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                },
                             )
                         }
 

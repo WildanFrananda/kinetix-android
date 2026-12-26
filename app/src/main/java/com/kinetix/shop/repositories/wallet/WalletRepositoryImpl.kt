@@ -307,7 +307,7 @@ class WalletRepositoryImpl @Inject constructor(
                     pendingTransactionStore.updateOutcome(
                         idempotencyKey = idempotencyKey,
                         state = nextState,
-                        referenceNumber = record.referenceNumber,
+                        referenceNumber = record.referenceNumber.value,
                         lastKnownStatus = record.status.name,
                     )
                 }
@@ -317,7 +317,7 @@ class WalletRepositoryImpl @Inject constructor(
                         pendingTransactionStore.updateOutcome(
                             idempotencyKey = idempotencyKey,
                             state = PendingTransactionState.CONCLUDED,
-                            referenceNumber = referenceNumber,
+                            referenceNumber = referenceNumber.value,
                             lastKnownStatus = STATUS_NOT_FOUND,
                         )
                     }
@@ -370,7 +370,7 @@ class WalletRepositoryImpl @Inject constructor(
                     pendingTransactionStore.updateOutcome(
                         idempotencyKey = idempotencyKey,
                         state = nextState,
-                        referenceNumber = record.referenceNumber,
+                        referenceNumber = record.referenceNumber.value,
                         lastKnownStatus = record.status.name,
                     )
                 }
@@ -381,7 +381,7 @@ class WalletRepositoryImpl @Inject constructor(
                             pendingTransactionStore.updateOutcome(
                                 idempotencyKey = idempotencyKey,
                                 state = PendingTransactionState.CONCLUDED,
-                                referenceNumber = TopUpReference(failure.referenceNumber),
+                                referenceNumber = failure.referenceNumber,
                                 lastKnownStatus = failure.currentStatus,
                             )
                         }
@@ -390,7 +390,7 @@ class WalletRepositoryImpl @Inject constructor(
                             pendingTransactionStore.updateOutcome(
                                 idempotencyKey = idempotencyKey,
                                 state = PendingTransactionState.CONCLUDED,
-                                referenceNumber = referenceNumber,
+                                referenceNumber = referenceNumber.value,
                                 lastKnownStatus = STATUS_NOT_FOUND,
                             )
                         }
@@ -453,7 +453,7 @@ class WalletRepositoryImpl @Inject constructor(
                 pendingTransactionStore.updateOutcome(
                     idempotencyKey = idempotencyKey,
                     state = nextState,
-                    referenceNumber = record.referenceNumber,
+                    referenceNumber = record.referenceNumber.value,
                     lastKnownStatus = record.status.name,
                 )
             }
@@ -464,7 +464,7 @@ class WalletRepositoryImpl @Inject constructor(
                         pendingTransactionStore.updateOutcome(
                             idempotencyKey = idempotencyKey,
                             state = PendingTransactionState.CONCLUDED,
-                            referenceNumber = TopUpReference(failure.referenceNumber),
+                            referenceNumber = failure.referenceNumber,
                             lastKnownStatus = TopUpStatus.FAILED.name,
                         )
                     }
@@ -473,7 +473,7 @@ class WalletRepositoryImpl @Inject constructor(
                         pendingTransactionStore.updateOutcome(
                             idempotencyKey = idempotencyKey,
                             state = PendingTransactionState.AWAITING_SETTLEMENT,
-                            referenceNumber = TopUpReference(failure.referenceNumber),
+                            referenceNumber = failure.referenceNumber,
                             lastKnownStatus = TopUpStatus.PENDING.name,
                         )
                     }
@@ -667,7 +667,7 @@ class WalletRepositoryImpl @Inject constructor(
             requestedAmountRupiah = decodedRequest?.amount,
             requestedPaymentMethod = TopUpPaymentMethod.fromWire(decodedRequest?.paymentMethod),
             requestedBank = VirtualAccountBank.fromWire(decodedRequest?.bank),
-            referenceNumber = record.referenceNumber,
+            referenceNumber = record.referenceNumber?.takeIf { it.isNotBlank() }?.let { TopUpReference(it) },
             status = parsedStatus,
             liveRecord = null,
             createdAtEpochSeconds = record.createdAtEpochSeconds,

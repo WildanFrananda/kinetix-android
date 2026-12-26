@@ -1,6 +1,11 @@
 package com.kinetix.shop.core.network
 
 import com.kinetix.shop.core.failure.ChallengeSpentFailure
+import com.kinetix.shop.core.failure.CheckoutAddressNotPlacedFailure
+import com.kinetix.shop.core.failure.CheckoutKeyReusedFailure
+import com.kinetix.shop.core.failure.CheckoutRolledBackFailure
+import com.kinetix.shop.core.failure.CheckoutTierRefusedFailure
+import com.kinetix.shop.core.failure.CheckoutWaitingRoomFailure
 import com.kinetix.shop.core.failure.ConflictFailure
 import com.kinetix.shop.core.failure.Failure
 import com.kinetix.shop.core.failure.ForbiddenFailure
@@ -201,6 +206,11 @@ class SafeApiCaller @Inject constructor(
 
         return when (failure) {
             is ChallengeSpentFailure -> failure.copy(requestId = requestId)
+            is CheckoutAddressNotPlacedFailure -> failure.copy(requestId = requestId)
+            is CheckoutKeyReusedFailure -> failure.copy(requestId = requestId)
+            is CheckoutRolledBackFailure -> failure.copy(requestId = requestId)
+            is CheckoutTierRefusedFailure -> failure.copy(requestId = requestId)
+            is CheckoutWaitingRoomFailure -> failure.copy(requestId = requestId)
             is ConflictFailure -> failure.copy(requestId = requestId)
             is ForbiddenFailure -> failure.copy(requestId = requestId)
             is NetworkFailure -> failure.copy(requestId = requestId)

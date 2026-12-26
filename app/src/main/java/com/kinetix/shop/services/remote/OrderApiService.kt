@@ -4,6 +4,9 @@ import com.kinetix.shop.dto.cart.AddCartItemRequestDto
 import com.kinetix.shop.dto.cart.ApplyCartVoucherRequestDto
 import com.kinetix.shop.dto.cart.CartResponseDto
 import com.kinetix.shop.dto.cart.UpdateCartItemRequestDto
+import com.kinetix.shop.dto.checkout.OrderResponseDto
+import com.kinetix.shop.dto.checkout.WaitingRoomStatusDto
+import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -53,4 +56,23 @@ interface OrderApiService {
     suspend fun clearCart(
         @Header("Authorization") bearerToken: String,
     ): Response<Unit>
+
+    @POST("api/v1/orders/checkout")
+    suspend fun checkout(
+        @Header("Authorization") bearerToken: String,
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Header("X-Turnstile-Token") turnstileToken: String? = null,
+        @Body requestBody: RequestBody,
+    ): Response<OrderResponseDto>
+
+    @GET("api/v1/orders/{orderId}")
+    suspend fun getOrder(
+        @Header("Authorization") bearerToken: String,
+        @Path("orderId") orderId: String,
+    ): Response<OrderResponseDto>
+
+    @GET("api/v1/edge/waiting-room")
+    suspend fun getWaitingRoomStatus(
+        @Header("Authorization") bearerToken: String,
+    ): Response<WaitingRoomStatusDto>
 }

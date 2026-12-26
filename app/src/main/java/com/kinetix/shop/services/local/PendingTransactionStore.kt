@@ -4,7 +4,6 @@ import com.kinetix.shop.core.result.Result
 import com.kinetix.shop.core.result.UnitSentinel
 import com.kinetix.shop.models.ids.IdempotencyKey
 import com.kinetix.shop.models.ids.PrincipalId
-import com.kinetix.shop.models.ids.TopUpReference
 import com.kinetix.shop.models.transaction.PendingTransactionOperationType
 import com.kinetix.shop.models.transaction.PendingTransactionRecord
 import com.kinetix.shop.models.transaction.PendingTransactionState
@@ -30,7 +29,7 @@ interface PendingTransactionStore {
     suspend fun updateOutcome(
         idempotencyKey: IdempotencyKey,
         state: PendingTransactionState,
-        referenceNumber: TopUpReference?,
+        referenceNumber: String?,
         lastKnownStatus: String?,
     ): Result<UnitSentinel>
 

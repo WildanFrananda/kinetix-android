@@ -4,8 +4,11 @@ import com.kinetix.shop.dto.cart.AddCartItemRequestDto
 import com.kinetix.shop.dto.cart.ApplyCartVoucherRequestDto
 import com.kinetix.shop.dto.cart.CartResponseDto
 import com.kinetix.shop.dto.cart.UpdateCartItemRequestDto
+import com.kinetix.shop.dto.checkout.OrderResponseDto
+import com.kinetix.shop.dto.checkout.WaitingRoomStatusDto
 import com.kinetix.shop.services.remote.OrderApiService
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody
 import okhttp3.ResponseBody.Companion.toResponseBody
 import retrofit2.Response
 
@@ -31,6 +34,16 @@ class FakeOrderApiService : OrderApiService {
     }
     var clearCartHandler: suspend (String) -> Response<Unit> = {
         Response.success(204, Unit)
+    }
+    var checkoutHandler: suspend (String, String, String?, RequestBody) -> Response<OrderResponseDto> =
+        { _, _, _, _ ->
+            Response.error(500, "not configured".toResponseBody("text/plain".toMediaType()))
+        }
+    var getOrderHandler: suspend (String, String) -> Response<OrderResponseDto> = { _, _ ->
+        Response.error(500, "not configured".toResponseBody("text/plain".toMediaType()))
+    }
+    var getWaitingRoomStatusHandler: suspend (String) -> Response<WaitingRoomStatusDto> = {
+        Response.error(500, "not configured".toResponseBody("text/plain".toMediaType()))
     }
 
     override suspend fun getCart(
@@ -78,5 +91,27 @@ class FakeOrderApiService : OrderApiService {
         bearerToken: String,
     ): Response<Unit> {
         return clearCartHandler(bearerToken)
+    }
+
+    override suspend fun checkout(
+        bearerToken: String,
+        idempotencyKey: String,
+        turnstileToken: String?,
+        requestBody: RequestBody,
+    ): Response<OrderResponseDto> {
+        return checkoutHandler(bearerToken, idempotencyKey, turnstileToken, requestBody)
+    }
+
+    override suspend fun getOrder(
+        bearerToken: String,
+        orderId: String,
+    ): Response<OrderResponseDto> {
+        return getOrderHandler(bearerToken, orderId)
+    }
+
+    override suspend fun getWaitingRoomStatus(
+        bearerToken: String,
+    ): Response<WaitingRoomStatusDto> {
+        return getWaitingRoomStatusHandler(bearerToken)
     }
 }

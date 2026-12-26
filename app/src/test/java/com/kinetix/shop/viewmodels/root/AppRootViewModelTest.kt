@@ -7,7 +7,6 @@ import com.kinetix.shop.models.auth.StoredSession
 import com.kinetix.shop.models.ids.AccountId
 import com.kinetix.shop.models.ids.IdempotencyKey
 import com.kinetix.shop.models.ids.PrincipalId
-import com.kinetix.shop.models.ids.TopUpReference
 import com.kinetix.shop.models.transaction.PendingTransactionOperationType
 import com.kinetix.shop.models.transaction.PendingTransactionState
 import com.kinetix.shop.services.config.FeatureFlagProvider
@@ -121,8 +120,20 @@ class AppRootViewModelTest {
         pendingStore.updateOutcome(
             idempotencyKey = IdempotencyKey("k-awaiting"),
             state = PendingTransactionState.AWAITING_SETTLEMENT,
-            referenceNumber = TopUpReference("TOPUP-1"),
+            referenceNumber = "TOPUP-1",
             lastKnownStatus = "PENDING",
+        )
+        pendingStore.createAttempt(
+            idempotencyKey = IdempotencyKey("k-checkout-unknown"),
+            principalId = buyerOne.principalId,
+            operationType = PendingTransactionOperationType.CHECKOUT,
+            requestBodyJson = """{"shippingAddress":"Jl. Test","recipientName":"A","recipientPhone":"0812"}""",
+        )
+        pendingStore.updateOutcome(
+            idempotencyKey = IdempotencyKey("k-checkout-unknown"),
+            state = PendingTransactionState.UNKNOWN_OUTCOME,
+            referenceNumber = "ORD-1",
+            lastKnownStatus = "IN_PROGRESS",
         )
 
         val sessionRepo = FakeSessionRepository(initialSession = buyerOne)
@@ -133,17 +144,21 @@ class AppRootViewModelTest {
         )
         advanceUntilIdle()
         assertEquals(1, viewModel.unfinishedTopUpCount.value)
+        assertEquals(1, viewModel.unfinishedCheckoutCount.value)
 
         sessionRepo.updateSession(buyerTwo)
         advanceUntilIdle()
         assertEquals(0, viewModel.unfinishedTopUpCount.value)
+        assertEquals(0, viewModel.unfinishedCheckoutCount.value)
 
         sessionRepo.updateSession(buyerOne)
         advanceUntilIdle()
         assertEquals(1, viewModel.unfinishedTopUpCount.value)
+        assertEquals(1, viewModel.unfinishedCheckoutCount.value)
 
         viewModel.signOut()
         advanceUntilIdle()
         assertEquals(0, viewModel.unfinishedTopUpCount.value)
+        assertEquals(0, viewModel.unfinishedCheckoutCount.value)
     }
 }

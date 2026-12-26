@@ -16,4 +16,9 @@ object NetworkPolicy {
     const val TOTP_CODE_LENGTH = 6
     const val ONE_SECOND_MILLIS = 1_000L
     const val TOP_UP_POLL_INTERVAL_MILLIS = 8_000L
+    const val DEFAULT_WAITING_ROOM_POLL_SECONDS = 5
+    const val MAX_SHIPPING_ADDRESS_LENGTH = 500
+    const val MAX_RECIPIENT_NAME_LENGTH = 128
+    const val MAX_RECIPIENT_PHONE_LENGTH = 32
+    const val MAX_VOUCHER_CODE_LENGTH = 50
 }

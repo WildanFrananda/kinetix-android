@@ -10,7 +10,6 @@ import com.kinetix.shop.fakes.FakeCrashReporter
 import com.kinetix.shop.fakes.FakePendingTransactionDao
 import com.kinetix.shop.models.ids.IdempotencyKey
 import com.kinetix.shop.models.ids.PrincipalId
-import com.kinetix.shop.models.ids.TopUpReference
 import com.kinetix.shop.models.transaction.PendingTransactionOperationType
 import com.kinetix.shop.models.transaction.PendingTransactionState
 import java.io.File
@@ -63,7 +62,7 @@ class RoomPendingTransactionStoreTest {
         store.updateOutcome(
             idempotencyKey = IdempotencyKey("key-1"),
             state = PendingTransactionState.AWAITING_SETTLEMENT,
-            referenceNumber = TopUpReference("TOPUP-1"),
+            referenceNumber = "TOPUP-1",
             lastKnownStatus = "PENDING",
         )
 
@@ -74,7 +73,7 @@ class RoomPendingTransactionStoreTest {
         ) as Ok).value
         assertEquals(2, buyerOneRows.size)
         assertEquals(IdempotencyKey("key-2"), buyerOneRows[0].idempotencyKey)
-        assertEquals(TopUpReference("TOPUP-1"), buyerOneRows[1].referenceNumber)
+        assertEquals("TOPUP-1", buyerOneRows[1].referenceNumber)
 
         val buyerTwoRows = (store.listByPrincipal(
             principalId = buyerTwo,
@@ -148,8 +147,11 @@ class RoomPendingTransactionStoreTest {
             .getValue("createSql")
             .jsonPrimitive
             .content
-            .replace("\${TABLE_NAME}", "pending_transactions")
-        assertEquals(expectedTableSql, LedgerDatabaseMigration1To2.CREATE_PENDING_TRANSACTIONS_TABLE_SQL)
+            .replace($$"${TABLE_NAME}", "pending_transactions")
+        assertEquals(
+            LedgerDatabaseMigration1To2.CREATE_PENDING_TRANSACTIONS_TABLE_SQL,
+            expectedTableSql
+        )
 
         val indexSqls = pendingEntity
             .getValue("indices")

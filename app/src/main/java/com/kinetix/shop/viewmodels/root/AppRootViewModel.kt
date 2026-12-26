@@ -36,6 +36,9 @@ class AppRootViewModel @Inject constructor(
     private val mutableUnfinishedTopUpCount = MutableStateFlow(0)
     val unfinishedTopUpCount: StateFlow<Int> = mutableUnfinishedTopUpCount.asStateFlow()
 
+    private val mutableUnfinishedCheckoutCount = MutableStateFlow(0)
+    val unfinishedCheckoutCount: StateFlow<Int> = mutableUnfinishedCheckoutCount.asStateFlow()
+
     private var refreshJob: Job? = null
     private var pendingCheckJob: Job? = null
 
@@ -45,7 +48,7 @@ class AppRootViewModel @Inject constructor(
         }
         viewModelScope.launch {
             sessionRepository.sessionState.collect { state ->
-                syncUnfinishedTopUps(state)
+                syncUnfinishedTransactions(state)
             }
         }
         refreshFlags()
@@ -59,7 +62,7 @@ class AppRootViewModel @Inject constructor(
     fun refreshPendingTransactions() {
         pendingCheckJob?.cancel()
         pendingCheckJob = viewModelScope.launch {
-            syncUnfinishedTopUps(sessionRepository.sessionState.value)
+            syncUnfinishedTransactions(sessionRepository.sessionState.value)
         }
     }
 
@@ -69,19 +72,40 @@ class AppRootViewModel @Inject constructor(
         }
     }
 
-    private suspend fun syncUnfinishedTopUps(
+    private suspend fun syncUnfinishedTransactions(
         state: SessionState,
     ) {
         val signedIn = state as? SessionSignedIn
-        if (signedIn == null || !signedIn.session.isBuyerAccount) {
+        if (signedIn == null) {
             mutableUnfinishedTopUpCount.value = 0
+            mutableUnfinishedCheckoutCount.value = 0
             return
         }
 
-        val count = when (
-            val listResult = pendingTransactionStore.listByPrincipal(
+        val topUpCount = if (signedIn.session.isBuyerAccount) {
+            countUnfinishedByOperation(
                 principalId = signedIn.session.principalId,
                 operationType = PendingTransactionOperationType.TOP_UP,
+            )
+        } else {
+            0
+        }
+        val checkoutCount = countUnfinishedByOperation(
+            principalId = signedIn.session.principalId,
+            operationType = PendingTransactionOperationType.CHECKOUT,
+        )
+        mutableUnfinishedTopUpCount.value = topUpCount
+        mutableUnfinishedCheckoutCount.value = checkoutCount
+    }
+
+    private suspend fun countUnfinishedByOperation(
+        principalId: com.kinetix.shop.models.ids.PrincipalId,
+        operationType: PendingTransactionOperationType,
+    ): Int {
+        return when (
+            val listResult = pendingTransactionStore.listByPrincipal(
+                principalId = principalId,
+                operationType = operationType,
                 includeConcluded = false,
             )
         ) {
@@ -92,7 +116,6 @@ class AppRootViewModel @Inject constructor(
 
             is Err -> 0
         }
-        mutableUnfinishedTopUpCount.value = count
     }
 
     private fun refreshFlags() {

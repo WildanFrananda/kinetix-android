@@ -3,6 +3,12 @@ package com.kinetix.shop.ui.components
 import com.kinetix.shop.R
 import com.kinetix.shop.core.failure.AdminAccountNotSupportedFailure
 import com.kinetix.shop.core.failure.ChallengeSpentFailure
+import com.kinetix.shop.core.failure.CheckoutAddressNotPlacedFailure
+import com.kinetix.shop.core.failure.CheckoutKeyReusedFailure
+import com.kinetix.shop.core.failure.CheckoutRollbackReasonCategory
+import com.kinetix.shop.core.failure.CheckoutRolledBackFailure
+import com.kinetix.shop.core.failure.CheckoutTierRefusedFailure
+import com.kinetix.shop.core.failure.CheckoutWaitingRoomFailure
 import com.kinetix.shop.core.failure.ClientValidationFailure
 import com.kinetix.shop.core.failure.ClientValidationReason
 import com.kinetix.shop.core.failure.ConflictFailure
@@ -250,6 +256,58 @@ class FailureMessageMapperTest {
         assertEquals(
             FailureTextSpec(R.string.error_wallet_gateway_pending),
             FailureMessageMapper.resolveSpec(TopUpGatewayPendingFailure("TOPUP-1")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_checkout_rolled_back_escrow),
+            FailureMessageMapper.resolveSpec(
+                CheckoutRolledBackFailure(
+                    orderNumber = "ORD-1",
+                    rolledBack = true,
+                    replayed = false,
+                    reasonCategory = CheckoutRollbackReasonCategory.ESCROW,
+                )
+            ),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_checkout_rollback_pending),
+            FailureMessageMapper.resolveSpec(
+                CheckoutRolledBackFailure(
+                    orderNumber = "ORD-1",
+                    rolledBack = false,
+                    replayed = true,
+                    reasonCategory = CheckoutRollbackReasonCategory.GENERAL,
+                )
+            ),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_checkout_key_reused),
+            FailureMessageMapper.resolveSpec(CheckoutKeyReusedFailure("ORD-1")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_checkout_tier_not_established),
+            FailureMessageMapper.resolveSpec(
+                CheckoutTierRefusedFailure(
+                    code = "SHIPPING_TIER_NOT_ESTABLISHED",
+                    requestedTier = "KINETIX_INSTANT",
+                    availableTiers = listOf("KINETIX_REGULAR"),
+                )
+            ),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_checkout_address_ambiguous),
+            FailureMessageMapper.resolveSpec(CheckoutAddressNotPlacedFailure("AMBIGUOUS")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_checkout_waiting_room_queued),
+            FailureMessageMapper.resolveSpec(CheckoutWaitingRoomFailure(3, 2, 10, 5)),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_checkout_in_progress),
+            FailureMessageMapper.resolveSpec(UnknownOutcomeFailure("CHECKOUT_IN_PROGRESS")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_checkout_attempt_pending),
+            FailureMessageMapper.resolveSpec(ConflictFailure("CHECKOUT_ATTEMPT_PENDING")),
         )
     }
 }

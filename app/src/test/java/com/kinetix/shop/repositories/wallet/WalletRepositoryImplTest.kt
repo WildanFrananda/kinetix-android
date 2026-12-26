@@ -285,7 +285,7 @@ class WalletRepositoryImplTest {
         val pending503 = repo.startTopUp(CreateTopUpInput(75_000L, TopUpPaymentMethod.MIDTRANS_VA, VirtualAccountBank.BNI)) as Err
         assertEquals(TopUpGatewayPendingFailure("TOPUP-503"), pending503.failure)
         assertEquals(PendingTransactionState.AWAITING_SETTLEMENT, store.records["key-503"]!!.state)
-        assertEquals(TopUpReference("TOPUP-503"), store.records["key-503"]!!.referenceNumber)
+        assertEquals("TOPUP-503", store.records["key-503"]!!.referenceNumber)
 
         val cannotDismiss = repo.dismissPendingTopUp(IdempotencyKey("key-503")) as Err
         assertEquals(ConflictFailure("TOP_UP_CANNOT_CANCEL"), cannotDismiss.failure)

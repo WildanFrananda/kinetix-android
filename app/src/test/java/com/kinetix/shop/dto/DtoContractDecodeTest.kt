@@ -9,6 +9,9 @@ import com.kinetix.shop.dto.auth.SessionTokensResponseDto
 import com.kinetix.shop.dto.auth.TwoFactorSetupResponseDto
 import com.kinetix.shop.dto.auth.TwoFactorStatusResponseDto
 import com.kinetix.shop.dto.cart.CartResponseDto
+import com.kinetix.shop.dto.checkout.CheckoutRequestDto
+import com.kinetix.shop.dto.checkout.OrderResponseDto
+import com.kinetix.shop.dto.checkout.WaitingRoomStatusDto
 import com.kinetix.shop.dto.catalog.CategoryDto
 import com.kinetix.shop.dto.catalog.ProductDetailResponseDto
 import com.kinetix.shop.dto.catalog.ProductListResponseDto
@@ -275,5 +278,61 @@ class DtoContractDecodeTest {
             TopUpRequestDto(amount = 250000L, paymentMethod = "MIDTRANS_QRIS", bank = null),
         )
         assertEquals("""{"amount":250000,"paymentMethod":"MIDTRANS_QRIS"}""", qrisEncoded)
+
+        val placedOrder = decodeViaRetrofit<OrderResponseDto>(
+            """{"id":"0b6d3c2e-8f1a-4c5d-9e2b-1a2b3c4d5e6f","orderNumber":"ORD-20261022-7F3A9C1B","customerPrincipalId":"4c2e8a71-5b3d-4f6e-9a1c-7d8e2f3b4a50","merchantPrincipalId":"a3d5f7b9-2c4e-4a6b-8d0f-1e3a5c7b9d21","driverPrincipalId":null,"status":"PAID","subtotal":202000,"discountAmount":20200,"appliedVoucher":"HEMAT10","finalTotal":193800,"shippingAddress":"Jl. Contoh Raya No. 12, Menteng, Jakarta Pusat 10310","shippingServiceTier":"KINETIX_REGULAR","baseShippingFee":12000,"shippingDiscount":0,"finalShippingFee":12000,"distanceKm":7.42,"shippingQuoteBasis":"DISTANCE_QUOTED","createdAt":"2026-10-22T03:15:07.4829137Z","items":[{"id":"5e8a2c4f-7b1d-4e3a-9c6f-2d4b8e1a7c30","productId":"KOPI-ARABIKA-250","productTitle":"Kopi Arabika Gayo 250 g","unitPrice":85000,"quantity":2,"lineSubtotal":170000},{"id":"9c3e5a7b-1d2f-4b6e-8a0c-4e6a8c2e0b51","productId":"GULA-AREN-500","productTitle":"Gula Aren Cair 500 ml","unitPrice":32000,"quantity":1,"lineSubtotal":32000}]}"""
+        )
+        assertEquals("0b6d3c2e-8f1a-4c5d-9e2b-1a2b3c4d5e6f", placedOrder.id)
+        assertEquals("ORD-20261022-7F3A9C1B", placedOrder.orderNumber)
+        assertNull(placedOrder.driverPrincipalId)
+        assertEquals("PAID", placedOrder.status)
+        assertEquals("HEMAT10", placedOrder.appliedVoucher)
+        assertEquals(BigDecimal("193800"), BigDecimal(placedOrder.finalTotal.content))
+        assertEquals(2, placedOrder.items.size)
+
+        val deliveredOrder = decodeViaRetrofit<OrderResponseDto>(
+            """{"id":"0b6d3c2e-8f1a-4c5d-9e2b-1a2b3c4d5e6f","orderNumber":"ORD-20261022-7F3A9C1B","customerPrincipalId":"4c2e8a71-5b3d-4f6e-9a1c-7d8e2f3b4a50","merchantPrincipalId":"a3d5f7b9-2c4e-4a6b-8d0f-1e3a5c7b9d21","driverPrincipalId":"e7b1c3d5-9f2a-4b6c-8e0d-3a5c7e9b1d42","status":"DELIVERED","subtotal":202000,"discountAmount":0,"appliedVoucher":null,"finalTotal":214000,"shippingAddress":"Jl. Contoh Raya No. 12","shippingServiceTier":"KINETIX_REGULAR","baseShippingFee":12000,"shippingDiscount":0,"finalShippingFee":12000,"distanceKm":7.42,"shippingQuoteBasis":"DISTANCE_QUOTED","createdAt":"2026-10-22T03:15:07.482913Z","items":[]}"""
+        )
+        assertEquals("DELIVERED", deliveredOrder.status)
+        assertEquals("e7b1c3d5-9f2a-4b6c-8e0d-3a5c7e9b1d42", deliveredOrder.driverPrincipalId)
+        assertNull(deliveredOrder.appliedVoucher)
+
+        val waitingRoom = decodeViaRetrofit<WaitingRoomStatusDto>(
+            """{"active":true,"admitted":false,"position":12,"ahead":11,"totalQueued":45,"pollAfterSeconds":5,"expiresInSeconds":null}"""
+        )
+        assertTrue(waitingRoom.active)
+        assertEquals(false, waitingRoom.admitted)
+        assertEquals(12, waitingRoom.position)
+        assertEquals(5, waitingRoom.pollAfterSeconds)
+
+        val checkoutWithDefaultVoucher = json.encodeToString(
+            CheckoutRequestDto.serializer(),
+            CheckoutRequestDto(
+                shippingAddress = "Jl. Contoh Raya No. 12",
+                recipientName = "Siti Rahmawati",
+                recipientPhone = "081200001234",
+                shippingServiceTier = null,
+                voucherCode = null,
+            ),
+        )
+        assertEquals(
+            """{"shippingAddress":"Jl. Contoh Raya No. 12","recipientName":"Siti Rahmawati","recipientPhone":"081200001234"}""",
+            checkoutWithDefaultVoucher,
+        )
+
+        val checkoutWithExcludedVoucher = json.encodeToString(
+            CheckoutRequestDto.serializer(),
+            CheckoutRequestDto(
+                shippingAddress = "Jl. Contoh Raya No. 12",
+                recipientName = "Siti Rahmawati",
+                recipientPhone = "081200001234",
+                shippingServiceTier = "KINETIX_REGULAR",
+                voucherCode = "",
+            ),
+        )
+        assertEquals(
+            """{"shippingAddress":"Jl. Contoh Raya No. 12","recipientName":"Siti Rahmawati","recipientPhone":"081200001234","shippingServiceTier":"KINETIX_REGULAR","voucherCode":""}""",
+            checkoutWithExcludedVoucher,
+        )
     }
 }
