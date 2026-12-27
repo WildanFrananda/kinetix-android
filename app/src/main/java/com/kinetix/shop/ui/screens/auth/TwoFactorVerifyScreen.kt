@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kinetix.shop.R
 import com.kinetix.shop.state.common.FormAuthenticatedUiState
+import com.kinetix.shop.state.common.FormBotChallengeRequiredUiState
 import com.kinetix.shop.state.common.FormChallengeExpiredUiState
 import com.kinetix.shop.state.common.FormDelayedUiState
 import com.kinetix.shop.state.common.FormErrorUiState
@@ -145,7 +146,8 @@ fun TwoFactorVerifyScreen(
             is FormSubmittingUiState,
             is FormAuthenticatedUiState,
             is FormMfaChallengeUiState,
-            is FormChallengeExpiredUiState -> Unit
+            is FormChallengeExpiredUiState,
+            is FormBotChallengeRequiredUiState -> Unit
         }
 
         Button(
@@ -166,7 +168,8 @@ fun TwoFactorVerifyScreen(
                 is FormErrorUiState,
                 is FormAuthenticatedUiState,
                 is FormMfaChallengeUiState,
-                is FormChallengeExpiredUiState -> stringResource(R.string.two_factor_verify_button_idle)
+                is FormChallengeExpiredUiState,
+                is FormBotChallengeRequiredUiState -> stringResource(R.string.two_factor_verify_button_idle)
             }
             Text(
                 text = buttonLabel,

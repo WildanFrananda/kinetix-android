@@ -12,6 +12,10 @@ import com.kinetix.shop.repositories.auth.TwoFactorRepository
 import com.kinetix.shop.repositories.auth.TwoFactorRepositoryImpl
 import com.kinetix.shop.repositories.cart.CartRepository
 import com.kinetix.shop.repositories.cart.CartRepositoryImpl
+import com.kinetix.shop.repositories.checkout.CheckoutRepository
+import com.kinetix.shop.repositories.checkout.CheckoutRepositoryImpl
+import com.kinetix.shop.repositories.order.OrderRepository
+import com.kinetix.shop.repositories.order.OrderRepositoryImpl
 import com.kinetix.shop.repositories.catalog.CatalogRepository
 import com.kinetix.shop.repositories.catalog.CatalogRepositoryImpl
 import com.kinetix.shop.repositories.pricing.PricingRepository
@@ -22,13 +26,17 @@ import com.kinetix.shop.repositories.review.ReviewRepository
 import com.kinetix.shop.repositories.review.ReviewRepositoryImpl
 import com.kinetix.shop.repositories.search.SearchRepository
 import com.kinetix.shop.repositories.search.SearchRepositoryImpl
+import com.kinetix.shop.repositories.wallet.WalletRepository
+import com.kinetix.shop.repositories.wallet.WalletRepositoryImpl
 import com.kinetix.shop.services.auth.InMemoryMfaChallengeStore
 import com.kinetix.shop.services.auth.MfaChallengeStore
 import com.kinetix.shop.services.local.CatalogCacheStore
 import com.kinetix.shop.services.local.OutboxStore
+import com.kinetix.shop.services.local.PendingTransactionStore
 import com.kinetix.shop.services.local.ProfileCacheStore
 import com.kinetix.shop.services.local.RoomCatalogCacheStore
 import com.kinetix.shop.services.local.RoomOutboxStore
+import com.kinetix.shop.services.local.RoomPendingTransactionStore
 import com.kinetix.shop.services.local.RoomProfileCacheStore
 import com.kinetix.shop.services.location.AddressGeocoder
 import com.kinetix.shop.services.location.AndroidAddressGeocoder
@@ -108,6 +116,12 @@ abstract class CoreBindingsModule {
 
     @Binds
     @Singleton
+    abstract fun bindPendingTransactionStore(
+        impl: RoomPendingTransactionStore,
+    ): PendingTransactionStore
+
+    @Binds
+    @Singleton
     abstract fun bindOutboxSyncScheduler(
         impl: WorkManagerOutboxSyncScheduler,
     ): OutboxSyncScheduler
@@ -174,6 +188,18 @@ abstract class CoreBindingsModule {
 
     @Binds
     @Singleton
+    abstract fun bindCheckoutRepository(
+        impl: CheckoutRepositoryImpl,
+    ): CheckoutRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindOrderRepository(
+        impl: OrderRepositoryImpl,
+    ): OrderRepository
+
+    @Binds
+    @Singleton
     abstract fun bindCatalogRepository(
         impl: CatalogRepositoryImpl,
     ): CatalogRepository
@@ -207,4 +233,10 @@ abstract class CoreBindingsModule {
     abstract fun bindReviewRepository(
         impl: ReviewRepositoryImpl,
     ): ReviewRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindWalletRepository(
+        impl: WalletRepositoryImpl,
+    ): WalletRepository
 }

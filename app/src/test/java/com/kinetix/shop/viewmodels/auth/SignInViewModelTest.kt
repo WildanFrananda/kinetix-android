@@ -1,5 +1,7 @@
 package com.kinetix.shop.viewmodels.auth
 
+import com.kinetix.shop.core.config.TurnstileConfig
+import com.kinetix.shop.core.failure.ForbiddenFailure
 import com.kinetix.shop.core.failure.SignInDelayedFailure
 import com.kinetix.shop.core.result.Err
 import com.kinetix.shop.core.result.Ok
@@ -11,7 +13,9 @@ import com.kinetix.shop.models.ids.AccountId
 import com.kinetix.shop.models.ids.PrincipalId
 import com.kinetix.shop.services.auth.InMemoryMfaChallengeStore
 import com.kinetix.shop.state.common.FormAuthenticatedUiState
+import com.kinetix.shop.state.common.FormBotChallengeRequiredUiState
 import com.kinetix.shop.state.common.FormDelayedUiState
+import com.kinetix.shop.state.common.FormErrorUiState
 import com.kinetix.shop.state.common.FormIdleUiState
 import com.kinetix.shop.state.common.FormMfaChallengeUiState
 import kotlinx.coroutines.Dispatchers
@@ -118,5 +122,81 @@ class SignInViewModelTest {
 
         assertEquals(FormAuthenticatedUiState, viewModel.uiState.value)
         assertNull(challengeStore.peek())
+    }
+
+    @Test
+    fun emitsBotChallengeStateWhenRequiredAndRetriesWithTurnstileToken() = runTest(testDispatcher) {
+        val repository = FakeAuthRepository().apply {
+            signInResult = Err(
+                ForbiddenFailure(
+                    code = "BOT_CHALLENGE_REQUIRED",
+                    challengeUrl = "/api/v1/edge/turnstile/challenge",
+                )
+            )
+        }
+        val viewModel = SignInViewModel(
+            authRepository = repository,
+            mfaChallengeStore = InMemoryMfaChallengeStore(),
+            turnstileConfig = TurnstileConfig(
+                baseUrl = "https://api.wildanfrananda.my.id",
+            ),
+        )
+
+        viewModel.signIn(
+            email = "buyer@kinetix.test",
+            password = "password123",
+        )
+        advanceUntilIdle()
+
+        assertEquals(
+            FormBotChallengeRequiredUiState(
+                challengeUrl = "https://api.wildanfrananda.my.id/api/v1/edge/turnstile/challenge",
+            ),
+            viewModel.uiState.value,
+        )
+
+        val session = StoredSession(
+            accessToken = "acc-2",
+            refreshToken = "ref-2",
+            expiresAtEpochSeconds = 1_700_000_900L,
+            accountId = AccountId(5L),
+            principalId = PrincipalId("usr-5"),
+            email = "buyer@kinetix.test",
+        )
+        repository.signInResult = Ok(SignInAuthenticated(session))
+
+        viewModel.signIn(
+            email = "buyer@kinetix.test",
+            password = "password123",
+            turnstileToken = "cf-token-123",
+        )
+        advanceUntilIdle()
+
+        assertEquals("cf-token-123", repository.lastSignInTurnstileToken)
+        assertEquals(FormAuthenticatedUiState, viewModel.uiState.value)
+    }
+
+    @Test
+    fun cancelBotChallengeResetsStateToIdleAndFailBotChallengeExposesError() = runTest(testDispatcher) {
+        val repository = FakeAuthRepository().apply {
+            signInResult = Err(ForbiddenFailure(code = "BOT_CHALLENGE_REQUIRED"))
+        }
+        val viewModel = SignInViewModel(
+            authRepository = repository,
+            mfaChallengeStore = InMemoryMfaChallengeStore(),
+            turnstileConfig = TurnstileConfig(
+                baseUrl = "https://api.wildanfrananda.my.id",
+            ),
+        )
+
+        viewModel.signIn(email = "buyer@kinetix.test", password = "password123")
+        advanceUntilIdle()
+        viewModel.cancelBotChallenge()
+        assertEquals(FormIdleUiState, viewModel.uiState.value)
+
+        viewModel.signIn(email = "buyer@kinetix.test", password = "password123")
+        advanceUntilIdle()
+        viewModel.failBotChallenge()
+        assertEquals(FormErrorUiState(ForbiddenFailure(code = "BOT_CHALLENGE_FAILED")), viewModel.uiState.value)
     }
 }

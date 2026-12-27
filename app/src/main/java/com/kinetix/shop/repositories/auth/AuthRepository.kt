@@ -8,11 +8,13 @@ interface AuthRepository {
     suspend fun register(
         email: String,
         password: String,
+        turnstileToken: String? = null,
     ): Result<StoredSession>
 
     suspend fun signIn(
         email: String,
         password: String,
+        turnstileToken: String? = null,
     ): Result<SignInOutcome>
 
     suspend fun verifyTwoFactor(

@@ -9,6 +9,10 @@ import com.kinetix.shop.dto.auth.SessionTokensResponseDto
 import com.kinetix.shop.dto.auth.TwoFactorSetupResponseDto
 import com.kinetix.shop.dto.auth.TwoFactorStatusResponseDto
 import com.kinetix.shop.dto.cart.CartResponseDto
+import com.kinetix.shop.dto.checkout.CheckoutRequestDto
+import com.kinetix.shop.dto.checkout.OrderResponseDto
+import com.kinetix.shop.dto.checkout.WaitingRoomStatusDto
+import com.kinetix.shop.dto.order.OrderPageResponseDto
 import com.kinetix.shop.dto.catalog.CategoryDto
 import com.kinetix.shop.dto.catalog.ProductDetailResponseDto
 import com.kinetix.shop.dto.catalog.ProductListResponseDto
@@ -20,6 +24,10 @@ import com.kinetix.shop.dto.review.MerchantReviewsResponseDto
 import com.kinetix.shop.dto.review.ProductReviewsResponseDto
 import com.kinetix.shop.dto.search.SearchProductsResponseDto
 import com.kinetix.shop.dto.search.SearchSuggestionsResponseDto
+import com.kinetix.shop.dto.wallet.TopUpPolicyResponseDto
+import com.kinetix.shop.dto.wallet.TopUpRequestDto
+import com.kinetix.shop.dto.wallet.TopUpResponseDto
+import com.kinetix.shop.dto.wallet.WalletBalanceResponseDto
 import java.lang.reflect.Type
 import java.math.BigDecimal
 import kotlinx.serialization.json.JsonElement
@@ -189,5 +197,152 @@ class DtoContractDecodeTest {
         )
         assertEquals(500, ownerVoucher.quota)
         assertEquals(137, ownerVoucher.usedCount)
+    }
+
+    @Test
+    fun decodesPaymentWalletAndTopUpDtosFromPublishedSamplesAndEncodesExactTopUpBody() {
+        val walletFound = decodeViaRetrofit<WalletBalanceResponseDto>(
+            """{"id":4821,"ownerPrincipalId":"0f8b6c1e-5a2d-4c3b-9e7f-1a2b3c4d5e6f","ownerType":"CUSTOMER","exists":true,"availableBalance":1650000.00,"heldOrPendingBalance":0.00,"currency":"IDR"}"""
+        )
+        assertEquals(4821L, walletFound.id)
+        assertTrue(walletFound.exists)
+        assertEquals(BigDecimal("1650000.00"), BigDecimal(walletFound.availableBalance.content))
+        assertEquals("IDR", walletFound.currency)
+
+        val walletNotYet = decodeViaRetrofit<WalletBalanceResponseDto>(
+            """{"id":null,"ownerPrincipalId":"0f8b6c1e-5a2d-4c3b-9e7f-1a2b3c4d5e6f","ownerType":"CUSTOMER","exists":false,"availableBalance":0.00,"heldOrPendingBalance":0.00,"currency":"IDR"}"""
+        )
+        assertNull(walletNotYet.id)
+        assertEquals(false, walletNotYet.exists)
+        assertEquals(BigDecimal("0.00"), BigDecimal(walletNotYet.availableBalance.content))
+
+        val policy = decodeViaRetrofit<TopUpPolicyResponseDto>(
+            """{"currency":"IDR","maximumAmount":2000000.00,"maximumWalletBalance":2000000.00,"maximumPendingCount":1,"activePendingCount":0,"activePendingReferenceNumber":null,"methods":{"MIDTRANS_VA":{"minimumAmount":20000.00,"adminFeeType":"FLAT","adminFeeAmount":4500.00,"adminFeeBps":0,"expiryMinutes":120,"supportedBanks":["BCA","BNI","BRI","CIMB","PERMATA"]},"MIDTRANS_QRIS":{"minimumAmount":1000.00,"adminFeeType":"PERCENTAGE_BPS_CEIL","adminFeeAmount":0.00,"adminFeeBps":70,"expiryMinutes":15,"supportedBanks":[]}}}"""
+        )
+        assertEquals("IDR", policy.currency)
+        assertEquals(1, policy.maximumPendingCount)
+        assertNull(policy.activePendingReferenceNumber)
+        assertEquals(BigDecimal("20000.00"), BigDecimal(policy.methods.getValue("MIDTRANS_VA").minimumAmount.content))
+        assertEquals(BigDecimal("4500.00"), BigDecimal(policy.methods.getValue("MIDTRANS_VA").adminFeeAmount.content))
+        assertEquals(70, policy.methods.getValue("MIDTRANS_QRIS").adminFeeBps)
+        assertEquals(15, policy.methods.getValue("MIDTRANS_QRIS").expiryMinutes)
+
+        val topUpCharged = decodeViaRetrofit<TopUpResponseDto>(
+            """{"referenceNumber":"TOPUP-7c1e2f0a-3b4d-4e5f-9a8b-1c2d3e4f5a6b","status":"PENDING","amount":150000.00,"adminFee":4500.00,"totalAmount":154500.00,"paymentMethod":"MIDTRANS_VA","instructions":{"bank":"BCA","virtualAccountNumber":"70012845561937","qrCodeUrl":null,"expiresAt":"2026-10-23 12:15:00"}}"""
+        )
+        assertEquals("PENDING", topUpCharged.status)
+        assertEquals(BigDecimal("4500.00"), BigDecimal(topUpCharged.adminFee.content))
+        assertEquals(BigDecimal("154500.00"), BigDecimal(topUpCharged.totalAmount.content))
+        assertEquals("BCA", topUpCharged.instructions?.bank)
+        assertEquals("70012845561937", topUpCharged.instructions?.virtualAccountNumber)
+        assertNull(topUpCharged.instructions?.qrCodeUrl)
+        assertEquals("2026-10-23 12:15:00", topUpCharged.instructions?.expiresAt)
+
+        val topUpReplayed = decodeViaRetrofit<TopUpResponseDto>(
+            """{"referenceNumber":"TOPUP-7c1e2f0a-3b4d-4e5f-9a8b-1c2d3e4f5a6b","status":"SUCCESS","amount":150000.00,"adminFee":4500.00,"totalAmount":154500.00,"paymentMethod":"MIDTRANS_VA","instructions":null}"""
+        )
+        assertEquals("SUCCESS", topUpReplayed.status)
+        assertNull(topUpReplayed.instructions)
+
+        val topUpPendingQris = decodeViaRetrofit<TopUpResponseDto>(
+            """{"referenceNumber":"TOPUP-3c1f9a2e-7b4d-4e8a-9f60-2d5b8c7a1e43","status":"PENDING","amount":250000.00,"adminFee":1750.00,"totalAmount":251750.00,"paymentMethod":"MIDTRANS_QRIS","instructions":{"bank":null,"virtualAccountNumber":null,"qrCodeUrl":"https://payments.example.com/v2/qris/2f4c6e8a-0b1d-4f3a-8c5e-7a9b1d3f5e60/qr-code","expiresAt":"2026-10-22 10:30:00"}}"""
+        )
+        assertEquals("MIDTRANS_QRIS", topUpPendingQris.paymentMethod)
+        assertEquals(BigDecimal("1750.00"), BigDecimal(topUpPendingQris.adminFee.content))
+        assertEquals(BigDecimal("251750.00"), BigDecimal(topUpPendingQris.totalAmount.content))
+        assertNull(topUpPendingQris.instructions?.bank)
+        assertEquals(
+            "https://payments.example.com/v2/qris/2f4c6e8a-0b1d-4f3a-8c5e-7a9b1d3f5e60/qr-code",
+            topUpPendingQris.instructions?.qrCodeUrl,
+        )
+
+        val topUpConcluded = decodeViaRetrofit<TopUpResponseDto>(
+            """{"referenceNumber":"TOPUP-3c1f9a2e-7b4d-4e8a-9f60-2d5b8c7a1e43","status":"EXPIRED","amount":250000.00,"adminFee":1750.00,"totalAmount":251750.00,"paymentMethod":"MIDTRANS_QRIS","instructions":null}"""
+        )
+        assertEquals("EXPIRED", topUpConcluded.status)
+        assertNull(topUpConcluded.instructions)
+
+        val topUpCancelled = decodeViaRetrofit<TopUpResponseDto>(
+            """{"referenceNumber":"TOPUP-7c1e2f0a-3b4d-4e5f-9a8b-1c2d3e4f5a6b","status":"CANCELLED","amount":150000.00,"adminFee":4500.00,"totalAmount":154500.00,"paymentMethod":"MIDTRANS_VA","instructions":null}"""
+        )
+        assertEquals("CANCELLED", topUpCancelled.status)
+        assertNull(topUpCancelled.instructions)
+
+        val vaEncoded = json.encodeToString(
+            TopUpRequestDto.serializer(),
+            TopUpRequestDto(amount = 150000L, paymentMethod = "MIDTRANS_VA", bank = "BCA"),
+        )
+        assertEquals("""{"amount":150000,"paymentMethod":"MIDTRANS_VA","bank":"BCA"}""", vaEncoded)
+
+        val qrisEncoded = json.encodeToString(
+            TopUpRequestDto.serializer(),
+            TopUpRequestDto(amount = 250000L, paymentMethod = "MIDTRANS_QRIS", bank = null),
+        )
+        assertEquals("""{"amount":250000,"paymentMethod":"MIDTRANS_QRIS"}""", qrisEncoded)
+
+        val placedOrder = decodeViaRetrofit<OrderResponseDto>(
+            """{"id":"0b6d3c2e-8f1a-4c5d-9e2b-1a2b3c4d5e6f","orderNumber":"ORD-20261022-7F3A9C1B","customerPrincipalId":"4c2e8a71-5b3d-4f6e-9a1c-7d8e2f3b4a50","merchantPrincipalId":"a3d5f7b9-2c4e-4a6b-8d0f-1e3a5c7b9d21","driverPrincipalId":null,"status":"PAID","subtotal":202000,"discountAmount":20200,"appliedVoucher":"HEMAT10","finalTotal":193800,"shippingAddress":"Jl. Contoh Raya No. 12, Menteng, Jakarta Pusat 10310","shippingServiceTier":"KINETIX_REGULAR","baseShippingFee":12000,"shippingDiscount":0,"finalShippingFee":12000,"distanceKm":7.42,"shippingQuoteBasis":"DISTANCE_QUOTED","createdAt":"2026-10-22T03:15:07.4829137Z","items":[{"id":"5e8a2c4f-7b1d-4e3a-9c6f-2d4b8e1a7c30","productId":"KOPI-ARABIKA-250","productTitle":"Kopi Arabika Gayo 250 g","unitPrice":85000,"quantity":2,"lineSubtotal":170000},{"id":"9c3e5a7b-1d2f-4b6e-8a0c-4e6a8c2e0b51","productId":"GULA-AREN-500","productTitle":"Gula Aren Cair 500 ml","unitPrice":32000,"quantity":1,"lineSubtotal":32000}]}"""
+        )
+        assertEquals("0b6d3c2e-8f1a-4c5d-9e2b-1a2b3c4d5e6f", placedOrder.id)
+        assertEquals("ORD-20261022-7F3A9C1B", placedOrder.orderNumber)
+        assertNull(placedOrder.driverPrincipalId)
+        assertEquals("PAID", placedOrder.status)
+        assertEquals("HEMAT10", placedOrder.appliedVoucher)
+        assertEquals(BigDecimal("193800"), BigDecimal(placedOrder.finalTotal.content))
+        assertEquals(2, placedOrder.items.size)
+
+        val deliveredOrder = decodeViaRetrofit<OrderResponseDto>(
+            """{"id":"0b6d3c2e-8f1a-4c5d-9e2b-1a2b3c4d5e6f","orderNumber":"ORD-20261022-7F3A9C1B","customerPrincipalId":"4c2e8a71-5b3d-4f6e-9a1c-7d8e2f3b4a50","merchantPrincipalId":"a3d5f7b9-2c4e-4a6b-8d0f-1e3a5c7b9d21","driverPrincipalId":"e7b1c3d5-9f2a-4b6c-8e0d-3a5c7e9b1d42","status":"DELIVERED","subtotal":202000,"discountAmount":0,"appliedVoucher":null,"finalTotal":214000,"shippingAddress":"Jl. Contoh Raya No. 12","shippingServiceTier":"KINETIX_REGULAR","baseShippingFee":12000,"shippingDiscount":0,"finalShippingFee":12000,"distanceKm":7.42,"shippingQuoteBasis":"DISTANCE_QUOTED","createdAt":"2026-10-22T03:15:07.482913Z","items":[]}"""
+        )
+        assertEquals("DELIVERED", deliveredOrder.status)
+        assertEquals("e7b1c3d5-9f2a-4b6c-8e0d-3a5c7e9b1d42", deliveredOrder.driverPrincipalId)
+        assertNull(deliveredOrder.appliedVoucher)
+
+        val waitingRoom = decodeViaRetrofit<WaitingRoomStatusDto>(
+            """{"active":true,"admitted":false,"position":12,"ahead":11,"totalQueued":45,"pollAfterSeconds":5,"expiresInSeconds":null}"""
+        )
+        assertTrue(waitingRoom.active)
+        assertEquals(false, waitingRoom.admitted)
+        assertEquals(12, waitingRoom.position)
+        assertEquals(5, waitingRoom.pollAfterSeconds)
+
+        val checkoutWithDefaultVoucher = json.encodeToString(
+            CheckoutRequestDto.serializer(),
+            CheckoutRequestDto(
+                shippingAddress = "Jl. Contoh Raya No. 12",
+                recipientName = "Siti Rahmawati",
+                recipientPhone = "081200001234",
+                shippingServiceTier = null,
+                voucherCode = null,
+            ),
+        )
+        assertEquals(
+            """{"shippingAddress":"Jl. Contoh Raya No. 12","recipientName":"Siti Rahmawati","recipientPhone":"081200001234"}""",
+            checkoutWithDefaultVoucher,
+        )
+
+        val checkoutWithExcludedVoucher = json.encodeToString(
+            CheckoutRequestDto.serializer(),
+            CheckoutRequestDto(
+                shippingAddress = "Jl. Contoh Raya No. 12",
+                recipientName = "Siti Rahmawati",
+                recipientPhone = "081200001234",
+                shippingServiceTier = "KINETIX_REGULAR",
+                voucherCode = "",
+            ),
+        )
+        assertEquals(
+            """{"shippingAddress":"Jl. Contoh Raya No. 12","recipientName":"Siti Rahmawati","recipientPhone":"081200001234","shippingServiceTier":"KINETIX_REGULAR","voucherCode":""}""",
+            checkoutWithExcludedVoucher,
+        )
+
+        val orderPage = decodeViaRetrofit<OrderPageResponseDto>(
+            """{"items":[{"id":"0b6d3c2e-8f1a-4c5d-9e2b-1a2b3c4d5e6f","orderNumber":"ORD-20261022-7F3A9C1B","customerPrincipalId":"4c2e8a71-5b3d-4f6e-9a1c-7d8e2f3b4a50","merchantPrincipalId":"a3d5f7b9-2c4e-4a6b-8d0f-1e3a5c7b9d21","driverPrincipalId":"e7b1c3d5-9f2a-4b6c-8e0d-3a5c7e9b1d42","status":"DELIVERED","subtotal":202000,"discountAmount":20200,"appliedVoucher":"HEMAT10","finalTotal":193800,"shippingAddress":"Jl. Contoh Raya No. 12","shippingServiceTier":"KINETIX_REGULAR","baseShippingFee":12000,"shippingDiscount":0,"finalShippingFee":12000,"distanceKm":7.42,"shippingQuoteBasis":"DISTANCE_QUOTED","createdAt":"2026-10-22T03:15:07.482913Z","items":[]}],"page":1,"pageSize":10,"totalCount":1}"""
+        )
+        assertEquals(1, orderPage.page)
+        assertEquals(10, orderPage.pageSize)
+        assertEquals(1, orderPage.totalCount)
+        assertEquals(1, orderPage.items.size)
+        assertEquals("DELIVERED", orderPage.items.single().status)
     }
 }

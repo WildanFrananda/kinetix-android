@@ -25,11 +25,13 @@ interface IdentityApiService {
     @POST("api/v1/auth/register")
     suspend fun register(
         @Body request: CredentialsRequestDto,
+        @Header("X-Turnstile-Token") turnstileToken: String? = null,
     ): Response<SessionTokensResponseDto>
 
     @POST("api/v1/auth/login")
     suspend fun login(
         @Body request: CredentialsRequestDto,
+        @Header("X-Turnstile-Token") turnstileToken: String? = null,
     ): Response<LoginResponseDto>
 
     @POST("api/v1/auth/refresh")

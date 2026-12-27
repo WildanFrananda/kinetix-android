@@ -12,6 +12,7 @@ import com.kinetix.shop.core.config.AppConfigCheckResult
 import com.kinetix.shop.core.config.AppConfigValid
 import com.kinetix.shop.core.config.AppConfigValidator
 import com.kinetix.shop.core.config.NetworkPolicy
+import com.kinetix.shop.core.config.TurnstileConfig
 import com.kinetix.shop.core.network.RequestCorrelationInterceptor
 import com.kinetix.shop.core.network.RequestCorrelationRecorder
 import com.kinetix.shop.services.config.FeatureFlagProvider
@@ -20,11 +21,14 @@ import com.kinetix.shop.services.config.LocalFeatureFlagProvider
 import com.kinetix.shop.services.local.CatalogCacheDao
 import com.kinetix.shop.services.local.KinetixCacheDatabase
 import com.kinetix.shop.services.local.KinetixLedgerDatabase
+import com.kinetix.shop.services.local.LedgerDatabaseMigration1To2
 import com.kinetix.shop.services.local.OutboxDao
+import com.kinetix.shop.services.local.PendingTransactionDao
 import com.kinetix.shop.services.local.ProfileCacheDao
 import com.kinetix.shop.services.remote.CatalogApiService
 import com.kinetix.shop.services.remote.IdentityApiService
 import com.kinetix.shop.services.remote.OrderApiService
+import com.kinetix.shop.services.remote.PaymentApiService
 import com.kinetix.shop.services.remote.PricingApiService
 import com.kinetix.shop.services.remote.ReviewApiService
 import com.kinetix.shop.services.remote.SearchApiService
@@ -73,6 +77,17 @@ object CoreModule {
         return AppConfigValidator().validate(
             httpBase = BuildConfig.HTTP_BASE,
             wsBase = BuildConfig.WS_BASE,
+        )
+    }
+
+    @Provides
+    @Singleton
+    fun provideTurnstileConfig(
+        configCheckResult: AppConfigCheckResult,
+    ): TurnstileConfig {
+        val validConfig = configCheckResult as? AppConfigValid ?: return TurnstileConfig()
+        return TurnstileConfig(
+            baseUrl = validConfig.config.httpBase,
         )
     }
 
@@ -158,6 +173,14 @@ object CoreModule {
 
     @Provides
     @Singleton
+    fun providePaymentApiService(
+        retrofit: Retrofit,
+    ): PaymentApiService {
+        return retrofit.create(PaymentApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
     @IoDispatcher
     fun provideIoDispatcher(): CoroutineDispatcher {
         return Dispatchers.IO
@@ -220,7 +243,7 @@ object CoreModule {
             context,
             KinetixLedgerDatabase::class.java,
             "kinetix_ledger.db",
-        ).build()
+        ).addMigrations(LedgerDatabaseMigration1To2).build()
     }
 
     @Provides
@@ -245,6 +268,14 @@ object CoreModule {
         database: KinetixLedgerDatabase,
     ): OutboxDao {
         return database.outboxDao()
+    }
+
+    @Provides
+    @Singleton
+    fun providePendingTransactionDao(
+        database: KinetixLedgerDatabase,
+    ): PendingTransactionDao {
+        return database.pendingTransactionDao()
     }
 
     @Provides

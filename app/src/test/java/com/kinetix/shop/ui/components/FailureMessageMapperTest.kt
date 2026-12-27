@@ -3,6 +3,12 @@ package com.kinetix.shop.ui.components
 import com.kinetix.shop.R
 import com.kinetix.shop.core.failure.AdminAccountNotSupportedFailure
 import com.kinetix.shop.core.failure.ChallengeSpentFailure
+import com.kinetix.shop.core.failure.CheckoutAddressNotPlacedFailure
+import com.kinetix.shop.core.failure.CheckoutKeyReusedFailure
+import com.kinetix.shop.core.failure.CheckoutRollbackReasonCategory
+import com.kinetix.shop.core.failure.CheckoutRolledBackFailure
+import com.kinetix.shop.core.failure.CheckoutTierRefusedFailure
+import com.kinetix.shop.core.failure.CheckoutWaitingRoomFailure
 import com.kinetix.shop.core.failure.ClientValidationFailure
 import com.kinetix.shop.core.failure.ClientValidationReason
 import com.kinetix.shop.core.failure.ConflictFailure
@@ -14,6 +20,10 @@ import com.kinetix.shop.core.failure.SignInDelayedFailure
 import com.kinetix.shop.core.failure.StorageFailure
 import com.kinetix.shop.core.failure.StorageFailureReason
 import com.kinetix.shop.core.failure.TimeoutFailure
+import com.kinetix.shop.core.failure.TopUpGatewayPendingFailure
+import com.kinetix.shop.core.failure.TopUpGatewayRefusedFailure
+import com.kinetix.shop.core.failure.TopUpLimitExceededFailure
+import com.kinetix.shop.core.failure.TopUpNotCancellableFailure
 import com.kinetix.shop.core.failure.UnauthorizedFailure
 import com.kinetix.shop.core.failure.UnavailableFailure
 import com.kinetix.shop.core.failure.UnknownOutcomeFailure
@@ -58,6 +68,14 @@ class FailureMessageMapperTest {
         assertEquals(
             FailureTextSpec(R.string.error_forbidden),
             FailureMessageMapper.resolveSpec(ForbiddenFailure("FORBIDDEN")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_bot_challenge_required),
+            FailureMessageMapper.resolveSpec(ForbiddenFailure("BOT_CHALLENGE_REQUIRED")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_bot_challenge_failed),
+            FailureMessageMapper.resolveSpec(ForbiddenFailure("BOT_CHALLENGE_FAILED")),
         )
         assertEquals(
             FailureTextSpec(R.string.error_not_found),
@@ -158,6 +176,154 @@ class FailureMessageMapperTest {
         assertEquals(
             FailureTextSpec(R.string.error_unknown_outcome),
             FailureMessageMapper.resolveSpec(UnknownOutcomeFailure("GATEWAY_504")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_wallet_buyer_only),
+            FailureMessageMapper.resolveSpec(ForbiddenFailure("CUSTOMER_ROLE_REQUIRED")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_wallet_topup_not_found),
+            FailureMessageMapper.resolveSpec(NotFoundFailure("TOP_UP_NOT_FOUND")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_wallet_key_reused),
+            FailureMessageMapper.resolveSpec(ConflictFailure("IDEMPOTENCY_KEY_REUSED")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_wallet_cannot_cancel),
+            FailureMessageMapper.resolveSpec(ConflictFailure("TOP_UP_CANNOT_CANCEL")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_wallet_amount_invalid),
+            FailureMessageMapper.resolveSpec(ClientValidationFailure(ClientValidationReason.TOP_UP_AMOUNT_INVALID)),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_wallet_bank_required),
+            FailureMessageMapper.resolveSpec(ClientValidationFailure(ClientValidationReason.TOP_UP_BANK_REQUIRED)),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_wallet_bank_not_allowed),
+            FailureMessageMapper.resolveSpec(ClientValidationFailure(ClientValidationReason.TOP_UP_BANK_NOT_ALLOWED)),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_ledger_unavailable),
+            FailureMessageMapper.resolveSpec(StorageFailure(StorageFailureReason.LEDGER_UNAVAILABLE)),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_ledger_corrupt_record),
+            FailureMessageMapper.resolveSpec(StorageFailure(StorageFailureReason.CORRUPT_RECORD)),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_wallet_amount_below_minimum),
+            FailureMessageMapper.resolveSpec(TopUpLimitExceededFailure("TOP_UP_AMOUNT_BELOW_MINIMUM", null)),
+        )
+        assertEquals(
+            R.string.error_wallet_amount_below_minimum_format,
+            FailureMessageMapper.resolveSpec(TopUpLimitExceededFailure("TOP_UP_AMOUNT_BELOW_MINIMUM", "20000")).resId,
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_wallet_amount_above_limit),
+            FailureMessageMapper.resolveSpec(TopUpLimitExceededFailure("TOP_UP_AMOUNT_ABOVE_LIMIT", null)),
+        )
+        assertEquals(
+            R.string.error_wallet_amount_above_limit_format,
+            FailureMessageMapper.resolveSpec(TopUpLimitExceededFailure("TOP_UP_AMOUNT_ABOVE_LIMIT", "2000000")).resId,
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_wallet_balance_limit_exceeded),
+            FailureMessageMapper.resolveSpec(TopUpLimitExceededFailure("WALLET_BALANCE_LIMIT_EXCEEDED", null)),
+        )
+        assertEquals(
+            R.string.error_wallet_balance_limit_exceeded_format,
+            FailureMessageMapper.resolveSpec(TopUpLimitExceededFailure("WALLET_BALANCE_LIMIT_EXCEEDED", "2000000")).resId,
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_wallet_pending_limit_exceeded),
+            FailureMessageMapper.resolveSpec(TopUpLimitExceededFailure("PENDING_TOP_UP_LIMIT_EXCEEDED", "1", "TOPUP-1")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_wallet_not_cancellable),
+            FailureMessageMapper.resolveSpec(TopUpNotCancellableFailure("TOPUP-1", "SUCCESS")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_wallet_cancel_unavailable),
+            FailureMessageMapper.resolveSpec(UnavailableFailure("TOP_UP_CANCEL_UNAVAILABLE", null)),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_wallet_gateway_refused),
+            FailureMessageMapper.resolveSpec(TopUpGatewayRefusedFailure("TOPUP-1")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_wallet_gateway_pending),
+            FailureMessageMapper.resolveSpec(TopUpGatewayPendingFailure("TOPUP-1")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_checkout_rolled_back_escrow),
+            FailureMessageMapper.resolveSpec(
+                CheckoutRolledBackFailure(
+                    orderNumber = "ORD-1",
+                    rolledBack = true,
+                    replayed = false,
+                    reasonCategory = CheckoutRollbackReasonCategory.ESCROW,
+                )
+            ),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_checkout_rollback_pending),
+            FailureMessageMapper.resolveSpec(
+                CheckoutRolledBackFailure(
+                    orderNumber = "ORD-1",
+                    rolledBack = false,
+                    replayed = true,
+                    reasonCategory = CheckoutRollbackReasonCategory.GENERAL,
+                )
+            ),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_checkout_key_reused),
+            FailureMessageMapper.resolveSpec(CheckoutKeyReusedFailure("ORD-1")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_checkout_tier_not_established),
+            FailureMessageMapper.resolveSpec(
+                CheckoutTierRefusedFailure(
+                    code = "SHIPPING_TIER_NOT_ESTABLISHED",
+                    requestedTier = "KINETIX_INSTANT",
+                    availableTiers = listOf("KINETIX_REGULAR"),
+                )
+            ),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_checkout_address_ambiguous),
+            FailureMessageMapper.resolveSpec(CheckoutAddressNotPlacedFailure("AMBIGUOUS")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_checkout_waiting_room_queued),
+            FailureMessageMapper.resolveSpec(CheckoutWaitingRoomFailure(3, 2, 10, 5)),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_checkout_in_progress),
+            FailureMessageMapper.resolveSpec(UnknownOutcomeFailure("CHECKOUT_IN_PROGRESS")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_checkout_attempt_pending),
+            FailureMessageMapper.resolveSpec(ConflictFailure("CHECKOUT_ATTEMPT_PENDING")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_order_not_found),
+            FailureMessageMapper.resolveSpec(NotFoundFailure("ORDER_NOT_FOUND")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_orders_page_out_of_range),
+            FailureMessageMapper.resolveSpec(ValidationFailure("PAGE_OUT_OF_RANGE")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_orders_page_size_out_of_range),
+            FailureMessageMapper.resolveSpec(ValidationFailure("PAGE_SIZE_OUT_OF_RANGE")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_orders_status_unknown),
+            FailureMessageMapper.resolveSpec(ValidationFailure("STATUS_UNKNOWN")),
         )
     }
 }

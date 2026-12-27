@@ -9,10 +9,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
@@ -33,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -68,8 +72,12 @@ import com.kinetix.shop.models.auth.SessionRestoring
 import com.kinetix.shop.models.auth.SessionSignedIn
 import com.kinetix.shop.models.auth.SessionSignedOut
 import com.kinetix.shop.models.auth.SessionUnreadable
+import com.kinetix.shop.models.ids.OrderId
 import com.kinetix.shop.routes.CartRoute
+import com.kinetix.shop.routes.CheckoutRoute
 import com.kinetix.shop.routes.HomeRoute
+import com.kinetix.shop.routes.OrderDetailRoute
+import com.kinetix.shop.routes.OrdersRoute
 import com.kinetix.shop.routes.ProductDetailRoute
 import com.kinetix.shop.routes.ProfileRoute
 import com.kinetix.shop.routes.RegisterRoute
@@ -77,11 +85,16 @@ import com.kinetix.shop.routes.SearchRoute
 import com.kinetix.shop.routes.SignInRoute
 import com.kinetix.shop.routes.TwoFactorSettingsRoute
 import com.kinetix.shop.routes.TwoFactorVerifyRoute
+import com.kinetix.shop.routes.WalletRoute
 import com.kinetix.shop.state.common.FormAuthenticatedUiState
 import com.kinetix.shop.state.common.FormChallengeExpiredUiState
 import com.kinetix.shop.state.common.FormMfaChallengeUiState
 import com.kinetix.shop.ui.components.CartSkeleton
+import com.kinetix.shop.ui.components.CheckoutSkeleton
+import com.kinetix.shop.ui.components.OrderDetailSkeleton
+import com.kinetix.shop.ui.components.OrdersSkeleton
 import com.kinetix.shop.ui.components.ProfileSkeleton
+import com.kinetix.shop.ui.components.WalletSkeleton
 import com.kinetix.shop.ui.screens.auth.RegisterScreen
 import com.kinetix.shop.ui.screens.auth.SignInScreen
 import com.kinetix.shop.ui.screens.auth.TwoFactorSettingsScreen
@@ -89,9 +102,13 @@ import com.kinetix.shop.ui.screens.auth.TwoFactorVerifyScreen
 import com.kinetix.shop.ui.screens.cart.CartScreen
 import com.kinetix.shop.ui.screens.catalog.HomeScreen
 import com.kinetix.shop.ui.screens.catalog.ProductDetailScreen
+import com.kinetix.shop.ui.screens.checkout.CheckoutScreen
 import com.kinetix.shop.ui.screens.config.ForceUpdateScreen
+import com.kinetix.shop.ui.screens.order.OrderDetailScreen
+import com.kinetix.shop.ui.screens.order.OrdersScreen
 import com.kinetix.shop.ui.screens.profile.ProfileScreen
 import com.kinetix.shop.ui.screens.search.SearchScreen
+import com.kinetix.shop.ui.screens.wallet.WalletScreen
 import com.kinetix.shop.ui.theme.KinetixPalette
 import com.kinetix.shop.viewmodels.auth.RegisterViewModel
 import com.kinetix.shop.viewmodels.auth.SignInViewModel
@@ -100,9 +117,13 @@ import com.kinetix.shop.viewmodels.auth.TwoFactorVerifyViewModel
 import com.kinetix.shop.viewmodels.cart.CartViewModel
 import com.kinetix.shop.viewmodels.catalog.HomeCatalogViewModel
 import com.kinetix.shop.viewmodels.catalog.ProductDetailViewModel
+import com.kinetix.shop.viewmodels.checkout.CheckoutViewModel
+import com.kinetix.shop.viewmodels.order.OrderDetailViewModel
+import com.kinetix.shop.viewmodels.order.OrdersViewModel
 import com.kinetix.shop.viewmodels.profile.ProfileViewModel
 import com.kinetix.shop.viewmodels.root.AppRootViewModel
 import com.kinetix.shop.viewmodels.search.SearchViewModel
+import com.kinetix.shop.viewmodels.wallet.WalletViewModel
 
 @Composable
 fun AppRootScreen(
@@ -113,6 +134,8 @@ fun AppRootScreen(
     val currentDestination = backStackEntry?.destination
     val sessionState by viewModel.sessionState.collectAsStateWithLifecycle()
     val forceUpdateRequired by viewModel.forceUpdateRequired.collectAsStateWithLifecycle()
+    val unfinishedTopUpCount by viewModel.unfinishedTopUpCount.collectAsStateWithLifecycle()
+    val unfinishedCheckoutCount by viewModel.unfinishedCheckoutCount.collectAsStateWithLifecycle()
     var pendingAuthTarget by rememberSaveable { mutableStateOf<String?>(null) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -139,6 +162,10 @@ fun AppRootScreen(
     val isOnHome = currentDestination?.hasRoute<HomeRoute>() == true
     val isOnSearch = currentDestination?.hasRoute<SearchRoute>() == true
     val isOnCart = currentDestination?.hasRoute<CartRoute>() == true
+    val isOnCheckout = currentDestination?.hasRoute<CheckoutRoute>() == true
+    val isOnOrders = currentDestination?.hasRoute<OrdersRoute>() == true
+    val isOnOrderDetail = currentDestination?.hasRoute<OrderDetailRoute>() == true
+    val isOnWallet = currentDestination?.hasRoute<WalletRoute>() == true
     val isOnProfile = currentDestination?.hasRoute<ProfileRoute>() == true
     val isOnTwoFactorSettings = currentDestination?.hasRoute<TwoFactorSettingsRoute>() == true
     val isOnProfileOrAuth =
@@ -156,6 +183,31 @@ fun AppRootScreen(
                 popUpTo<CartRoute> { inclusive = true }
                 launchSingleTop = true
             }
+        } else if (isOnCheckout) {
+            pendingAuthTarget = "checkout"
+            navController.navigate(SignInRoute) {
+                popUpTo<CheckoutRoute> { inclusive = true }
+                launchSingleTop = true
+            }
+        } else if (isOnOrders) {
+            pendingAuthTarget = "orders"
+            navController.navigate(SignInRoute) {
+                popUpTo<OrdersRoute> { inclusive = true }
+                launchSingleTop = true
+            }
+        } else if (isOnOrderDetail) {
+            val detailId = backStackEntry?.toRoute<OrderDetailRoute>()?.orderId
+            pendingAuthTarget = if (!detailId.isNullOrBlank()) "order_detail:$detailId" else "orders"
+            navController.navigate(SignInRoute) {
+                popUpTo<OrderDetailRoute> { inclusive = true }
+                launchSingleTop = true
+            }
+        } else if (isOnWallet) {
+            pendingAuthTarget = "wallet"
+            navController.navigate(SignInRoute) {
+                popUpTo<WalletRoute> { inclusive = true }
+                launchSingleTop = true
+            }
         } else if (isOnProfile) {
             pendingAuthTarget = "profile"
             navController.navigate(SignInRoute) {
@@ -171,14 +223,77 @@ fun AppRootScreen(
         }
     }
 
+    fun navigateToWallet() {
+        if (isSignedIn) {
+            navController.navigate(WalletRoute) {
+                launchSingleTop = true
+            }
+        } else {
+            pendingAuthTarget = "wallet"
+            navController.navigate(SignInRoute) {
+                launchSingleTop = true
+            }
+        }
+    }
+
+    fun navigateToCheckout() {
+        if (isSignedIn) {
+            navController.navigate(CheckoutRoute) {
+                launchSingleTop = true
+            }
+        } else {
+            pendingAuthTarget = "checkout"
+            navController.navigate(SignInRoute) {
+                launchSingleTop = true
+            }
+        }
+    }
+
+    fun navigateToOrders() {
+        if (isSignedIn) {
+            navController.navigate(OrdersRoute) {
+                launchSingleTop = true
+            }
+        } else {
+            pendingAuthTarget = "orders"
+            navController.navigate(SignInRoute) {
+                launchSingleTop = true
+            }
+        }
+    }
+
+    fun navigateToOrderDetail(orderId: OrderId) {
+        if (isSignedIn) {
+            navController.navigate(OrderDetailRoute(orderId = orderId.value)) {
+                launchSingleTop = true
+            }
+        } else {
+            pendingAuthTarget = "order_detail:${orderId.value}"
+            navController.navigate(SignInRoute) {
+                launchSingleTop = true
+            }
+        }
+    }
+
     fun handleAuthenticated() {
         val target = pendingAuthTarget
         pendingAuthTarget = null
         navController.popBackStack<SignInRoute>(inclusive = true)
-        when (target) {
-            "cart" -> navController.navigate(CartRoute) { launchSingleTop = true }
-            "profile" -> navController.navigate(ProfileRoute) { launchSingleTop = true }
-            "two_factor_settings" -> navController.navigate(TwoFactorSettingsRoute) {
+        when {
+            target == "cart" -> navController.navigate(CartRoute) { launchSingleTop = true }
+            target == "checkout" -> navController.navigate(CheckoutRoute) { launchSingleTop = true }
+            target == "orders" -> navController.navigate(OrdersRoute) { launchSingleTop = true }
+            target != null && target.startsWith("order_detail:") -> {
+                val orderId = target.removePrefix("order_detail:")
+                if (orderId.isNotBlank()) {
+                    navController.navigate(OrderDetailRoute(orderId = orderId)) {
+                        launchSingleTop = true
+                    }
+                }
+            }
+            target == "wallet" -> navController.navigate(WalletRoute) { launchSingleTop = true }
+            target == "profile" -> navController.navigate(ProfileRoute) { launchSingleTop = true }
+            target == "two_factor_settings" -> navController.navigate(TwoFactorSettingsRoute) {
                 launchSingleTop = true
             }
             else -> Unit
@@ -324,7 +439,27 @@ fun AppRootScreen(
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
-                        if (!isOnHome && navController.previousBackStackEntry != null) {
+                        if (isTopLevelTab(currentDestination)) {
+                            OutlinedButton(
+                                onClick = { navigateToWallet() },
+                                shape = MaterialTheme.shapes.small,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_wallet),
+                                    contentDescription = stringResource(R.string.nav_wallet),
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.nav_wallet),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        } else if (navController.previousBackStackEntry != null) {
                             TextButton(
                                 onClick = { navController.popBackStack() },
                                 shape = MaterialTheme.shapes.small,
@@ -340,6 +475,80 @@ fun AppRootScreen(
                         thickness = 1.dp,
                         color = MaterialTheme.colorScheme.outline,
                     )
+                    if (unfinishedTopUpCount > 0 && !isOnWallet) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.wallet_unfinished_root_banner),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = KinetixPalette.WarningAmber,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 8.dp),
+                                )
+                                TextButton(
+                                    onClick = { navigateToWallet() },
+                                    shape = MaterialTheme.shapes.small,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.wallet_unfinished_root_action),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+                        }
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.outline,
+                        )
+                    }
+                    if (unfinishedCheckoutCount > 0 && !isOnCheckout) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.checkout_unfinished_root_banner),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = KinetixPalette.WarningAmber,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 8.dp),
+                                )
+                                TextButton(
+                                    onClick = { navigateToCheckout() },
+                                    shape = MaterialTheme.shapes.small,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.checkout_unfinished_root_action),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+                        }
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.outline,
+                        )
+                    }
                 }
             }
         },
@@ -558,6 +767,240 @@ fun AppRootScreen(
                             }
                             CartScreen(
                                 viewModel = cartViewModel,
+                                onNavigateToWallet = { navigateToWallet() },
+                                onProceedToCheckout = { navigateToCheckout() },
+                            )
+                        }
+
+                        is SessionSignedOut -> Unit
+                    }
+                }
+                composable<CheckoutRoute> {
+                    when (sessionState) {
+                        is SessionRestoring -> {
+                            CheckoutSkeleton(
+                                modifier = Modifier.padding(16.dp),
+                            )
+                        }
+
+                        is SessionUnreadable -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(24.dp),
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.session_unreadable_message),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Button(
+                                    shape = MaterialTheme.shapes.small,
+                                    onClick = {
+                                        pendingAuthTarget = "checkout"
+                                        navController.navigate(SignInRoute) {
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                ) {
+                                    Text(text = stringResource(R.string.session_unreadable_sign_in_action))
+                                }
+                            }
+                        }
+
+                        is SessionSignedIn -> {
+                            val checkoutViewModel: CheckoutViewModel = hiltViewModel()
+                            val checkoutLifecycleOwner = LocalLifecycleOwner.current
+                            DisposableEffect(checkoutLifecycleOwner, checkoutViewModel) {
+                                val observer = LifecycleEventObserver { _, event ->
+                                    when (event) {
+                                        Lifecycle.Event.ON_START -> checkoutViewModel.onScreenStarted()
+                                        Lifecycle.Event.ON_STOP -> checkoutViewModel.onScreenStopped()
+                                        else -> Unit
+                                    }
+                                }
+                                checkoutLifecycleOwner.lifecycle.addObserver(observer)
+                                onDispose {
+                                    checkoutViewModel.onScreenStopped()
+                                    viewModel.refreshPendingTransactions()
+                                    checkoutLifecycleOwner.lifecycle.removeObserver(observer)
+                                }
+                            }
+                            CheckoutScreen(
+                                viewModel = checkoutViewModel,
+                                onNavigateToWallet = { navigateToWallet() },
+                                onViewOrder = { orderId ->
+                                    navController.navigate(OrderDetailRoute(orderId = orderId.value)) {
+                                        popUpTo<CheckoutRoute> { inclusive = true }
+                                        launchSingleTop = true
+                                    }
+                                },
+                                onBackToCart = {
+                                    navController.popBackStack()
+                                },
+                                onContinueShopping = {
+                                    navController.navigate(HomeRoute) {
+                                        popUpTo<HomeRoute> { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                },
+                            )
+                        }
+
+                        is SessionSignedOut -> Unit
+                    }
+                }
+                composable<OrdersRoute> {
+                    when (sessionState) {
+                        is SessionRestoring -> {
+                            OrdersSkeleton(
+                                modifier = Modifier.padding(16.dp),
+                            )
+                        }
+
+                        is SessionUnreadable -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(24.dp),
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.session_unreadable_message),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Button(
+                                    shape = MaterialTheme.shapes.small,
+                                    onClick = {
+                                        pendingAuthTarget = "orders"
+                                        navController.navigate(SignInRoute) {
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                ) {
+                                    Text(text = stringResource(R.string.session_unreadable_sign_in_action))
+                                }
+                            }
+                        }
+
+                        is SessionSignedIn -> {
+                            val ordersViewModel: OrdersViewModel = hiltViewModel()
+                            OrdersScreen(
+                                viewModel = ordersViewModel,
+                                onSelectOrder = { orderId ->
+                                    navigateToOrderDetail(orderId)
+                                },
+                            )
+                        }
+
+                        is SessionSignedOut -> Unit
+                    }
+                }
+                composable<OrderDetailRoute> { entry ->
+                    when (sessionState) {
+                        is SessionRestoring -> {
+                            OrderDetailSkeleton(
+                                modifier = Modifier.padding(16.dp),
+                            )
+                        }
+
+                        is SessionUnreadable -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(24.dp),
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.session_unreadable_message),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Button(
+                                    shape = MaterialTheme.shapes.small,
+                                    onClick = {
+                                        val detailId = entry.toRoute<OrderDetailRoute>().orderId
+                                        pendingAuthTarget = "order_detail:$detailId"
+                                        navController.navigate(SignInRoute) {
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                ) {
+                                    Text(text = stringResource(R.string.session_unreadable_sign_in_action))
+                                }
+                            }
+                        }
+
+                        is SessionSignedIn -> {
+                            val orderDetailViewModel: OrderDetailViewModel = hiltViewModel()
+                            OrderDetailScreen(
+                                viewModel = orderDetailViewModel,
+                            )
+                        }
+
+                        is SessionSignedOut -> Unit
+                    }
+                }
+                composable<WalletRoute> {
+                    when (sessionState) {
+                        is SessionRestoring -> {
+                            WalletSkeleton(
+                                modifier = Modifier.padding(16.dp),
+                            )
+                        }
+
+                        is SessionUnreadable -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(24.dp),
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.session_unreadable_message),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Button(
+                                    shape = MaterialTheme.shapes.small,
+                                    onClick = {
+                                        pendingAuthTarget = "wallet"
+                                        navController.navigate(SignInRoute) {
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                ) {
+                                    Text(text = stringResource(R.string.session_unreadable_sign_in_action))
+                                }
+                            }
+                        }
+
+                        is SessionSignedIn -> {
+                            val walletViewModel: WalletViewModel = hiltViewModel()
+                            val walletLifecycleOwner = LocalLifecycleOwner.current
+                            DisposableEffect(walletLifecycleOwner, walletViewModel) {
+                                val observer = LifecycleEventObserver { _, event ->
+                                    when (event) {
+                                        Lifecycle.Event.ON_START -> walletViewModel.onScreenStarted()
+                                        Lifecycle.Event.ON_STOP -> walletViewModel.onScreenStopped()
+                                        else -> Unit
+                                    }
+                                }
+                                walletLifecycleOwner.lifecycle.addObserver(observer)
+                                onDispose {
+                                    walletViewModel.onScreenStopped()
+                                    viewModel.refreshPendingTransactions()
+                                    walletLifecycleOwner.lifecycle.removeObserver(observer)
+                                }
+                            }
+                            WalletScreen(
+                                viewModel = walletViewModel,
                             )
                         }
 
@@ -715,6 +1158,8 @@ fun AppRootScreen(
                                 accountId = activeSession.accountId.value,
                                 principalId = activeSession.principalId.value,
                                 viewModel = profileViewModel,
+                                onNavigateToWallet = { navigateToWallet() },
+                                onNavigateToOrders = { navigateToOrders() },
                                 onNavigateToTwoFactorSettings = {
                                     navController.navigate(TwoFactorSettingsRoute) {
                                         launchSingleTop = true

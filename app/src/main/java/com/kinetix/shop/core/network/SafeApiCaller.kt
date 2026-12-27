@@ -1,6 +1,11 @@
 package com.kinetix.shop.core.network
 
 import com.kinetix.shop.core.failure.ChallengeSpentFailure
+import com.kinetix.shop.core.failure.CheckoutAddressNotPlacedFailure
+import com.kinetix.shop.core.failure.CheckoutKeyReusedFailure
+import com.kinetix.shop.core.failure.CheckoutRolledBackFailure
+import com.kinetix.shop.core.failure.CheckoutTierRefusedFailure
+import com.kinetix.shop.core.failure.CheckoutWaitingRoomFailure
 import com.kinetix.shop.core.failure.ConflictFailure
 import com.kinetix.shop.core.failure.Failure
 import com.kinetix.shop.core.failure.ForbiddenFailure
@@ -9,6 +14,10 @@ import com.kinetix.shop.core.failure.NotFoundFailure
 import com.kinetix.shop.core.failure.RateLimitedFailure
 import com.kinetix.shop.core.failure.SignInDelayedFailure
 import com.kinetix.shop.core.failure.TimeoutFailure
+import com.kinetix.shop.core.failure.TopUpGatewayPendingFailure
+import com.kinetix.shop.core.failure.TopUpGatewayRefusedFailure
+import com.kinetix.shop.core.failure.TopUpLimitExceededFailure
+import com.kinetix.shop.core.failure.TopUpNotCancellableFailure
 import com.kinetix.shop.core.failure.UnauthorizedFailure
 import com.kinetix.shop.core.failure.UnavailableFailure
 import com.kinetix.shop.core.failure.UnknownOutcomeFailure
@@ -197,12 +206,21 @@ class SafeApiCaller @Inject constructor(
 
         return when (failure) {
             is ChallengeSpentFailure -> failure.copy(requestId = requestId)
+            is CheckoutAddressNotPlacedFailure -> failure.copy(requestId = requestId)
+            is CheckoutKeyReusedFailure -> failure.copy(requestId = requestId)
+            is CheckoutRolledBackFailure -> failure.copy(requestId = requestId)
+            is CheckoutTierRefusedFailure -> failure.copy(requestId = requestId)
+            is CheckoutWaitingRoomFailure -> failure.copy(requestId = requestId)
             is ConflictFailure -> failure.copy(requestId = requestId)
             is ForbiddenFailure -> failure.copy(requestId = requestId)
             is NetworkFailure -> failure.copy(requestId = requestId)
             is NotFoundFailure -> failure.copy(requestId = requestId)
             is RateLimitedFailure -> failure.copy(requestId = requestId)
             is SignInDelayedFailure -> failure.copy(requestId = requestId)
+            is TopUpGatewayPendingFailure -> failure.copy(requestId = requestId)
+            is TopUpGatewayRefusedFailure -> failure.copy(requestId = requestId)
+            is TopUpLimitExceededFailure -> failure.copy(requestId = requestId)
+            is TopUpNotCancellableFailure -> failure.copy(requestId = requestId)
             is UnauthorizedFailure -> failure.copy(requestId = requestId)
             is UnavailableFailure -> failure.copy(requestId = requestId)
             is UnknownOutcomeFailure -> failure.copy(requestId = requestId)

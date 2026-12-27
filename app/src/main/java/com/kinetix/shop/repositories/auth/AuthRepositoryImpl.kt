@@ -39,6 +39,7 @@ class AuthRepositoryImpl @Inject constructor(
     override suspend fun register(
         email: String,
         password: String,
+        turnstileToken: String?,
     ): Result<StoredSession> {
         return safeApiCaller.execute(
             call = {
@@ -46,7 +47,8 @@ class AuthRepositoryImpl @Inject constructor(
                     request = CredentialsRequestDto(
                         email = email,
                         password = password,
-                    )
+                    ),
+                    turnstileToken = turnstileToken?.takeIf { it.isNotBlank() },
                 )
             },
             onErrorOverride = { statusCode, rawErrorBody, retryAfterSeconds ->
@@ -72,6 +74,7 @@ class AuthRepositoryImpl @Inject constructor(
     override suspend fun signIn(
         email: String,
         password: String,
+        turnstileToken: String?,
     ): Result<SignInOutcome> {
         return safeApiCaller.execute(
             call = {
@@ -79,7 +82,8 @@ class AuthRepositoryImpl @Inject constructor(
                     request = CredentialsRequestDto(
                         email = email,
                         password = password,
-                    )
+                    ),
+                    turnstileToken = turnstileToken?.takeIf { it.isNotBlank() },
                 )
             },
             onErrorOverride = { statusCode, rawErrorBody, retryAfterSeconds ->

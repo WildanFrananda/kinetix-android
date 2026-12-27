@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kinetix.shop.R
 import com.kinetix.shop.state.common.FormAuthenticatedUiState
+import com.kinetix.shop.state.common.FormBotChallengeRequiredUiState
 import com.kinetix.shop.state.common.FormChallengeExpiredUiState
 import com.kinetix.shop.state.common.FormDelayedUiState
 import com.kinetix.shop.state.common.FormErrorUiState
@@ -45,6 +46,7 @@ import com.kinetix.shop.state.common.FormIdleUiState
 import com.kinetix.shop.state.common.FormMfaChallengeUiState
 import com.kinetix.shop.state.common.FormSubmittingUiState
 import com.kinetix.shop.ui.components.FailureMessageMapper
+import com.kinetix.shop.ui.components.TurnstileChallengeDialog
 import com.kinetix.shop.ui.theme.KinetixPalette
 import com.kinetix.shop.viewmodels.auth.RegisterViewModel
 
@@ -58,6 +60,22 @@ fun RegisterScreen(
     var password by remember { mutableStateOf("") }
 
     val controlsEnabled = state is FormIdleUiState || state is FormErrorUiState
+
+    val challengeState = state as? FormBotChallengeRequiredUiState
+    if (challengeState != null) {
+        TurnstileChallengeDialog(
+            challengeUrl = challengeState.challengeUrl,
+            onToken = { token ->
+                viewModel.register(
+                    email = email,
+                    password = password,
+                    turnstileToken = token,
+                )
+            },
+            onError = { viewModel.failBotChallenge() },
+            onDismiss = { viewModel.cancelBotChallenge() },
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -170,7 +188,8 @@ fun RegisterScreen(
             is FormSubmittingUiState,
             is FormAuthenticatedUiState,
             is FormMfaChallengeUiState,
-            is FormChallengeExpiredUiState -> Unit
+            is FormChallengeExpiredUiState,
+            is FormBotChallengeRequiredUiState -> Unit
         }
 
         Button(
@@ -194,7 +213,8 @@ fun RegisterScreen(
                 is FormErrorUiState,
                 is FormAuthenticatedUiState,
                 is FormMfaChallengeUiState,
-                is FormChallengeExpiredUiState -> stringResource(R.string.register_button_idle)
+                is FormChallengeExpiredUiState,
+                is FormBotChallengeRequiredUiState -> stringResource(R.string.register_button_idle)
             }
             Text(
                 text = buttonLabel,

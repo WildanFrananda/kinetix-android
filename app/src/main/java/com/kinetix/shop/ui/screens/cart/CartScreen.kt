@@ -64,6 +64,8 @@ import com.kinetix.shop.viewmodels.cart.CartViewModel
 @Composable
 fun CartScreen(
     viewModel: CartViewModel,
+    onNavigateToWallet: () -> Unit = {},
+    onProceedToCheckout: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var voucherInput by rememberSaveable { mutableStateOf("") }
@@ -102,16 +104,30 @@ fun CartScreen(
                 }
             }
 
-            if (loaded != null && loaded.cart.items.isNotEmpty()) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 TextButton(
-                    enabled = !loaded.isMutating,
-                    onClick = { viewModel.clearCart() },
+                    onClick = onNavigateToWallet,
                 ) {
                     Text(
-                        text = stringResource(R.string.cart_clear_action),
+                        text = stringResource(R.string.cart_open_wallet_action),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.error,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
+                }
+                if (loaded != null && loaded.cart.items.isNotEmpty()) {
+                    TextButton(
+                        enabled = !loaded.isMutating,
+                        onClick = { viewModel.clearCart() },
+                    ) {
+                        Text(
+                            text = stringResource(R.string.cart_clear_action),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                 }
             }
         }
@@ -583,6 +599,22 @@ fun CartScreen(
                                 fontWeight = FontWeight.Bold,
                             ),
                             color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Button(
+                        enabled = !loaded.isMutating && !loaded.cart.hasMultipleMerchants(),
+                        shape = MaterialTheme.shapes.small,
+                        onClick = onProceedToCheckout,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
+                            .height(48.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.cart_proceed_to_checkout),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                            ),
                         )
                     }
                 }

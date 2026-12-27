@@ -5,4 +5,6 @@ enum class StorageFailureReason {
     WRITE_FAILED,
     CLEAR_FAILED,
     DIRECTORY_CREATION_FAILED,
+    LEDGER_UNAVAILABLE,
+    CORRUPT_RECORD,
 }

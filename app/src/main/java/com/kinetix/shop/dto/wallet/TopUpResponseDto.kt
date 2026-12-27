@@ -1,0 +1,15 @@
+package com.kinetix.shop.dto.wallet
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonPrimitive
+
+@Serializable
+data class TopUpResponseDto(
+    val referenceNumber: String,
+    val status: String,
+    val amount: JsonPrimitive,
+    val adminFee: JsonPrimitive,
+    val totalAmount: JsonPrimitive,
+    val paymentMethod: String,
+    val instructions: PaymentInstructionsDto? = null,
+)

@@ -1,7 +1,14 @@
 package com.kinetix.shop.viewmodels.root
 
 import com.kinetix.shop.fakes.FakeFeatureFlagProvider
+import com.kinetix.shop.fakes.FakePendingTransactionStore
 import com.kinetix.shop.fakes.FakeSessionRepository
+import com.kinetix.shop.models.auth.StoredSession
+import com.kinetix.shop.models.ids.AccountId
+import com.kinetix.shop.models.ids.IdempotencyKey
+import com.kinetix.shop.models.ids.PrincipalId
+import com.kinetix.shop.models.transaction.PendingTransactionOperationType
+import com.kinetix.shop.models.transaction.PendingTransactionState
 import com.kinetix.shop.services.config.FeatureFlagProvider
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -12,6 +19,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -37,6 +45,7 @@ class AppRootViewModelTest {
         val viewModel = AppRootViewModel(
             sessionRepository = FakeSessionRepository(),
             featureFlagProvider = featureFlags,
+            pendingTransactionStore = FakePendingTransactionStore(),
         )
         advanceUntilIdle()
         assertFalse(viewModel.forceUpdateRequired.value)
@@ -62,6 +71,7 @@ class AppRootViewModelTest {
         val viewModel = AppRootViewModel(
             sessionRepository = FakeSessionRepository(),
             featureFlagProvider = activatedProvider,
+            pendingTransactionStore = FakePendingTransactionStore(),
         )
 
         assertTrue(viewModel.forceUpdateRequired.value)
@@ -69,5 +79,86 @@ class AppRootViewModelTest {
         refreshGate.complete(true)
         advanceUntilIdle()
         assertTrue(viewModel.forceUpdateRequired.value)
+    }
+
+    @Test
+    fun surfacesUnfinishedTopUpCountForSignedInBuyerOnlyAndClearsOnSwitchOrSignOut() = runTest(testDispatcher) {
+        val buyerOne = StoredSession(
+            accessToken = "acc-1",
+            refreshToken = "ref-1",
+            expiresAtEpochSeconds = 2_000_000_000L,
+            accountId = AccountId(1L),
+            principalId = PrincipalId("buyer-1"),
+            email = "one@kinetix.test",
+            role = "customer",
+        )
+        val buyerTwo = buyerOne.copy(
+            accountId = AccountId(2L),
+            principalId = PrincipalId("buyer-2"),
+            email = "two@kinetix.test",
+        )
+
+        val pendingStore = FakePendingTransactionStore()
+        pendingStore.createAttempt(
+            idempotencyKey = IdempotencyKey("k-unknown"),
+            principalId = buyerOne.principalId,
+            operationType = PendingTransactionOperationType.TOP_UP,
+            requestBodyJson = """{"amount":50000,"paymentMethod":"MIDTRANS_QRIS"}""",
+        )
+        pendingStore.updateOutcome(
+            idempotencyKey = IdempotencyKey("k-unknown"),
+            state = PendingTransactionState.UNKNOWN_OUTCOME,
+            referenceNumber = null,
+            lastKnownStatus = null,
+        )
+        pendingStore.createAttempt(
+            idempotencyKey = IdempotencyKey("k-awaiting"),
+            principalId = buyerOne.principalId,
+            operationType = PendingTransactionOperationType.TOP_UP,
+            requestBodyJson = """{"amount":100000,"paymentMethod":"MIDTRANS_QRIS"}""",
+        )
+        pendingStore.updateOutcome(
+            idempotencyKey = IdempotencyKey("k-awaiting"),
+            state = PendingTransactionState.AWAITING_SETTLEMENT,
+            referenceNumber = "TOPUP-1",
+            lastKnownStatus = "PENDING",
+        )
+        pendingStore.createAttempt(
+            idempotencyKey = IdempotencyKey("k-checkout-unknown"),
+            principalId = buyerOne.principalId,
+            operationType = PendingTransactionOperationType.CHECKOUT,
+            requestBodyJson = """{"shippingAddress":"Jl. Test","recipientName":"A","recipientPhone":"0812"}""",
+        )
+        pendingStore.updateOutcome(
+            idempotencyKey = IdempotencyKey("k-checkout-unknown"),
+            state = PendingTransactionState.UNKNOWN_OUTCOME,
+            referenceNumber = "ORD-1",
+            lastKnownStatus = "IN_PROGRESS",
+        )
+
+        val sessionRepo = FakeSessionRepository(initialSession = buyerOne)
+        val viewModel = AppRootViewModel(
+            sessionRepository = sessionRepo,
+            featureFlagProvider = FakeFeatureFlagProvider(),
+            pendingTransactionStore = pendingStore,
+        )
+        advanceUntilIdle()
+        assertEquals(1, viewModel.unfinishedTopUpCount.value)
+        assertEquals(1, viewModel.unfinishedCheckoutCount.value)
+
+        sessionRepo.updateSession(buyerTwo)
+        advanceUntilIdle()
+        assertEquals(0, viewModel.unfinishedTopUpCount.value)
+        assertEquals(0, viewModel.unfinishedCheckoutCount.value)
+
+        sessionRepo.updateSession(buyerOne)
+        advanceUntilIdle()
+        assertEquals(1, viewModel.unfinishedTopUpCount.value)
+        assertEquals(1, viewModel.unfinishedCheckoutCount.value)
+
+        viewModel.signOut()
+        advanceUntilIdle()
+        assertEquals(0, viewModel.unfinishedTopUpCount.value)
+        assertEquals(0, viewModel.unfinishedCheckoutCount.value)
     }
 }
