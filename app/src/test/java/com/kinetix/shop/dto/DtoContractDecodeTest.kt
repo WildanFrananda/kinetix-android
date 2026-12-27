@@ -12,6 +12,7 @@ import com.kinetix.shop.dto.cart.CartResponseDto
 import com.kinetix.shop.dto.checkout.CheckoutRequestDto
 import com.kinetix.shop.dto.checkout.OrderResponseDto
 import com.kinetix.shop.dto.checkout.WaitingRoomStatusDto
+import com.kinetix.shop.dto.order.OrderPageResponseDto
 import com.kinetix.shop.dto.catalog.CategoryDto
 import com.kinetix.shop.dto.catalog.ProductDetailResponseDto
 import com.kinetix.shop.dto.catalog.ProductListResponseDto
@@ -334,5 +335,14 @@ class DtoContractDecodeTest {
             """{"shippingAddress":"Jl. Contoh Raya No. 12","recipientName":"Siti Rahmawati","recipientPhone":"081200001234","shippingServiceTier":"KINETIX_REGULAR","voucherCode":""}""",
             checkoutWithExcludedVoucher,
         )
+
+        val orderPage = decodeViaRetrofit<OrderPageResponseDto>(
+            """{"items":[{"id":"0b6d3c2e-8f1a-4c5d-9e2b-1a2b3c4d5e6f","orderNumber":"ORD-20261022-7F3A9C1B","customerPrincipalId":"4c2e8a71-5b3d-4f6e-9a1c-7d8e2f3b4a50","merchantPrincipalId":"a3d5f7b9-2c4e-4a6b-8d0f-1e3a5c7b9d21","driverPrincipalId":"e7b1c3d5-9f2a-4b6c-8e0d-3a5c7e9b1d42","status":"DELIVERED","subtotal":202000,"discountAmount":20200,"appliedVoucher":"HEMAT10","finalTotal":193800,"shippingAddress":"Jl. Contoh Raya No. 12","shippingServiceTier":"KINETIX_REGULAR","baseShippingFee":12000,"shippingDiscount":0,"finalShippingFee":12000,"distanceKm":7.42,"shippingQuoteBasis":"DISTANCE_QUOTED","createdAt":"2026-10-22T03:15:07.482913Z","items":[]}],"page":1,"pageSize":10,"totalCount":1}"""
+        )
+        assertEquals(1, orderPage.page)
+        assertEquals(10, orderPage.pageSize)
+        assertEquals(1, orderPage.totalCount)
+        assertEquals(1, orderPage.items.size)
+        assertEquals("DELIVERED", orderPage.items.single().status)
     }
 }

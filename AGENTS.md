@@ -164,6 +164,13 @@ History is kept; newest last. Corrections made by the review are marked.
 - Added `CheckoutErrorClassifierTest` (seen red on a `CHECKOUT_IN_PROGRESS -> KEY_SPENT` mutation: `1 test completed, 1 failed` at `CheckoutErrorClassifierTest.kt:373`, then restored), `CheckoutRepositoryImplTest`, `CheckoutViewModelTest`, `DtoContractDecodeTest` checkout/order/waiting-room wire samples, `AppRootViewModelTest` unfinished-checkout principal-isolation assertions, and `FailureMessageMapperTest` cases.
 - Gate run on host JVM (`./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease && ./gradlew --stop`): **141 JVM unit tests across 50 suites, 0 failures, 0 errors, 0 skipped**; **0 Kotlin compiler warnings** and **0 lint errors** (26 pre-existing warnings, 0 new warnings); debug APK and unsigned release APK assembled. Not yet run on an emulator or physical device (no AVD configured and no device attached; image generation for a checkout target returned HTTP 503 capacity error, so visual fidelity against existing Kinetix system and runtime checks remain unverified pending `AND-D13` / device run).
 
+**2026-12-27 — Phase 4a (Orders list & detail) completed.**
+- Added `OrderPageResponseDto`, `OrderPage` (`hasNextPage` enforcing `page * pageSize < totalCount` and `page < 10_000`), `OrderApiService.listMyOrders` (`GET /api/v1/orders/my-orders?status=&page=&pageSize=`), shared `OrderMapper` (reused by `CheckoutRepositoryImpl` and `OrderRepositoryImpl`), and `OrderRepository`/`OrderRepositoryImpl` (bound in `CoreBindingsModule`, clamping `page` 1..10,000 and `pageSize` 1..100, reading single orders strictly by UUID `OrderId`).
+- Built `OrdersRoute`, `OrderDetailRoute(orderId)`, `OrdersUiState` & `OrderDetailUiState` variants, `OrdersViewModel` (status filtering, page-1 refresh replacing the list for newly placed orders, and cross-page deduplication by `OrderId` while preserving existing items on pagination error), and `OrderDetailViewModel` (reading `orderId` from `SavedStateHandle`, preserving loaded order on refresh failure, and returning `ORDER_NOT_FOUND` when missing).
+- Built `OrdersScreen`, `OrderDetailScreen`, shared `OrderStatusBadge`, `OrderSummaryCard`, `OrdersSkeleton`, `OrderDetailSkeleton`, navigation wiring in `AppRootScreen` (session guards + `pendingAuthTarget`), **My Orders** entry in `ProfileScreen`, **View Order** primary CTA in `CheckoutOrderPlacedContent`/`CheckoutScreen` (popping `CheckoutRoute`), `FailureMessageMapper` codes (`ORDER_NOT_FOUND`, `PAGE_OUT_OF_RANGE`, `PAGE_SIZE_OUT_OF_RANGE`, `STATUS_UNKNOWN`), and EN/ID string/plural parity (`values/strings.xml`, `values-in/strings.xml`).
+- Added `DtoContractDecodeTest` `OrderPageResponseDto` sample, `OrderRepositoryImplTest`, `OrdersViewModelTest` (seen red on removing `seenIds` deduplication: `2 tests completed, 1 failed`, then restored), `OrderDetailViewModelTest`, and `FailureMessageMapperTest` cases.
+- Gate run on host JVM (`./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease && ./gradlew --stop`): **147 JVM unit tests across 53 suites, 0 failures, 0 errors, 0 skipped**; **0 Kotlin compiler warnings** and **0 lint errors** (26 pre-existing warnings, 0 new warnings); debug APK and unsigned release APK assembled. Not yet run on an emulator or physical device (no AVD configured and no device attached; native visual comparison against the `756x1344` My Orders target remains unverified pending `AND-D13` / device run).
+
 ### 0.4 Owed
 
 - **By the user:** AND-D1 (Hilt against the estate's no-container rule), AND-D2 (Gradle on the host against everything-in-Docker), AND-D3 (which Firebase products ship, consent, a user id), AND-D13 (the second test layer), AND-D14 (warnings as errors), AND-D16 (the map), AND-D17 (`CLAUDE.md`); overruling AND-D6, AND-D7 or AND-D8 if wanted; registering `com.kinetix.shop` in the Firebase project notification sends through.
@@ -666,7 +673,7 @@ Three slices, each starting from its page and endpoint file.
 
 ### Phase 4 — orders, tracking, reviews, proofs, push
 
-- [ ] Orders list with cross-page deduplication, order detail.
+- [x] Orders list with cross-page deduplication, order detail.
 - [ ] The event socket and the tracking screen (§1.9), after AND-D16.
 - [ ] Review and rating writes through the outbox, with a local table for the review ids.
 - [ ] Notary: liabilities and the two evidence reads, with byte-exact export.

@@ -439,4 +439,44 @@
     <string name="error_checkout_identity_unavailable">Account or store verification is temporarily unavailable. Nothing was charged—try again shortly.</string>
     <string name="error_checkout_feature_disabled">Checkout is temporarily disabled for maintenance. Please try again later.</string>
     <string name="error_checkout_waiting_room_queued">High checkout demand right now. Please wait in the queue until admitted.</string>
+
+    <string name="orders_open_action">My Orders</string>
+    <string name="checkout_completed_view_order">View Order</string>
+    <string name="orders_title">My Orders</string>
+    <string name="orders_loading_accessibility">Loading orders</string>
+    <string name="orders_refresh">Refresh</string>
+    <string name="orders_filter_all">All</string>
+    <string name="orders_total_label">Total</string>
+    <string name="orders_view_details">View details</string>
+    <string name="orders_item_preview_single_format">%1$s (%2$dx)</string>
+    <plurals name="orders_item_preview_more_format">
+        <item quantity="one">%1$s (%2$dx) + %3$d more item</item>
+        <item quantity="other">%1$s (%2$dx) + %3$d more items</item>
+    </plurals>
+    <string name="orders_load_more_idle">Load More Orders</string>
+    <string name="orders_load_more_loading">Loading more…</string>
+    <string name="orders_empty_title">No orders yet</string>
+    <string name="orders_empty_subtitle">Orders you place will appear here with their latest status.</string>
+    <string name="orders_empty_filtered_title">No orders with this status</string>
+    <string name="orders_empty_filtered_subtitle">Switch back to All to see your other orders.</string>
+    <string name="orders_show_all_action">Show all orders</string>
+
+    <string name="order_detail_title">Order Details</string>
+    <string name="order_detail_loading_accessibility">Loading order details</string>
+    <string name="order_detail_placed_at_format">Placed %1$s</string>
+    <string name="order_detail_delivery_section_title">Shipping &amp; Delivery</string>
+    <string name="order_detail_address_label">Shipping address</string>
+    <string name="order_detail_tier_label">Service tier</string>
+    <string name="order_detail_distance_label">Distance</string>
+    <string name="order_detail_distance_format">%1$.2f km</string>
+    <string name="order_detail_courier_delivered_note">Delivered by an assigned Kinetix courier.</string>
+    <string name="order_detail_courier_pending_note">Courier assignment details appear here once the order is delivered.</string>
+    <string name="order_detail_items_section_title">Items</string>
+    <string name="order_detail_payment_section_title">Payment Summary</string>
+    <string name="order_detail_final_total_label">Final total</string>
+
+    <string name="error_order_not_found">This order could not be found for your account.</string>
+    <string name="error_orders_page_out_of_range">The requested orders page is out of range.</string>
+    <string name="error_orders_page_size_out_of_range">The requested orders page size is invalid.</string>
+    <string name="error_orders_status_unknown">That order status filter is not recognized.</string>
 </resources>

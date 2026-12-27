@@ -73,6 +73,7 @@ fun ProfileScreen(
     principalId: String,
     viewModel: ProfileViewModel,
     onNavigateToWallet: () -> Unit = {},
+    onNavigateToOrders: () -> Unit = {},
     onNavigateToTwoFactorSettings: () -> Unit,
     onSignOut: () -> Unit,
 ) {
@@ -449,6 +450,18 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.wallet_open_action),
+                    )
+                }
+
+                OutlinedButton(
+                    shape = MaterialTheme.shapes.small,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    onClick = onNavigateToOrders,
+                    enabled = !isSaving,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = stringResource(R.string.orders_open_action),
                     )
                 }
 

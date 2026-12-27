@@ -6,6 +6,7 @@ import com.kinetix.shop.dto.cart.CartResponseDto
 import com.kinetix.shop.dto.cart.UpdateCartItemRequestDto
 import com.kinetix.shop.dto.checkout.OrderResponseDto
 import com.kinetix.shop.dto.checkout.WaitingRoomStatusDto
+import com.kinetix.shop.dto.order.OrderPageResponseDto
 import com.kinetix.shop.services.remote.OrderApiService
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody
@@ -36,6 +37,10 @@ class FakeOrderApiService : OrderApiService {
         Response.success(204, Unit)
     }
     var checkoutHandler: suspend (String, String, String?, RequestBody) -> Response<OrderResponseDto> =
+        { _, _, _, _ ->
+            Response.error(500, "not configured".toResponseBody("text/plain".toMediaType()))
+        }
+    var listMyOrdersHandler: suspend (String, String?, Int, Int) -> Response<OrderPageResponseDto> =
         { _, _, _, _ ->
             Response.error(500, "not configured".toResponseBody("text/plain".toMediaType()))
         }
@@ -100,6 +105,15 @@ class FakeOrderApiService : OrderApiService {
         requestBody: RequestBody,
     ): Response<OrderResponseDto> {
         return checkoutHandler(bearerToken, idempotencyKey, turnstileToken, requestBody)
+    }
+
+    override suspend fun listMyOrders(
+        bearerToken: String,
+        status: String?,
+        page: Int,
+        pageSize: Int,
+    ): Response<OrderPageResponseDto> {
+        return listMyOrdersHandler(bearerToken, status, page, pageSize)
     }
 
     override suspend fun getOrder(

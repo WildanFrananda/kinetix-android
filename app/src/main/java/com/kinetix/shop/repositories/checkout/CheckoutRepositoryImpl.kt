@@ -13,7 +13,6 @@ import com.kinetix.shop.core.failure.NotFoundFailure
 import com.kinetix.shop.core.failure.RateLimitedFailure
 import com.kinetix.shop.core.failure.UnauthorizedFailure
 import com.kinetix.shop.core.failure.UnavailableFailure
-import com.kinetix.shop.core.failure.UnreadableAnswerFailure
 import com.kinetix.shop.core.network.RequestIdGenerator
 import com.kinetix.shop.core.network.SafeApiCaller
 import com.kinetix.shop.core.result.Err
@@ -21,11 +20,8 @@ import com.kinetix.shop.core.result.Ok
 import com.kinetix.shop.core.result.Result
 import com.kinetix.shop.core.result.UnitSentinel
 import com.kinetix.shop.dto.checkout.CheckoutRequestDto
-import com.kinetix.shop.dto.checkout.OrderResponseDto
 import com.kinetix.shop.dto.checkout.WaitingRoomStatusDto
 import com.kinetix.shop.models.checkout.CheckoutInput
-import com.kinetix.shop.models.checkout.OrderItem
-import com.kinetix.shop.models.checkout.OrderStatus
 import com.kinetix.shop.models.checkout.PlacedOrder
 import com.kinetix.shop.models.checkout.ShippingServiceTier
 import com.kinetix.shop.models.checkout.UnfinishedCheckoutAttempt
@@ -34,14 +30,13 @@ import com.kinetix.shop.models.ids.IdempotencyKey
 import com.kinetix.shop.models.ids.OrderId
 import com.kinetix.shop.models.ids.OrderNumber
 import com.kinetix.shop.models.ids.PrincipalId
-import com.kinetix.shop.models.ids.ProductSku
 import com.kinetix.shop.models.transaction.PendingTransactionOperationType
 import com.kinetix.shop.models.transaction.PendingTransactionRecord
 import com.kinetix.shop.models.transaction.PendingTransactionState
 import com.kinetix.shop.repositories.auth.SessionRepository
+import com.kinetix.shop.repositories.order.OrderMapper
 import com.kinetix.shop.services.local.PendingTransactionStore
 import com.kinetix.shop.services.remote.OrderApiService
-import java.math.BigDecimal
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.serialization.json.Json
@@ -233,7 +228,7 @@ class CheckoutRepositoryImpl @Inject constructor(
                     )
                 },
                 transform = { dto ->
-                    mapPlacedOrder(dto)
+                    OrderMapper.toPlacedOrder(dto)
                 },
             )
         }
@@ -292,7 +287,7 @@ class CheckoutRepositoryImpl @Inject constructor(
                     classified.failure
                 },
                 transform = { dto ->
-                    mapPlacedOrder(dto)
+                    OrderMapper.toPlacedOrder(dto)
                 },
             )
         }
@@ -455,57 +450,6 @@ class CheckoutRepositoryImpl @Inject constructor(
         )
     }
 
-    private fun mapPlacedOrder(
-        dto: OrderResponseDto,
-    ): Result<PlacedOrder> {
-        val subtotal = parseDecimal(dto.subtotal.content) ?: return Err(UnreadableAnswerFailure())
-        val discountAmount = parseDecimal(dto.discountAmount.content) ?: return Err(UnreadableAnswerFailure())
-        val finalTotal = parseDecimal(dto.finalTotal.content) ?: return Err(UnreadableAnswerFailure())
-        val baseShippingFee = parseDecimal(dto.baseShippingFee.content) ?: return Err(UnreadableAnswerFailure())
-        val shippingDiscount = parseDecimal(dto.shippingDiscount.content) ?: return Err(UnreadableAnswerFailure())
-        val finalShippingFee = parseDecimal(dto.finalShippingFee.content) ?: return Err(UnreadableAnswerFailure())
-
-        val mappedItems = mutableListOf<OrderItem>()
-        for (itemDto in dto.items) {
-            val unitPrice = parseDecimal(itemDto.unitPrice.content) ?: return Err(UnreadableAnswerFailure())
-            val lineSubtotal = parseDecimal(itemDto.lineSubtotal.content) ?: return Err(UnreadableAnswerFailure())
-            mappedItems.add(
-                OrderItem(
-                    id = itemDto.id,
-                    productId = ProductSku(itemDto.productId),
-                    productTitle = itemDto.productTitle,
-                    unitPrice = unitPrice,
-                    quantity = itemDto.quantity,
-                    lineSubtotal = lineSubtotal,
-                )
-            )
-        }
-
-        return Ok(
-            PlacedOrder(
-                id = OrderId(dto.id),
-                orderNumber = OrderNumber(dto.orderNumber),
-                customerPrincipalId = PrincipalId(dto.customerPrincipalId),
-                merchantPrincipalId = PrincipalId(dto.merchantPrincipalId),
-                driverPrincipalId = dto.driverPrincipalId?.takeIf { it.isNotBlank() }?.let { PrincipalId(it) },
-                status = OrderStatus.fromWire(dto.status),
-                subtotal = subtotal,
-                discountAmount = discountAmount,
-                appliedVoucher = dto.appliedVoucher?.takeIf { it.isNotBlank() },
-                finalTotal = finalTotal,
-                shippingAddress = dto.shippingAddress,
-                shippingServiceTier = dto.shippingServiceTier,
-                baseShippingFee = baseShippingFee,
-                shippingDiscount = shippingDiscount,
-                finalShippingFee = finalShippingFee,
-                distanceKm = dto.distanceKm,
-                shippingQuoteBasis = dto.shippingQuoteBasis,
-                createdAt = dto.createdAt,
-                items = mappedItems,
-            )
-        )
-    }
-
     private fun mapWaitingRoomStatus(
         dto: WaitingRoomStatusDto,
     ): Result<WaitingRoomStatus> {
@@ -522,16 +466,6 @@ class CheckoutRepositoryImpl @Inject constructor(
                 expiresInSeconds = dto.expiresInSeconds,
             )
         )
-    }
-
-    private fun parseDecimal(
-        raw: String,
-    ): BigDecimal? {
-        return try {
-            BigDecimal(raw.trim())
-        } catch (_: NumberFormatException) {
-            null
-        }
     }
 
     companion object {

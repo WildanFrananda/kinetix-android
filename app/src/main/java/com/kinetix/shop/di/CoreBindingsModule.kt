@@ -14,6 +14,8 @@ import com.kinetix.shop.repositories.cart.CartRepository
 import com.kinetix.shop.repositories.cart.CartRepositoryImpl
 import com.kinetix.shop.repositories.checkout.CheckoutRepository
 import com.kinetix.shop.repositories.checkout.CheckoutRepositoryImpl
+import com.kinetix.shop.repositories.order.OrderRepository
+import com.kinetix.shop.repositories.order.OrderRepositoryImpl
 import com.kinetix.shop.repositories.catalog.CatalogRepository
 import com.kinetix.shop.repositories.catalog.CatalogRepositoryImpl
 import com.kinetix.shop.repositories.pricing.PricingRepository
@@ -189,6 +191,12 @@ abstract class CoreBindingsModule {
     abstract fun bindCheckoutRepository(
         impl: CheckoutRepositoryImpl,
     ): CheckoutRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindOrderRepository(
+        impl: OrderRepositoryImpl,
+    ): OrderRepository
 
     @Binds
     @Singleton

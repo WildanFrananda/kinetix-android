@@ -37,20 +37,21 @@ fun CheckoutOrderPlacedContent(
     order: PlacedOrder,
     remainingCart: Cart?,
     cartRefreshFailed: Boolean,
+    onViewOrder: () -> Unit,
     onBackToCart: () -> Unit,
     onContinueShopping: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val (statusLabelRes, statusColor) = when (order.status) {
-        OrderStatus.PENDING_PAYMENT -> R.string.order_status_pending_payment to KinetixPalette.WarningAmber
-        OrderStatus.PAID -> R.string.order_status_paid to KinetixPalette.SuccessMint
-        OrderStatus.PROCESSING_FULFILLMENT -> R.string.order_status_processing_fulfillment to KinetixPalette.InfoBlue
-        OrderStatus.SHIPPED -> R.string.order_status_shipped to KinetixPalette.InfoBlue
-        OrderStatus.DELIVERED -> R.string.order_status_delivered to KinetixPalette.SuccessMint
-        OrderStatus.COMPLETED -> R.string.order_status_completed to KinetixPalette.SuccessMint
-        OrderStatus.CANCELLED -> R.string.order_status_cancelled to KinetixPalette.DangerRed
-        OrderStatus.REFUNDED -> R.string.order_status_refunded to KinetixPalette.TextMuted
-        OrderStatus.UNKNOWN -> R.string.order_status_unknown to KinetixPalette.TextMuted
+    val statusColor = when (order.status) {
+        OrderStatus.PENDING_PAYMENT -> KinetixPalette.WarningAmber
+        OrderStatus.PAID -> KinetixPalette.SuccessMint
+        OrderStatus.PROCESSING_FULFILLMENT -> KinetixPalette.InfoBlue
+        OrderStatus.SHIPPED -> KinetixPalette.InfoBlue
+        OrderStatus.DELIVERED -> KinetixPalette.SuccessMint
+        OrderStatus.COMPLETED -> KinetixPalette.SuccessMint
+        OrderStatus.CANCELLED -> KinetixPalette.DangerRed
+        OrderStatus.REFUNDED -> KinetixPalette.TextMuted
+        OrderStatus.UNKNOWN -> KinetixPalette.TextMuted
     }
 
     Column(
@@ -87,20 +88,7 @@ fun CheckoutOrderPlacedContent(
                         ),
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    Surface(
-                        shape = MaterialTheme.shapes.extraSmall,
-                        border = BorderStroke(1.dp, statusColor),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                    ) {
-                        Text(
-                            text = stringResource(statusLabelRes),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.SemiBold,
-                            ),
-                            color = statusColor,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        )
-                    }
+                    OrderStatusBadge(status = order.status)
                 }
 
                 Text(
@@ -335,6 +323,22 @@ fun CheckoutOrderPlacedContent(
 
         Button(
             shape = MaterialTheme.shapes.small,
+            onClick = onViewOrder,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.checkout_completed_view_order),
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                ),
+            )
+        }
+
+        OutlinedButton(
+            shape = MaterialTheme.shapes.small,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             onClick = onContinueShopping,
             modifier = Modifier
                 .fillMaxWidth()
@@ -342,9 +346,7 @@ fun CheckoutOrderPlacedContent(
         ) {
             Text(
                 text = stringResource(R.string.checkout_completed_continue_shopping),
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                ),
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
 

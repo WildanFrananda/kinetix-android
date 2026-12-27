@@ -9,6 +9,8 @@ object NetworkPolicy {
     const val PROACTIVE_REFRESH_MARGIN_SECONDS = 60L
     const val DEFAULT_RETRY_AFTER_SECONDS = 60
     const val DEFAULT_PAGE_SIZE = 20
+    const val DEFAULT_ORDERS_PAGE_SIZE = 10
+    const val MAX_ORDERS_PAGE = 10_000
     const val MAX_PAGE_SIZE = 100
     const val DEFAULT_SUGGESTION_LIMIT = 5
     const val SEARCH_DEBOUNCE_MILLIS = 200L

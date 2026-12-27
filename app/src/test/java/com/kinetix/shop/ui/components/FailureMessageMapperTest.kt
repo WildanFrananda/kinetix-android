@@ -309,5 +309,21 @@ class FailureMessageMapperTest {
             FailureTextSpec(R.string.error_checkout_attempt_pending),
             FailureMessageMapper.resolveSpec(ConflictFailure("CHECKOUT_ATTEMPT_PENDING")),
         )
+        assertEquals(
+            FailureTextSpec(R.string.error_order_not_found),
+            FailureMessageMapper.resolveSpec(NotFoundFailure("ORDER_NOT_FOUND")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_orders_page_out_of_range),
+            FailureMessageMapper.resolveSpec(ValidationFailure("PAGE_OUT_OF_RANGE")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_orders_page_size_out_of_range),
+            FailureMessageMapper.resolveSpec(ValidationFailure("PAGE_SIZE_OUT_OF_RANGE")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_orders_status_unknown),
+            FailureMessageMapper.resolveSpec(ValidationFailure("STATUS_UNKNOWN")),
+        )
     }
 }

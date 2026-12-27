@@ -59,6 +59,7 @@ import com.kinetix.shop.core.failure.CheckoutRollbackReasonCategory
 import com.kinetix.shop.core.failure.CheckoutRolledBackFailure
 import com.kinetix.shop.core.format.LocaleFormatter
 import com.kinetix.shop.models.checkout.ShippingServiceTier
+import com.kinetix.shop.models.ids.OrderId
 import com.kinetix.shop.state.checkout.CheckoutCompletedUiState
 import com.kinetix.shop.state.checkout.CheckoutErrorUiState
 import com.kinetix.shop.state.checkout.CheckoutLoadingUiState
@@ -77,6 +78,7 @@ import com.kinetix.shop.viewmodels.checkout.CheckoutViewModel
 fun CheckoutScreen(
     viewModel: CheckoutViewModel,
     onNavigateToWallet: () -> Unit,
+    onViewOrder: (OrderId) -> Unit,
     onBackToCart: () -> Unit,
     onContinueShopping: () -> Unit,
 ) {
@@ -177,6 +179,7 @@ fun CheckoutScreen(
                     order = current.order,
                     remainingCart = current.remainingCart,
                     cartRefreshFailed = current.cartRefreshFailed,
+                    onViewOrder = { onViewOrder(current.order.id) },
                     onBackToCart = onBackToCart,
                     onContinueShopping = onContinueShopping,
                     modifier = Modifier.weight(1f),

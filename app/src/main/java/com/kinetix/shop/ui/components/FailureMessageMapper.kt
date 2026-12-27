@@ -78,6 +78,7 @@ object FailureMessageMapper {
                     "PRODUCT_NOT_IN_CATALOG" -> R.string.error_product_not_in_catalog
                     "TOP_UP_NOT_FOUND" -> R.string.error_wallet_topup_not_found
                     "CHECKOUT_NOT_FOUND" -> R.string.error_checkout_not_found
+                    "ORDER_NOT_FOUND" -> R.string.error_order_not_found
                     else -> R.string.error_not_found
                 }
                 FailureTextSpec(resId)
@@ -162,6 +163,9 @@ object FailureMessageMapper {
                     "PRODUCT_WEIGHT_UNKNOWN" -> R.string.error_checkout_weight_unknown
                     "MERCHANT_STORE_NOT_ON_MAP" -> R.string.error_checkout_store_not_on_map
                     "SHIPPING_NOT_SERVICEABLE" -> R.string.error_checkout_shipping_not_serviceable
+                    "PAGE_OUT_OF_RANGE" -> R.string.error_orders_page_out_of_range
+                    "PAGE_SIZE_OUT_OF_RANGE" -> R.string.error_orders_page_size_out_of_range
+                    "STATUS_UNKNOWN" -> R.string.error_orders_status_unknown
                     else -> R.string.error_validation_generic
                 }
                 FailureTextSpec(resId)
