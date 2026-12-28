@@ -253,6 +253,14 @@ class RoomOutboxStore @Inject constructor(
         }
     }
 
+    override suspend fun removeByDedupeKey(
+        dedupeKey: String,
+    ) {
+        mutex.withLock {
+            dao.deleteByDedupeKey(dedupeKey)
+        }
+    }
+
     override suspend fun countPending(): Int {
         return mutex.withLock {
             dao.countByStatus(OutboxStatus.PENDING.name)

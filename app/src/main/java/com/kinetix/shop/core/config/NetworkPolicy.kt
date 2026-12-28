@@ -34,4 +34,7 @@ object NetworkPolicy {
     const val TRACKING_MAX_HANDSHAKES_PER_MINUTE = 6
     const val TRACKING_MAX_SEEN_EVENT_IDS = 512
     const val TRACKING_MAX_TRAIL_POINTS = 200
+    const val MIN_REVIEW_RATING = 1
+    const val MAX_REVIEW_RATING = 5
+    const val MAX_REVIEW_COMMENT_LENGTH = 1_000
 }

@@ -475,6 +475,40 @@
     <string name="order_detail_payment_section_title">Payment Summary</string>
     <string name="order_detail_final_total_label">Final total</string>
     <string name="order_detail_track_delivery_action">Track Delivery Live</string>
+    <string name="order_detail_review_order_action">Review &amp; Rate Order</string>
+
+    <string name="review_order_title">Review Order</string>
+    <string name="review_loading_accessibility">Loading order reviews</string>
+    <plurals name="review_order_progress_format">
+        <item quantity="one">%1$d of %2$d item rated</item>
+        <item quantity="other">%1$d of %2$d items rated</item>
+    </plurals>
+    <string name="review_order_not_eligible_title">Reviews not available yet</string>
+    <string name="review_order_not_eligible_subtitle">Product reviews and courier ratings open once this order is delivered or completed.</string>
+    <string name="review_products_section_title">Product Reviews</string>
+    <string name="review_courier_section_title">Courier Rating</string>
+    <string name="review_courier_card_title">Delivery Courier</string>
+    <string name="review_submit_product_action">Submit Product Review</string>
+    <string name="review_submit_courier_action">Submit Courier Rating</string>
+    <string name="review_submitting_label">Submitting…</string>
+    <string name="review_comment_placeholder">Add an optional comment…</string>
+    <string name="review_comment_counter_format">%1$d / %2$d</string>
+    <plurals name="review_star_option_accessibility_format">
+        <item quantity="one">Rate %1$d out of %2$d star</item>
+        <item quantity="other">Rate %1$d out of %2$d stars</item>
+    </plurals>
+    <plurals name="review_rating_summary_accessibility_format">
+        <item quantity="one">Rated %1$d out of %2$d star</item>
+        <item quantity="other">Rated %1$d out of %2$d stars</item>
+    </plurals>
+    <string name="review_rating_ratio_spaced_format">%1$d / %2$d</string>
+    <string name="review_rating_ratio_compact_format">%1$d/%2$d</string>
+    <string name="review_status_confirmed_badge">Reviewed</string>
+    <string name="review_status_queued_badge">Saved on device · not sent yet</string>
+    <string name="review_status_queued_helper">Will sync automatically when connected.</string>
+    <string name="review_status_failed_badge">Not accepted</string>
+    <string name="review_status_failed_helper">This queued submission was refused by the server. Please check your input and try again.</string>
+    <string name="review_receipt_id_format">Receipt ID · %1$s</string>
 
     <string name="tracking_title">Live Tracking</string>
     <string name="tracking_loading_accessibility">Loading live delivery tracking</string>
@@ -511,4 +545,12 @@
     <string name="error_orders_status_unknown">That order status filter is not recognized.</string>
     <string name="error_tracking_session_required">Unable to authenticate the live tracking connection. Please sign in again.</string>
     <string name="error_tracking_unavailable">Live tracking is temporarily unavailable. Please try refreshing shortly.</string>
+    <string name="error_review_already_submitted">This item has already been reviewed for this order.</string>
+    <string name="error_review_rating_invalid">Please choose a rating between 1 and 5 stars.</string>
+    <string name="error_review_comment_too_long">Comment must be 1,000 characters or fewer.</string>
+    <string name="error_review_order_id_invalid">This order identifier is not valid for submitting a review.</string>
+    <string name="error_review_product_required">The product identifier is missing for this review.</string>
+    <string name="error_review_validation_failed">Please check your rating and comment and try again.</string>
+    <string name="error_review_not_eligible">This order or item is not eligible for a review.</string>
+    <string name="error_review_service_unavailable">The review service is temporarily unavailable. Your submission will be retried later.</string>
 </resources>

@@ -16,6 +16,7 @@ import com.kinetix.shop.core.failure.ForbiddenFailure
 import com.kinetix.shop.core.failure.NetworkFailure
 import com.kinetix.shop.core.failure.NotFoundFailure
 import com.kinetix.shop.core.failure.RateLimitedFailure
+import com.kinetix.shop.core.failure.ReviewAlreadySubmittedFailure
 import com.kinetix.shop.core.failure.SignInDelayedFailure
 import com.kinetix.shop.core.failure.StorageFailure
 import com.kinetix.shop.core.failure.StorageFailureReason
@@ -324,6 +325,30 @@ class FailureMessageMapperTest {
         assertEquals(
             FailureTextSpec(R.string.error_orders_status_unknown),
             FailureMessageMapper.resolveSpec(ValidationFailure("STATUS_UNKNOWN")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_review_already_submitted),
+            FailureMessageMapper.resolveSpec(ReviewAlreadySubmittedFailure("rev-1")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_review_rating_invalid),
+            FailureMessageMapper.resolveSpec(ClientValidationFailure(ClientValidationReason.REVIEW_RATING_INVALID)),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_review_comment_too_long),
+            FailureMessageMapper.resolveSpec(ClientValidationFailure(ClientValidationReason.REVIEW_COMMENT_TOO_LONG)),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_review_validation_failed),
+            FailureMessageMapper.resolveSpec(ValidationFailure("VALIDATION_FAILED")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_review_not_eligible),
+            FailureMessageMapper.resolveSpec(ValidationFailure("UNPROCESSABLE_ENTITY")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_review_service_unavailable),
+            FailureMessageMapper.resolveSpec(UnavailableFailure("SERVICE_UNAVAILABLE", 17)),
         )
     }
 }

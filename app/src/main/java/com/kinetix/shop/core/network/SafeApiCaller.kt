@@ -12,6 +12,7 @@ import com.kinetix.shop.core.failure.ForbiddenFailure
 import com.kinetix.shop.core.failure.NetworkFailure
 import com.kinetix.shop.core.failure.NotFoundFailure
 import com.kinetix.shop.core.failure.RateLimitedFailure
+import com.kinetix.shop.core.failure.ReviewAlreadySubmittedFailure
 import com.kinetix.shop.core.failure.SignInDelayedFailure
 import com.kinetix.shop.core.failure.TimeoutFailure
 import com.kinetix.shop.core.failure.TopUpGatewayPendingFailure
@@ -216,6 +217,7 @@ class SafeApiCaller @Inject constructor(
             is NetworkFailure -> failure.copy(requestId = requestId)
             is NotFoundFailure -> failure.copy(requestId = requestId)
             is RateLimitedFailure -> failure.copy(requestId = requestId)
+            is ReviewAlreadySubmittedFailure -> failure.copy(requestId = requestId)
             is SignInDelayedFailure -> failure.copy(requestId = requestId)
             is TopUpGatewayPendingFailure -> failure.copy(requestId = requestId)
             is TopUpGatewayRefusedFailure -> failure.copy(requestId = requestId)

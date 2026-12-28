@@ -1,6 +1,7 @@
 package com.kinetix.shop.viewmodels.root
 
 import com.kinetix.shop.fakes.FakeFeatureFlagProvider
+import com.kinetix.shop.fakes.FakeOutboxSyncScheduler
 import com.kinetix.shop.fakes.FakePendingTransactionStore
 import com.kinetix.shop.fakes.FakeSessionRepository
 import com.kinetix.shop.models.auth.StoredSession
@@ -160,5 +161,31 @@ class AppRootViewModelTest {
         advanceUntilIdle()
         assertEquals(0, viewModel.unfinishedTopUpCount.value)
         assertEquals(0, viewModel.unfinishedCheckoutCount.value)
+    }
+
+    @Test
+    fun schedulesOutboxDrainWhenSignedInAndOnForegroundReturn() = runTest(testDispatcher) {
+        val buyer = StoredSession(
+            accessToken = "acc-1",
+            refreshToken = "ref-1",
+            expiresAtEpochSeconds = 2_000_000_000L,
+            accountId = AccountId(1L),
+            principalId = PrincipalId("buyer-1"),
+            email = "one@kinetix.test",
+            role = "customer",
+        )
+        val scheduler = FakeOutboxSyncScheduler()
+        val viewModel = AppRootViewModel(
+            sessionRepository = FakeSessionRepository(initialSession = buyer),
+            featureFlagProvider = FakeFeatureFlagProvider(outboxSyncEnabled = true),
+            pendingTransactionStore = FakePendingTransactionStore(),
+            outboxSyncScheduler = scheduler,
+        )
+        advanceUntilIdle()
+        assertEquals(1, scheduler.scheduleCount)
+
+        viewModel.onAppForegrounded()
+        advanceUntilIdle()
+        assertEquals(2, scheduler.scheduleCount)
     }
 }

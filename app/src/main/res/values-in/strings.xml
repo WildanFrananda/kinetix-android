@@ -468,6 +468,37 @@
     <string name="order_detail_payment_section_title">Ringkasan Pembayaran</string>
     <string name="order_detail_final_total_label">Total akhir</string>
     <string name="order_detail_track_delivery_action">Lacak Pengiriman Langsung</string>
+    <string name="order_detail_review_order_action">Beri Ulasan &amp; Rating</string>
+
+    <string name="review_order_title">Ulasan Pesanan</string>
+    <string name="review_loading_accessibility">Memuat ulasan pesanan</string>
+    <plurals name="review_order_progress_format">
+        <item quantity="other">%1$d dari %2$d telah dinilai</item>
+    </plurals>
+    <string name="review_order_not_eligible_title">Ulasan belum tersedia</string>
+    <string name="review_order_not_eligible_subtitle">Ulasan produk dan rating kurir hanya tersedia setelah pesanan terkirim atau selesai.</string>
+    <string name="review_products_section_title">Ulasan Produk</string>
+    <string name="review_courier_section_title">Rating Kurir</string>
+    <string name="review_courier_card_title">Kurir Pengiriman</string>
+    <string name="review_submit_product_action">Kirim Ulasan Produk</string>
+    <string name="review_submit_courier_action">Kirim Rating Kurir</string>
+    <string name="review_submitting_label">Mengirim…</string>
+    <string name="review_comment_placeholder">Tambahkan komentar opsional…</string>
+    <string name="review_comment_counter_format">%1$d / %2$d</string>
+    <plurals name="review_star_option_accessibility_format">
+        <item quantity="other">Beri nilai %1$d dari %2$d bintang</item>
+    </plurals>
+    <plurals name="review_rating_summary_accessibility_format">
+        <item quantity="other">Dinilai %1$d dari %2$d bintang</item>
+    </plurals>
+    <string name="review_rating_ratio_spaced_format">%1$d / %2$d</string>
+    <string name="review_rating_ratio_compact_format">%1$d/%2$d</string>
+    <string name="review_status_confirmed_badge">Sudah Diulas</string>
+    <string name="review_status_queued_badge">Tersimpan di perangkat · belum terkirim</string>
+    <string name="review_status_queued_helper">Akan disinkronkan otomatis saat terhubung.</string>
+    <string name="review_status_failed_badge">Ditolak</string>
+    <string name="review_status_failed_helper">Kiriman antrean ini ditolak oleh server. Periksa kembali isian Anda lalu coba lagi.</string>
+    <string name="review_receipt_id_format">ID Bukti · %1$s</string>
 
     <string name="tracking_title">Pelacakan Langsung</string>
     <string name="tracking_loading_accessibility">Memuat pelacakan pengiriman langsung</string>
@@ -504,4 +535,12 @@
     <string name="error_orders_status_unknown">Filter status pesanan tersebut tidak dikenali.</string>
     <string name="error_tracking_session_required">Gagal mengautentikasi koneksi pelacakan langsung. Silakan masuk kembali.</string>
     <string name="error_tracking_unavailable">Pelacakan langsung sedang tidak tersedia. Silakan coba muat ulang beberapa saat lagi.</string>
+    <string name="error_review_already_submitted">Item ini sudah pernah diulas untuk pesanan ini.</string>
+    <string name="error_review_rating_invalid">Silakan pilih rating antara 1 hingga 5 bintang.</string>
+    <string name="error_review_comment_too_long">Komentar maksimal 1.000 karakter.</string>
+    <string name="error_review_order_id_invalid">ID pesanan tidak valid untuk mengirim ulasan.</string>
+    <string name="error_review_product_required">ID produk tidak ditemukan untuk ulasan ini.</string>
+    <string name="error_review_validation_failed">Periksa kembali rating dan komentar Anda lalu coba lagi.</string>
+    <string name="error_review_not_eligible">Pesanan atau produk ini tidak memenuhi syarat untuk diulas.</string>
+    <string name="error_review_service_unavailable">Layanan ulasan sedang tidak tersedia. Kiriman Anda akan dicoba ulang secara otomatis.</string>
 </resources>

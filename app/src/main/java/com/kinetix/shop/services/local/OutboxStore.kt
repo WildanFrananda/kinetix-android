@@ -49,5 +49,9 @@ interface OutboxStore {
         consumedPayloadJson: String? = null,
     )
 
+    suspend fun removeByDedupeKey(
+        dedupeKey: String,
+    )
+
     suspend fun countPending(): Int
 }

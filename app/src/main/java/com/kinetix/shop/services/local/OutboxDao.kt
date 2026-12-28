@@ -74,6 +74,11 @@ interface OutboxDao {
         entryId: String,
     )
 
+    @Query("DELETE FROM outbox_entries WHERE dedupeKey = :dedupeKey")
+    suspend fun deleteByDedupeKey(
+        dedupeKey: String,
+    )
+
     @Query("SELECT COUNT(*) FROM outbox_entries WHERE status = :pendingStatus")
     suspend fun countByStatus(
         pendingStatus: String,

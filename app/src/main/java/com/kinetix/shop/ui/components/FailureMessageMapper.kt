@@ -21,6 +21,7 @@ import com.kinetix.shop.core.failure.ForbiddenFailure
 import com.kinetix.shop.core.failure.NetworkFailure
 import com.kinetix.shop.core.failure.NotFoundFailure
 import com.kinetix.shop.core.failure.RateLimitedFailure
+import com.kinetix.shop.core.failure.ReviewAlreadySubmittedFailure
 import com.kinetix.shop.core.failure.SignInDelayedFailure
 import com.kinetix.shop.core.failure.StorageFailure
 import com.kinetix.shop.core.failure.StorageFailureReason
@@ -108,6 +109,7 @@ object FailureMessageMapper {
                     formatArgs = listOf(waitSeconds),
                 )
             }
+            is ReviewAlreadySubmittedFailure -> FailureTextSpec(R.string.error_review_already_submitted)
             is SignInDelayedFailure -> {
                 val waitSeconds = failure.retryAfterSeconds.coerceAtLeast(1)
                 FailureTextSpec(
@@ -133,6 +135,10 @@ object FailureMessageMapper {
                     ClientValidationReason.CHECKOUT_RECIPIENT_PHONE_TOO_LONG -> R.string.error_checkout_recipient_phone_too_long
                     ClientValidationReason.CHECKOUT_SHIPPING_ADDRESS_TOO_LONG -> R.string.error_checkout_shipping_address_too_long
                     ClientValidationReason.CHECKOUT_VOUCHER_TOO_LONG -> R.string.error_checkout_voucher_too_long
+                    ClientValidationReason.REVIEW_RATING_INVALID -> R.string.error_review_rating_invalid
+                    ClientValidationReason.REVIEW_COMMENT_TOO_LONG -> R.string.error_review_comment_too_long
+                    ClientValidationReason.REVIEW_ORDER_ID_INVALID -> R.string.error_review_order_id_invalid
+                    ClientValidationReason.REVIEW_PRODUCT_SKU_REQUIRED -> R.string.error_review_product_required
                 }
                 FailureTextSpec(resId)
             }
@@ -169,6 +175,8 @@ object FailureMessageMapper {
                     "PAGE_OUT_OF_RANGE" -> R.string.error_orders_page_out_of_range
                     "PAGE_SIZE_OUT_OF_RANGE" -> R.string.error_orders_page_size_out_of_range
                     "STATUS_UNKNOWN" -> R.string.error_orders_status_unknown
+                    "VALIDATION_FAILED" -> R.string.error_review_validation_failed
+                    "UNPROCESSABLE_ENTITY" -> R.string.error_review_not_eligible
                     else -> R.string.error_validation_generic
                 }
                 FailureTextSpec(resId)
@@ -195,6 +203,7 @@ object FailureMessageMapper {
                     "UPSTREAM_UNAVAILABLE",
                     "SOCKET_CLOSED",
                     "WEBSOCKET_REQUIRED" -> R.string.error_tracking_unavailable
+                    "SERVICE_UNAVAILABLE" -> R.string.error_review_service_unavailable
                     else -> R.string.error_unavailable
                 }
                 FailureTextSpec(resId)

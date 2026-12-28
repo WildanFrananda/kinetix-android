@@ -7,11 +7,13 @@ import com.kinetix.shop.core.result.Err
 import com.kinetix.shop.core.result.Ok
 import com.kinetix.shop.models.auth.SessionSignedIn
 import com.kinetix.shop.models.auth.SessionState
+import com.kinetix.shop.models.ids.PrincipalId
 import com.kinetix.shop.models.transaction.PendingTransactionOperationType
 import com.kinetix.shop.models.transaction.PendingTransactionState
 import com.kinetix.shop.repositories.auth.SessionRepository
 import com.kinetix.shop.services.config.FeatureFlagProvider
 import com.kinetix.shop.services.local.PendingTransactionStore
+import com.kinetix.shop.services.outbox.OutboxSyncScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -25,7 +27,20 @@ class AppRootViewModel @Inject constructor(
     private val sessionRepository: SessionRepository,
     private val featureFlagProvider: FeatureFlagProvider,
     private val pendingTransactionStore: PendingTransactionStore,
+    private val outboxSyncScheduler: OutboxSyncScheduler,
 ) : ViewModel() {
+    constructor(
+        sessionRepository: SessionRepository,
+        featureFlagProvider: FeatureFlagProvider,
+        pendingTransactionStore: PendingTransactionStore,
+    ) : this(
+        sessionRepository = sessionRepository,
+        featureFlagProvider = featureFlagProvider,
+        pendingTransactionStore = pendingTransactionStore,
+        outboxSyncScheduler = object : OutboxSyncScheduler {
+            override fun scheduleSync() {}
+        },
+    )
     val sessionState: StateFlow<SessionState> = sessionRepository.sessionState
 
     private val mutableForceUpdateRequired = MutableStateFlow(
@@ -49,6 +64,9 @@ class AppRootViewModel @Inject constructor(
         viewModelScope.launch {
             sessionRepository.sessionState.collect { state ->
                 syncUnfinishedTransactions(state)
+                if (state is SessionSignedIn && featureFlagProvider.isOutboxSyncEnabled()) {
+                    outboxSyncScheduler.scheduleSync()
+                }
             }
         }
         refreshFlags()
@@ -57,6 +75,11 @@ class AppRootViewModel @Inject constructor(
     fun onAppForegrounded() {
         refreshFlags()
         refreshPendingTransactions()
+        if (sessionRepository.sessionState.value is SessionSignedIn &&
+            featureFlagProvider.isOutboxSyncEnabled()
+        ) {
+            outboxSyncScheduler.scheduleSync()
+        }
     }
 
     fun refreshPendingTransactions() {
@@ -99,7 +122,7 @@ class AppRootViewModel @Inject constructor(
     }
 
     private suspend fun countUnfinishedByOperation(
-        principalId: com.kinetix.shop.models.ids.PrincipalId,
+        principalId: PrincipalId,
         operationType: PendingTransactionOperationType,
     ): Int {
         return when (

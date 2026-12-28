@@ -1,6 +1,7 @@
 package com.kinetix.shop.dto
 
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
+import com.kinetix.shop.core.network.ApiErrorResponseDto
 import com.kinetix.shop.core.serialization.BigDecimalSerializer
 import com.kinetix.shop.di.CoreModule
 import com.kinetix.shop.dto.auth.CurrentSessionResponseDto
@@ -20,6 +21,10 @@ import com.kinetix.shop.dto.pricing.DiscountDto
 import com.kinetix.shop.dto.pricing.FlashSaleDto
 import com.kinetix.shop.dto.pricing.VoucherResponseDto
 import com.kinetix.shop.dto.profile.UserProfileResponseDto
+import com.kinetix.shop.dto.review.CreateDriverRatingRequestDto
+import com.kinetix.shop.dto.review.CreateProductReviewRequestDto
+import com.kinetix.shop.dto.review.CreatedDriverRatingResponseDto
+import com.kinetix.shop.dto.review.CreatedProductReviewResponseDto
 import com.kinetix.shop.dto.review.MerchantReviewsResponseDto
 import com.kinetix.shop.dto.review.ProductReviewsResponseDto
 import com.kinetix.shop.dto.search.SearchProductsResponseDto
@@ -436,6 +441,63 @@ class DtoContractDecodeTest {
         assertEquals(
             """{"event":"system.ping","requestId":"req-ping-1","schemaVersion":1,"data":{}}""",
             pingEncoded,
+        )
+    }
+
+    @Test
+    fun decodesReviewWriteDtosAnd409ReviewIdFromPublishedSamplesThroughRetrofitConverter() {
+        val createdProductReview = decodeViaRetrofit<CreatedProductReviewResponseDto>(
+            """{"product_id":"KOPI-GAYO-250G","merchant_principal_id":"5b2e8c1d-7a4f-4e6b-8c9d-1f3a5b7c9e2d","rating":5,"comment":"Kopinya segar, kemasan rapi.","id":"019a0b4e-6f2d-7c3a-9b1e-4d5f6a7b8c9d","updated_at":"2026-10-22T03:15:00.000000Z","created_at":"2026-10-22T03:15:00.000000Z"}"""
+        )
+        assertEquals("019a0b4e-6f2d-7c3a-9b1e-4d5f6a7b8c9d", createdProductReview.id)
+        assertEquals("KOPI-GAYO-250G", createdProductReview.productId)
+        assertEquals(5, createdProductReview.rating)
+
+        val createdProductReviewWithNulls = decodeViaRetrofit<CreatedProductReviewResponseDto>(
+            """{"product_id":"KOPI-GAYO-250G","merchant_principal_id":null,"rating":4,"comment":null,"id":"019a0b4e-6f2d-7c3a-9b1e-4d5f6a7b8c9e","created_at":"2026-10-22T03:15:00.000000Z"}"""
+        )
+        assertNull(createdProductReviewWithNulls.merchantPrincipalId)
+        assertNull(createdProductReviewWithNulls.comment)
+        assertNull(createdProductReviewWithNulls.updatedAt)
+
+        val createdDriverRating = decodeViaRetrofit<CreatedDriverRatingResponseDto>(
+            """{"driver_principal_id":"a3c5e7f9-2b4d-4f6a-8c1e-3d5f7a9b1c2e","rating":4,"comment":"Kurir ramah dan tepat waktu.","id":"019a0b4f-0a1b-7c2d-8e3f-5a6b7c8d9e0f","updated_at":"2026-10-22T03:15:00.000000Z","created_at":"2026-10-22T03:15:00.000000Z"}"""
+        )
+        assertEquals("019a0b4f-0a1b-7c2d-8e3f-5a6b7c8d9e0f", createdDriverRating.id)
+        assertEquals("a3c5e7f9-2b4d-4f6a-8c1e-3d5f7a9b1c2e", createdDriverRating.driverPrincipalId)
+        assertEquals(4, createdDriverRating.rating)
+
+        val conflict409 = decodeViaRetrofit<ApiErrorResponseDto>(
+            """{"error":"REQUEST_REFUSED","message":"this product from this order has already been reviewed. Nothing was saved.","review_id":"019a0b4e-6f2d-7c3a-9b1e-4d5f6a7b8c9d","traceId":"6f1c2b9e-3d4a-4f5e-8a7b-9c0d1e2f3a4b"}"""
+        )
+        assertEquals("REQUEST_REFUSED", conflict409.error)
+        assertEquals("019a0b4e-6f2d-7c3a-9b1e-4d5f6a7b8c9d", conflict409.reviewId)
+
+        val productRequestWithoutComment = json.encodeToString(
+            CreateProductReviewRequestDto.serializer(),
+            CreateProductReviewRequestDto(
+                orderId = "8d4f2a6c-1b3e-4c7d-9a5f-0e2b4c6d8f1a",
+                productId = "KOPI-GAYO-250G",
+                rating = 5,
+                comment = null,
+            ),
+        )
+        assertEquals(
+            """{"order_id":"8d4f2a6c-1b3e-4c7d-9a5f-0e2b4c6d8f1a","product_id":"KOPI-GAYO-250G","rating":5}""",
+            productRequestWithoutComment,
+        )
+
+        val driverRequestWithComment = json.encodeToString(
+            CreateDriverRatingRequestDto.serializer(),
+            CreateDriverRatingRequestDto(
+                orderId = "8d4f2a6c-1b3e-4c7d-9a5f-0e2b4c6d8f1a",
+                rating = 4,
+                comment = "Kurir ramah",
+            ),
+        )
+        assertEquals(
+            """{"order_id":"8d4f2a6c-1b3e-4c7d-9a5f-0e2b4c6d8f1a","rating":4,"comment":"Kurir ramah"}""",
+            driverRequestWithComment,
         )
     }
 }

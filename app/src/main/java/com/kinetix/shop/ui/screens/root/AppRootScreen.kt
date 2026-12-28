@@ -78,6 +78,7 @@ import com.kinetix.shop.routes.CheckoutRoute
 import com.kinetix.shop.routes.HomeRoute
 import com.kinetix.shop.routes.LiveTrackingRoute
 import com.kinetix.shop.routes.OrderDetailRoute
+import com.kinetix.shop.routes.OrderReviewsRoute
 import com.kinetix.shop.routes.OrdersRoute
 import com.kinetix.shop.routes.ProductDetailRoute
 import com.kinetix.shop.routes.ProfileRoute
@@ -94,6 +95,7 @@ import com.kinetix.shop.ui.components.CartSkeleton
 import com.kinetix.shop.ui.components.CheckoutSkeleton
 import com.kinetix.shop.ui.components.LiveTrackingSkeleton
 import com.kinetix.shop.ui.components.OrderDetailSkeleton
+import com.kinetix.shop.ui.components.OrderReviewsSkeleton
 import com.kinetix.shop.ui.components.OrdersSkeleton
 import com.kinetix.shop.ui.components.ProfileSkeleton
 import com.kinetix.shop.ui.components.WalletSkeleton
@@ -109,6 +111,7 @@ import com.kinetix.shop.ui.screens.config.ForceUpdateScreen
 import com.kinetix.shop.ui.screens.order.OrderDetailScreen
 import com.kinetix.shop.ui.screens.order.OrdersScreen
 import com.kinetix.shop.ui.screens.profile.ProfileScreen
+import com.kinetix.shop.ui.screens.review.OrderReviewsScreen
 import com.kinetix.shop.ui.screens.search.SearchScreen
 import com.kinetix.shop.ui.screens.tracking.LiveTrackingScreen
 import com.kinetix.shop.ui.screens.wallet.WalletScreen
@@ -124,6 +127,7 @@ import com.kinetix.shop.viewmodels.checkout.CheckoutViewModel
 import com.kinetix.shop.viewmodels.order.OrderDetailViewModel
 import com.kinetix.shop.viewmodels.order.OrdersViewModel
 import com.kinetix.shop.viewmodels.profile.ProfileViewModel
+import com.kinetix.shop.viewmodels.review.OrderReviewsViewModel
 import com.kinetix.shop.viewmodels.root.AppRootViewModel
 import com.kinetix.shop.viewmodels.search.SearchViewModel
 import com.kinetix.shop.viewmodels.tracking.LiveTrackingViewModel
@@ -169,6 +173,7 @@ fun AppRootScreen(
     val isOnCheckout = currentDestination?.hasRoute<CheckoutRoute>() == true
     val isOnOrders = currentDestination?.hasRoute<OrdersRoute>() == true
     val isOnOrderDetail = currentDestination?.hasRoute<OrderDetailRoute>() == true
+    val isOnOrderReviews = currentDestination?.hasRoute<OrderReviewsRoute>() == true
     val isOnLiveTracking = currentDestination?.hasRoute<LiveTrackingRoute>() == true
     val isOnWallet = currentDestination?.hasRoute<WalletRoute>() == true
     val isOnProfile = currentDestination?.hasRoute<ProfileRoute>() == true
@@ -205,6 +210,13 @@ fun AppRootScreen(
             pendingAuthTarget = if (!detailId.isNullOrBlank()) "order_detail:$detailId" else "orders"
             navController.navigate(SignInRoute) {
                 popUpTo<OrderDetailRoute> { inclusive = true }
+                launchSingleTop = true
+            }
+        } else if (isOnOrderReviews) {
+            val reviewOrderId = backStackEntry?.toRoute<OrderReviewsRoute>()?.orderId
+            pendingAuthTarget = if (!reviewOrderId.isNullOrBlank()) "order_reviews:$reviewOrderId" else "orders"
+            navController.navigate(SignInRoute) {
+                popUpTo<OrderReviewsRoute> { inclusive = true }
                 launchSingleTop = true
             }
         } else if (isOnLiveTracking) {
@@ -300,6 +312,19 @@ fun AppRootScreen(
         }
     }
 
+    fun navigateToOrderReviews(orderId: OrderId) {
+        if (isSignedIn) {
+            navController.navigate(OrderReviewsRoute(orderId = orderId.value)) {
+                launchSingleTop = true
+            }
+        } else {
+            pendingAuthTarget = "order_reviews:${orderId.value}"
+            navController.navigate(SignInRoute) {
+                launchSingleTop = true
+            }
+        }
+    }
+
     fun handleAuthenticated() {
         val target = pendingAuthTarget
         pendingAuthTarget = null
@@ -320,6 +345,14 @@ fun AppRootScreen(
                 val orderId = target.removePrefix("live_tracking:")
                 if (orderId.isNotBlank()) {
                     navController.navigate(LiveTrackingRoute(orderId = orderId)) {
+                        launchSingleTop = true
+                    }
+                }
+            }
+            target != null && target.startsWith("order_reviews:") -> {
+                val orderId = target.removePrefix("order_reviews:")
+                if (orderId.isNotBlank()) {
+                    navController.navigate(OrderReviewsRoute(orderId = orderId)) {
                         launchSingleTop = true
                     }
                 }
@@ -976,6 +1009,58 @@ fun AppRootScreen(
                                 onTrackDelivery = { orderId ->
                                     navigateToLiveTracking(orderId)
                                 },
+                                onReviewOrder = { orderId ->
+                                    navigateToOrderReviews(orderId)
+                                },
+                            )
+                        }
+
+                        is SessionSignedOut -> Unit
+                    }
+                }
+                composable<OrderReviewsRoute> { entry ->
+                    when (sessionState) {
+                        is SessionRestoring -> {
+                            OrderReviewsSkeleton(
+                                modifier = Modifier.padding(16.dp),
+                            )
+                        }
+
+                        is SessionUnreadable -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(24.dp),
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.session_unreadable_message),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Button(
+                                    shape = MaterialTheme.shapes.small,
+                                    onClick = {
+                                        val reviewOrderId = entry.toRoute<OrderReviewsRoute>().orderId
+                                        pendingAuthTarget = "order_reviews:$reviewOrderId"
+                                        navController.navigate(SignInRoute) {
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                ) {
+                                    Text(text = stringResource(R.string.session_unreadable_sign_in_action))
+                                }
+                            }
+                        }
+
+                        is SessionSignedIn -> {
+                            val orderReviewsViewModel: OrderReviewsViewModel = hiltViewModel()
+                            OrderReviewsScreen(
+                                viewModel = orderReviewsViewModel,
+                                onBackToOrder = {
+                                    navController.popBackStack()
+                                },
                             )
                         }
 
@@ -1024,7 +1109,7 @@ fun AppRootScreen(
                             DisposableEffect(trackingLifecycleOwner, trackingViewModel) {
                                 val observer = LifecycleEventObserver { _, event ->
                                     when (event) {
-                                        Lifecycle.Event.ON_START -> trackingViewModel.wonScreenStarted()
+                                        Lifecycle.Event.ON_START -> trackingViewModel.onScreenStarted()
                                         Lifecycle.Event.ON_STOP -> trackingViewModel.onScreenStopped()
                                         else -> Unit
                                     }

@@ -34,6 +34,8 @@ data class ApiErrorResponseDto(
     val status: JsonPrimitive? = null,
     val detail: String? = null,
     val challengeUrl: String? = null,
+    @SerialName("review_id")
+    val reviewId: String? = null,
     @SerialName("request_id")
     val requestId: String? = null,
 )

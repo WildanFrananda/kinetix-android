@@ -40,6 +40,8 @@ import com.kinetix.shop.services.local.RoomCatalogCacheStore
 import com.kinetix.shop.services.local.RoomOutboxStore
 import com.kinetix.shop.services.local.RoomPendingTransactionStore
 import com.kinetix.shop.services.local.RoomProfileCacheStore
+import com.kinetix.shop.services.local.RoomSubmittedReviewStore
+import com.kinetix.shop.services.local.SubmittedReviewStore
 import com.kinetix.shop.services.location.AddressGeocoder
 import com.kinetix.shop.services.location.AndroidAddressGeocoder
 import com.kinetix.shop.services.location.AndroidDeviceLocationProvider
@@ -127,6 +129,12 @@ abstract class CoreBindingsModule {
     abstract fun bindPendingTransactionStore(
         impl: RoomPendingTransactionStore,
     ): PendingTransactionStore
+
+    @Binds
+    @Singleton
+    abstract fun bindSubmittedReviewStore(
+        impl: RoomSubmittedReviewStore,
+    ): SubmittedReviewStore
 
     @Binds
     @Singleton

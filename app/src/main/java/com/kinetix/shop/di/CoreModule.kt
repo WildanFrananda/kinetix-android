@@ -23,9 +23,11 @@ import com.kinetix.shop.services.local.CatalogCacheDao
 import com.kinetix.shop.services.local.KinetixCacheDatabase
 import com.kinetix.shop.services.local.KinetixLedgerDatabase
 import com.kinetix.shop.services.local.LedgerDatabaseMigration1To2
+import com.kinetix.shop.services.local.LedgerDatabaseMigration2To3
 import com.kinetix.shop.services.local.OutboxDao
 import com.kinetix.shop.services.local.PendingTransactionDao
 import com.kinetix.shop.services.local.ProfileCacheDao
+import com.kinetix.shop.services.local.SubmittedReviewDao
 import com.kinetix.shop.services.remote.CatalogApiService
 import com.kinetix.shop.services.remote.IdentityApiService
 import com.kinetix.shop.services.remote.OrderApiService
@@ -257,7 +259,10 @@ object CoreModule {
             context,
             KinetixLedgerDatabase::class.java,
             "kinetix_ledger.db",
-        ).addMigrations(LedgerDatabaseMigration1To2).build()
+        ).addMigrations(
+            LedgerDatabaseMigration1To2,
+            LedgerDatabaseMigration2To3,
+        ).build()
     }
 
     @Provides
@@ -290,6 +295,14 @@ object CoreModule {
         database: KinetixLedgerDatabase,
     ): PendingTransactionDao {
         return database.pendingTransactionDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideSubmittedReviewDao(
+        database: KinetixLedgerDatabase,
+    ): SubmittedReviewDao {
+        return database.submittedReviewDao()
     }
 
     @Provides

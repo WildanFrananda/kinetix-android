@@ -44,6 +44,7 @@ import java.math.BigDecimal
 fun OrderDetailScreen(
     viewModel: OrderDetailViewModel,
     onTrackDelivery: (OrderId) -> Unit,
+    onReviewOrder: (OrderId) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val loaded = state as? OrderDetailLoadedUiState
@@ -273,6 +274,19 @@ fun OrderDetailScreen(
                                         style = MaterialTheme.typography.labelLarge,
                                     )
                                 }
+                            } else if (order.status == OrderStatus.DELIVERED ||
+                                order.status == OrderStatus.COMPLETED
+                            ) {
+                                Button(
+                                    onClick = { onReviewOrder(order.id) },
+                                    shape = MaterialTheme.shapes.small,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.order_detail_review_order_action),
+                                        style = MaterialTheme.typography.labelLarge,
+                                    )
+                                }
                             }
                         }
                     }
@@ -405,7 +419,7 @@ fun OrderDetailScreen(
                                 )
                             }
 
-                            if (order.discountAmount.compareTo(BigDecimal.ZERO) > 0) {
+                            if (order.discountAmount > BigDecimal.ZERO) {
                                 val discountLabel = if (!order.appliedVoucher.isNullOrBlank()) {
                                     "${stringResource(R.string.checkout_completed_discount_label)} (${order.appliedVoucher})"
                                 } else {
@@ -454,7 +468,7 @@ fun OrderDetailScreen(
                                 )
                             }
 
-                            if (order.shippingDiscount.compareTo(BigDecimal.ZERO) > 0) {
+                            if (order.shippingDiscount > BigDecimal.ZERO) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,

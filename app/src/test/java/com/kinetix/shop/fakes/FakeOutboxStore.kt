@@ -31,7 +31,10 @@ class FakeOutboxStore(
         val now = nowProvider()
         val existing = entriesById.values.firstOrNull { it.dedupeKey == dedupeKey }
         val entryId = existing?.entryId ?: "outbox-${nextId++}"
-        val mergedPayloadJson = if (existing == null || existing.principalId != principalId) {
+        val mergedPayloadJson = if (existing == null ||
+            existing.principalId != principalId ||
+            operationType != OutboxOperationType.PROFILE_UPDATE
+        ) {
             payloadJson
         } else {
             mergePayloadObjects(existing.payloadJson, payloadJson)
@@ -165,6 +168,15 @@ class FakeOutboxStore(
         if (expectedUpdatedAtEpochSeconds < 0L || existing.updatedAtEpochSeconds == expectedUpdatedAtEpochSeconds) {
             entriesById.remove(entryId)
         }
+    }
+
+    override suspend fun removeByDedupeKey(
+        dedupeKey: String,
+    ) {
+        val matchingIds = entriesById.values
+            .filter { it.dedupeKey == dedupeKey }
+            .map { it.entryId }
+        matchingIds.forEach { entriesById.remove(it) }
     }
 
     override suspend fun countPending(): Int {
