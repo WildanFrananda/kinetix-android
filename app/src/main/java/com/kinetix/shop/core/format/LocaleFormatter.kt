@@ -21,17 +21,19 @@ object LocaleFormatter {
         locale: Locale = Locale.getDefault(),
     ): String {
         val normalizedCode = currencyCode.trim().uppercase(Locale.ROOT)
+        if (normalizedCode == "IDR") {
+            val numberFormatter = NumberFormat.getNumberInstance(locale)
+            val isWhole = amount.stripTrailingZeros().scale() <= 0
+            numberFormatter.minimumFractionDigits = if (isWhole) 0 else 2
+            numberFormatter.maximumFractionDigits = if (isWhole) 0 else 2
+            return "Rp ${numberFormatter.format(amount)}"
+        }
         return try {
             val currency = Currency.getInstance(normalizedCode)
             val formatter = NumberFormat.getCurrencyInstance(locale)
             formatter.currency = currency
-            if (normalizedCode == "IDR" && amount.stripTrailingZeros().scale() <= 0) {
-                formatter.minimumFractionDigits = 0
-                formatter.maximumFractionDigits = 0
-            } else {
-                formatter.minimumFractionDigits = currency.defaultFractionDigits.coerceAtLeast(0)
-                formatter.maximumFractionDigits = currency.defaultFractionDigits.coerceAtLeast(0)
-            }
+            formatter.minimumFractionDigits = currency.defaultFractionDigits.coerceAtLeast(0)
+            formatter.maximumFractionDigits = currency.defaultFractionDigits.coerceAtLeast(0)
             formatter.format(amount)
         } catch (_: IllegalArgumentException) {
             val numberFormatter = NumberFormat.getNumberInstance(locale)

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -22,19 +23,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
@@ -69,11 +69,22 @@ import com.kinetix.shop.ui.components.CheckoutSkeleton
 import com.kinetix.shop.ui.components.CheckoutUnfinishedCard
 import com.kinetix.shop.ui.components.CheckoutWaitingRoomCard
 import com.kinetix.shop.ui.components.ErrorBannerBlock
+import com.kinetix.shop.ui.components.FailureMessageMapper
 import com.kinetix.shop.ui.components.TurnstileChallengeDialog
-import com.kinetix.shop.ui.theme.KinetixPalette
+import com.kinetix.shop.ui.components.ShippingTierLabel
+import com.kinetix.shop.ui.theme.LocalKinetixColors
 import com.kinetix.shop.viewmodels.checkout.CheckoutViewModel
+import java.math.BigDecimal
 
-@OptIn(ExperimentalLayoutApi::class)
+private val CheckoutTierOptions: List<Pair<ShippingServiceTier?, Int>> = listOf(
+    null to R.string.checkout_shipping_tier_auto,
+    ShippingServiceTier.KINETIX_REGULAR to R.string.checkout_shipping_tier_regular,
+    ShippingServiceTier.KINETIX_SAMEDAY to R.string.checkout_shipping_tier_sameday,
+    ShippingServiceTier.KINETIX_INSTANT to R.string.checkout_shipping_tier_instant,
+    ShippingServiceTier.KINETIX_CARGO to R.string.checkout_shipping_tier_cargo,
+)
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun CheckoutScreen(
     viewModel: CheckoutViewModel,
@@ -84,37 +95,10 @@ fun CheckoutScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
-
-    var recipientNameInput by rememberSaveable { mutableStateOf("") }
-    var recipientPhoneInput by rememberSaveable { mutableStateOf("") }
-    var shippingAddressInput by rememberSaveable { mutableStateOf("") }
-    var selectedTierWire by rememberSaveable { mutableStateOf<String?>(null) }
-    var voucherInput by rememberSaveable { mutableStateOf("") }
-    var voucherExcluded by rememberSaveable { mutableStateOf(false) }
-    var initializedProfileId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val extendedColors = LocalKinetixColors.current
 
     val ready = state as? CheckoutReadyUiState
     BackHandler(enabled = ready?.isSubmitting == true) {}
-
-    val confirmedProfile = ready?.confirmedProfile
-    LaunchedEffect(confirmedProfile?.id) {
-        if (confirmedProfile != null && initializedProfileId != confirmedProfile.id) {
-            if (recipientNameInput.isBlank()) {
-                recipientNameInput = confirmedProfile.fullName
-            }
-            if (recipientPhoneInput.isBlank()) {
-                recipientPhoneInput = confirmedProfile.phoneNumber
-            }
-            if (shippingAddressInput.isBlank()) {
-                shippingAddressInput = listOf(
-                    confirmedProfile.streetAddress,
-                    confirmedProfile.city,
-                    confirmedProfile.postalCode,
-                ).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ")
-            }
-            initializedProfileId = confirmedProfile.id
-        }
-    }
 
     val challengeUrl = ready?.botChallengeUrl
     if (challengeUrl != null) {
@@ -130,39 +114,15 @@ fun CheckoutScreen(
         modifier = Modifier
             .fillMaxSize()
             .imePadding(),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.checkout_title),
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-
-            if (state is CheckoutReadyUiState || state is CheckoutErrorUiState) {
-                TextButton(
-                    enabled = ready?.isRefreshing != true && ready?.isSubmitting != true,
-                    shape = MaterialTheme.shapes.small,
-                    onClick = { viewModel.refresh() },
-                ) {
-                    Text(
-                        text = stringResource(R.string.checkout_refresh),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                }
-            }
-        }
-
         when (val current = state) {
             is CheckoutLoadingUiState -> {
                 CheckoutSkeleton(
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier
+                        .widthIn(max = 680.dp)
+                        .fillMaxWidth()
+                        .padding(16.dp),
                 )
             }
 
@@ -170,7 +130,10 @@ fun CheckoutScreen(
                 ErrorBannerBlock(
                     failure = current.failure,
                     onRetry = { viewModel.refresh() },
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier
+                        .widthIn(max = 680.dp)
+                        .fillMaxWidth()
+                        .padding(16.dp),
                 )
             }
 
@@ -182,7 +145,9 @@ fun CheckoutScreen(
                     onViewOrder = { onViewOrder(current.order.id) },
                     onBackToCart = onBackToCart,
                     onContinueShopping = onContinueShopping,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .widthIn(max = 680.dp),
                 )
             }
 
@@ -198,231 +163,219 @@ fun CheckoutScreen(
                 val canSubmitNew = canEditForm &&
                     cart.items.isNotEmpty() &&
                     !cart.hasMultipleMerchants()
-                val selectedTier = ShippingServiceTier.fromWire(selectedTierWire)
+                val quote = current.quote
+                val tierQuoteByTier = quote?.tiers?.associateBy { it.serviceTier }.orEmpty()
 
-                val effectiveVoucherOverride = when {
-                    voucherExcluded -> ""
-                    voucherInput.isNotBlank() -> voucherInput.trim()
-                    else -> null
-                }
-
-                Column(
+                PullToRefreshBox(
+                    isRefreshing = current.isRefreshing,
+                    onRefresh = { viewModel.refresh() },
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                        .widthIn(max = 680.dp)
+                        .fillMaxWidth(),
                 ) {
-                    val unfinished = current.unfinishedAttempt
-                    if (unfinished != null) {
-                        CheckoutUnfinishedCard(
-                            attempt = unfinished,
-                            isBusy = current.isSubmitting,
-                            onRetrySameCheckout = { viewModel.retryUnfinishedCheckout() },
-                            onDiscard = { viewModel.discardUnfinishedCheckout() },
-                        )
-                    }
-
-                    val waitingRoom = current.waitingRoomStatus
-                    if (waitingRoom != null) {
-                        CheckoutWaitingRoomCard(
-                            status = waitingRoom,
-                            countdownSeconds = current.waitingRoomCountdownSeconds,
-                            onCheckNow = { viewModel.checkWaitingRoomNow() },
-                            onLeaveQueue = { viewModel.dismissWaitingRoom() },
-                        )
-                    }
-
-                    val ledgerFailure = current.ledgerUnavailableFailure
-                    if (ledgerFailure != null) {
-                        ErrorBannerBlock(
-                            failure = ledgerFailure,
-                            onRetry = { viewModel.refresh() },
-                        )
-                    }
-
-                    val actionFailure = current.actionFailure
-                    if (actionFailure != null) {
-                        ErrorBannerBlock(
-                            failure = actionFailure,
-                            onRetry = null,
-                        )
-                        val isEscrowShort = actionFailure is CheckoutRolledBackFailure &&
-                            actionFailure.reasonCategory == CheckoutRollbackReasonCategory.ESCROW
-                        if (isEscrowShort && current.isWalletTopUpEnabled) {
-                            OutlinedButton(
-                                shape = MaterialTheme.shapes.small,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-                                onClick = onNavigateToWallet,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 48.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.checkout_escrow_topup_cta),
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        }
-                    }
-
-                    if (!current.isCheckoutEnabled) {
-                        Surface(
-                            shape = MaterialTheme.shapes.small,
-                            border = BorderStroke(1.dp, KinetixPalette.WarningAmber),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.checkout_disabled_banner),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = KinetixPalette.WarningAmber,
-                                modifier = Modifier.padding(12.dp),
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        val unfinished = current.unfinishedAttempt
+                        if (unfinished != null) {
+                            CheckoutUnfinishedCard(
+                                attempt = unfinished,
+                                isBusy = current.isSubmitting,
+                                onRetrySameCheckout = { viewModel.retryUnfinishedCheckout() },
+                                onDiscard = { viewModel.discardUnfinishedCheckout() },
                             )
                         }
-                    }
 
-                    Card(
-                        shape = MaterialTheme.shapes.medium,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                        ),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(2.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = 8.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.checkout_wallet_label),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = KinetixPalette.TextMuted,
-                                )
-                                val wallet = current.wallet
-                                Text(
-                                    text = if (wallet != null) {
-                                        LocaleFormatter.formatMoney(
-                                            amount = wallet.availableBalance,
-                                            currencyCode = wallet.currency,
-                                        )
-                                    } else {
-                                        stringResource(R.string.checkout_wallet_unavailable)
-                                    },
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontFeatureSettings = "tnum",
-                                    ),
-                                    color = if (wallet != null && !current.walletUnavailable) {
-                                        KinetixPalette.SuccessMint
-                                    } else {
-                                        KinetixPalette.TextSecondary
-                                    },
-                                )
-                            }
+                        val waitingRoom = current.waitingRoomStatus
+                        if (waitingRoom != null) {
+                            CheckoutWaitingRoomCard(
+                                status = waitingRoom,
+                                countdownSeconds = current.waitingRoomCountdownSeconds,
+                                onCheckNow = { viewModel.checkWaitingRoomNow() },
+                                onLeaveQueue = { viewModel.dismissWaitingRoom() },
+                            )
+                        }
 
-                            if (current.isWalletTopUpEnabled) {
+                        val ledgerFailure = current.ledgerUnavailableFailure
+                        if (ledgerFailure != null) {
+                            ErrorBannerBlock(
+                                failure = ledgerFailure,
+                                onRetry = { viewModel.refresh() },
+                            )
+                        }
+
+                        val actionFailure = current.actionFailure
+                        if (actionFailure != null) {
+                            ErrorBannerBlock(
+                                failure = actionFailure,
+                                onRetry = null,
+                            )
+                            val isEscrowShort = actionFailure is CheckoutRolledBackFailure &&
+                                actionFailure.reasonCategory == CheckoutRollbackReasonCategory.ESCROW
+                            if (isEscrowShort && current.isWalletTopUpEnabled) {
                                 OutlinedButton(
                                     shape = MaterialTheme.shapes.small,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
                                     onClick = onNavigateToWallet,
-                                    modifier = Modifier.heightIn(min = 48.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp),
                                 ) {
                                     Text(
-                                        text = stringResource(R.string.checkout_wallet_topup_action),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        text = stringResource(R.string.checkout_escrow_topup_cta),
+                                        color = MaterialTheme.colorScheme.primary,
                                     )
                                 }
                             }
                         }
-                    }
 
-                    if (cart.items.isEmpty()) {
-                        Card(
-                            shape = MaterialTheme.shapes.medium,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surface,
-                            ),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(20.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.checkout_empty_cart_title),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    textAlign = TextAlign.Center,
-                                )
-                                Text(
-                                    text = stringResource(R.string.checkout_empty_cart_subtitle),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = KinetixPalette.TextMuted,
-                                    textAlign = TextAlign.Center,
-                                )
-                                OutlinedButton(
-                                    shape = MaterialTheme.shapes.small,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                                    onClick = onBackToCart,
-                                    modifier = Modifier.heightIn(min = 48.dp),
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.checkout_back_to_cart),
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        if (cart.hasMultipleMerchants()) {
+                        if (!current.isCheckoutEnabled) {
                             Surface(
                                 shape = MaterialTheme.shapes.small,
-                                border = BorderStroke(1.dp, KinetixPalette.WarningAmber),
-                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                border = BorderStroke(1.dp, extendedColors.warning),
+                                color = extendedColors.warningContainer,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(
-                                    text = stringResource(R.string.cart_single_merchant_warning),
+                                    text = stringResource(R.string.checkout_disabled_banner),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = KinetixPalette.WarningAmber,
+                                    color = extendedColors.warning,
                                     modifier = Modifier.padding(12.dp),
                                 )
                             }
                         }
 
-                        Card(
+                        Surface(
                             shape = MaterialTheme.shapes.medium,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surface,
-                            ),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Column(
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 8.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.checkout_wallet_label),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    val wallet = current.wallet
+                                    Text(
+                                        text = if (wallet != null) {
+                                            LocaleFormatter.formatMoney(
+                                                amount = wallet.availableBalance,
+                                                currencyCode = wallet.currency,
+                                            )
+                                        } else {
+                                            stringResource(R.string.checkout_wallet_unavailable)
+                                        },
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontFeatureSettings = "tnum",
+                                        ),
+                                        color = if (wallet != null && !current.walletUnavailable) {
+                                            extendedColors.success
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                    )
+                                }
+
+                                if (current.isWalletTopUpEnabled) {
+                                    OutlinedButton(
+                                        shape = MaterialTheme.shapes.small,
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                        onClick = onNavigateToWallet,
+                                        modifier = Modifier.heightIn(min = 48.dp),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.checkout_wallet_topup_action),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (cart.items.isEmpty()) {
+                            Card(
+                                shape = MaterialTheme.shapes.medium,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                ),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(20.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.checkout_empty_cart_title),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.checkout_empty_cart_subtitle),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                    OutlinedButton(
+                                        shape = MaterialTheme.shapes.small,
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                        onClick = onBackToCart,
+                                        modifier = Modifier.heightIn(min = 48.dp),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.checkout_back_to_cart),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            if (cart.hasMultipleMerchants()) {
+                                Surface(
+                                    shape = MaterialTheme.shapes.small,
+                                    border = BorderStroke(1.dp, extendedColors.warning),
+                                    color = extendedColors.warningContainer,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.cart_single_merchant_warning),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = extendedColors.warning,
+                                        modifier = Modifier.padding(12.dp),
+                                    )
+                                }
+                            }
+
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
@@ -436,16 +389,17 @@ fun CheckoutScreen(
                                         Text(
                                             text = stringResource(R.string.checkout_profile_prefilled_note),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = KinetixPalette.TextMuted,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
                                 }
 
                                 OutlinedTextField(
-                                    value = recipientNameInput,
+                                    value = current.recipientNameInput,
                                     onValueChange = { updated ->
-                                        recipientNameInput = updated.take(NetworkPolicy.MAX_RECIPIENT_NAME_LENGTH)
-                                        viewModel.clearActionFailure()
+                                        viewModel.onRecipientNameChanged(
+                                            updated.take(NetworkPolicy.MAX_RECIPIENT_NAME_LENGTH),
+                                        )
                                     },
                                     enabled = canEditForm,
                                     label = { Text(text = stringResource(R.string.checkout_recipient_name_label)) },
@@ -464,10 +418,11 @@ fun CheckoutScreen(
                                 )
 
                                 OutlinedTextField(
-                                    value = recipientPhoneInput,
+                                    value = current.recipientPhoneInput,
                                     onValueChange = { updated ->
-                                        recipientPhoneInput = updated.take(NetworkPolicy.MAX_RECIPIENT_PHONE_LENGTH)
-                                        viewModel.clearActionFailure()
+                                        viewModel.onRecipientPhoneChanged(
+                                            updated.take(NetworkPolicy.MAX_RECIPIENT_PHONE_LENGTH),
+                                        )
                                     },
                                     enabled = canEditForm,
                                     label = { Text(text = stringResource(R.string.checkout_recipient_phone_label)) },
@@ -487,10 +442,11 @@ fun CheckoutScreen(
                                 )
 
                                 OutlinedTextField(
-                                    value = shippingAddressInput,
+                                    value = current.shippingAddressInput,
                                     onValueChange = { updated ->
-                                        shippingAddressInput = updated.take(NetworkPolicy.MAX_SHIPPING_ADDRESS_LENGTH)
-                                        viewModel.clearActionFailure()
+                                        viewModel.onShippingAddressChanged(
+                                            updated.take(NetworkPolicy.MAX_SHIPPING_ADDRESS_LENGTH),
+                                        )
                                     },
                                     enabled = canEditForm,
                                     label = { Text(text = stringResource(R.string.checkout_shipping_address_label)) },
@@ -509,21 +465,14 @@ fun CheckoutScreen(
                                         .semantics { contentType = ContentType.PostalAddress },
                                 )
                             }
-                        }
 
-                        Card(
-                            shape = MaterialTheme.shapes.medium,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surface,
-                            ),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                            )
+
                             Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 Text(
@@ -541,48 +490,42 @@ fun CheckoutScreen(
                                     },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (current.availableTiersOverride.isNotEmpty()) {
-                                        KinetixPalette.WarningAmber
+                                        extendedColors.warning
                                     } else {
-                                        KinetixPalette.TextMuted
+                                        MaterialTheme.colorScheme.onSurfaceVariant
                                     },
                                 )
-
-                                val tierOptions = buildList<Pair<ShippingServiceTier?, Int>> {
-                                    add(null to R.string.checkout_shipping_tier_auto)
-                                    add(ShippingServiceTier.KINETIX_REGULAR to R.string.checkout_shipping_tier_regular)
-                                    add(ShippingServiceTier.KINETIX_SAMEDAY to R.string.checkout_shipping_tier_sameday)
-                                    add(ShippingServiceTier.KINETIX_INSTANT to R.string.checkout_shipping_tier_instant)
-                                    add(ShippingServiceTier.KINETIX_CARGO to R.string.checkout_shipping_tier_cargo)
-                                }
 
                                 FlowRow(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    tierOptions.forEach { (tier, labelRes) ->
-                                        val isSelected = selectedTier == tier
-                                        val isAllowedByServer = tier == null ||
+                                    CheckoutTierOptions.forEach { (tier, labelRes) ->
+                                        val tierQuote = tier?.let { tierQuoteByTier[it] }
+                                        val isSelected = current.selectedTier == tier
+                                        val isAllowedByOverride = tier == null ||
                                             current.availableTiersOverride.isEmpty() ||
                                             tier in current.availableTiersOverride
-                                        val chipEnabled = canEditForm && isAllowedByServer
+                                        val isAllowedByQuote = tierQuote == null || tierQuote.isAvailable
+                                        val isAllowed = isAllowedByOverride && isAllowedByQuote
+                                        val chipEnabled = canEditForm && isAllowed
 
                                         Surface(
                                             shape = MaterialTheme.shapes.small,
                                             color = if (isSelected) {
                                                 MaterialTheme.colorScheme.primaryContainer
                                             } else {
-                                                MaterialTheme.colorScheme.surfaceVariant
+                                                MaterialTheme.colorScheme.surfaceContainerLow
                                             },
                                             border = BorderStroke(
                                                 width = 1.dp,
                                                 color = when {
                                                     isSelected -> MaterialTheme.colorScheme.primary
-                                                    current.availableTiersOverride.isNotEmpty() && isAllowedByServer && tier != null -> {
-                                                        KinetixPalette.WarningAmber
+                                                    current.availableTiersOverride.isNotEmpty() && isAllowed && tier != null -> {
+                                                        extendedColors.warning
                                                     }
-
-                                                    else -> MaterialTheme.colorScheme.outline
+                                                    else -> MaterialTheme.colorScheme.outlineVariant
                                                 },
                                             ),
                                             modifier = Modifier
@@ -591,15 +534,12 @@ fun CheckoutScreen(
                                                 .clickable(
                                                     enabled = chipEnabled,
                                                     role = Role.RadioButton,
-                                                    onClick = {
-                                                        selectedTierWire = tier?.wireName
-                                                        viewModel.clearActionFailure()
-                                                    },
+                                                    onClick = { viewModel.onShippingTierSelected(tier) },
                                                 ),
                                         ) {
-                                            Box(
-                                                contentAlignment = Alignment.Center,
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                                            Column(
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                                verticalArrangement = Arrangement.spacedBy(2.dp),
                                             ) {
                                                 Text(
                                                     text = stringResource(labelRes),
@@ -612,183 +552,381 @@ fun CheckoutScreen(
                                                     ),
                                                     color = when {
                                                         isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
-                                                        !isAllowedByServer -> KinetixPalette.Muted
+                                                        !isAllowed -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                                                         else -> MaterialTheme.colorScheme.onSurface
                                                     },
                                                 )
+                                                if (tierQuote != null) {
+                                                    val subtitle = if (!tierQuote.isAvailable) {
+                                                        stringResource(R.string.checkout_quote_tier_unavailable)
+                                                    } else {
+                                                        val feeText = tierQuote.baseShippingFee?.let { fee ->
+                                                            LocaleFormatter.formatMoney(amount = fee, currencyCode = "IDR")
+                                                        }
+                                                        val etaText = tierQuote.estimatedDeliveryTime
+                                                        listOfNotNull(feeText, etaText).joinToString(" · ")
+                                                    }
+                                                    if (subtitle.isNotEmpty()) {
+                                                        Text(
+                                                            text = subtitle,
+                                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                                fontFeatureSettings = "tnum",
+                                                            ),
+                                                            color = if (isSelected) {
+                                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                                            } else {
+                                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                                            },
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
-                        }
 
-                        Card(
-                            shape = MaterialTheme.shapes.medium,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surface,
-                            ),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            Card(
+                                shape = MaterialTheme.shapes.medium,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                ),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                                modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text(
-                                    text = stringResource(R.string.checkout_order_summary_title),
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.SemiBold,
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-
-                                cart.items.forEach { item ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.Top,
-                                    ) {
-                                        Text(
-                                            text = stringResource(
-                                                R.string.checkout_item_quantity_format,
-                                                item.quantity,
-                                                item.productTitle,
-                                            ),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .padding(end = 10.dp),
-                                        )
-                                        Text(
-                                            text = LocaleFormatter.formatMoney(
-                                                amount = item.lineTotal,
-                                                currencyCode = "IDR",
-                                            ),
-                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                fontFeatureSettings = "tnum",
-                                            ),
-                                            color = KinetixPalette.TextSecondary,
-                                        )
-                                    }
-                                }
-
-                                HorizontalDivider(
-                                    thickness = 1.dp,
-                                    color = MaterialTheme.colorScheme.outline,
-                                )
-
-                                val cartVoucher = cart.appliedVoucherCode?.value
-                                if (cartVoucher != null && voucherInput.isBlank()) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(
-                                            text = if (voucherExcluded) {
-                                                stringResource(R.string.checkout_voucher_excluded_notice)
-                                            } else {
-                                                stringResource(
-                                                    R.string.checkout_voucher_using_cart_format,
-                                                    cartVoucher,
-                                                )
-                                            },
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = if (voucherExcluded) {
-                                                KinetixPalette.TextMuted
-                                            } else {
-                                                MaterialTheme.colorScheme.onPrimaryContainer
-                                            },
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .padding(end = 8.dp),
-                                        )
-                                        TextButton(
-                                            enabled = canEditForm,
-                                            onClick = {
-                                                voucherExcluded = !voucherExcluded
-                                                viewModel.clearActionFailure()
-                                            },
-                                        ) {
-                                            Text(
-                                                text = if (voucherExcluded) {
-                                                    stringResource(R.string.checkout_voucher_restore_action)
-                                                } else {
-                                                    stringResource(R.string.checkout_voucher_remove_action)
-                                                },
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.primary,
-                                            )
-                                        }
-                                    }
-                                }
-
-                                OutlinedTextField(
-                                    value = voucherInput,
-                                    onValueChange = { updated ->
-                                        voucherInput = updated.take(NetworkPolicy.MAX_VOUCHER_CODE_LENGTH)
-                                        if (voucherInput.isNotBlank()) {
-                                            voucherExcluded = false
-                                        }
-                                        viewModel.clearActionFailure()
-                                    },
-                                    enabled = canEditForm,
-                                    label = { Text(text = stringResource(R.string.checkout_voucher_label)) },
-                                    singleLine = true,
-                                    shape = MaterialTheme.shapes.small,
-                                    keyboardOptions = KeyboardOptions(
-                                        capitalization = KeyboardCapitalization.Characters,
-                                        autoCorrectEnabled = false,
-                                        imeAction = ImeAction.Done,
-                                    ),
-                                    keyboardActions = KeyboardActions(
-                                        onDone = { focusManager.clearFocus() },
-                                    ),
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-
-                                HorizontalDivider(
-                                    thickness = 1.dp,
-                                    color = MaterialTheme.colorScheme.outline,
-                                )
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
                                     Text(
-                                        text = stringResource(R.string.checkout_indicative_subtotal_label),
-                                        style = MaterialTheme.typography.titleSmall.copy(
+                                        text = stringResource(R.string.checkout_order_summary_title),
+                                        style = MaterialTheme.typography.titleMedium.copy(
                                             fontWeight = FontWeight.SemiBold,
                                         ),
                                         color = MaterialTheme.colorScheme.onSurface,
                                     )
-                                    Text(
-                                        text = LocaleFormatter.formatMoney(
-                                            amount = cart.subtotal,
-                                            currencyCode = "IDR",
-                                        ),
-                                        style = MaterialTheme.typography.titleMedium.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            fontFeatureSettings = "tnum",
-                                        ),
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
 
-                                Text(
-                                    text = stringResource(R.string.checkout_settlement_disclosure),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = KinetixPalette.TextMuted,
-                                )
+                                    cart.items.forEach { item ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.Top,
+                                        ) {
+                                            Text(
+                                                text = stringResource(
+                                                    R.string.checkout_item_quantity_format,
+                                                    item.quantity,
+                                                    item.productTitle,
+                                                ),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .padding(end = 10.dp),
+                                            )
+                                            Text(
+                                                text = LocaleFormatter.formatMoney(
+                                                    amount = item.lineTotal,
+                                                    currencyCode = "IDR",
+                                                ),
+                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                    fontFeatureSettings = "tnum",
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
+
+                                    HorizontalDivider(
+                                        thickness = 1.dp,
+                                        color = MaterialTheme.colorScheme.outlineVariant,
+                                    )
+
+                                    val cartVoucher = cart.appliedVoucherCode?.value
+                                    if (cartVoucher != null && current.voucherCodeInput.isBlank()) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                text = if (current.voucherExcluded) {
+                                                    stringResource(R.string.checkout_voucher_excluded_notice)
+                                                } else {
+                                                    stringResource(
+                                                        R.string.checkout_voucher_using_cart_format,
+                                                        cartVoucher,
+                                                    )
+                                                },
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = if (current.voucherExcluded) {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                } else {
+                                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                                },
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .padding(end = 8.dp),
+                                            )
+                                            TextButton(
+                                                enabled = canEditForm,
+                                                onClick = {
+                                                    viewModel.onVoucherExcludedChanged(!current.voucherExcluded)
+                                                },
+                                            ) {
+                                                Text(
+                                                    text = if (current.voucherExcluded) {
+                                                        stringResource(R.string.checkout_voucher_restore_action)
+                                                    } else {
+                                                        stringResource(R.string.checkout_voucher_remove_action)
+                                                    },
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    OutlinedTextField(
+                                        value = current.voucherCodeInput,
+                                        onValueChange = { updated ->
+                                            viewModel.onVoucherCodeChanged(
+                                                updated.take(NetworkPolicy.MAX_VOUCHER_CODE_LENGTH),
+                                            )
+                                        },
+                                        enabled = canEditForm,
+                                        label = { Text(text = stringResource(R.string.checkout_voucher_label)) },
+                                        singleLine = true,
+                                        shape = MaterialTheme.shapes.small,
+                                        keyboardOptions = KeyboardOptions(
+                                            capitalization = KeyboardCapitalization.Characters,
+                                            autoCorrectEnabled = false,
+                                            imeAction = ImeAction.Done,
+                                        ),
+                                        keyboardActions = KeyboardActions(
+                                            onDone = { focusManager.clearFocus() },
+                                        ),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+
+                                    HorizontalDivider(
+                                        thickness = 1.dp,
+                                        color = MaterialTheme.colorScheme.outlineVariant,
+                                    )
+
+                                    if (current.isQuoting) {
+                                        Column(
+                                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.checkout_quote_loading),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                            LinearProgressIndicator(
+                                                modifier = Modifier.fillMaxWidth(),
+                                            )
+                                        }
+                                    }
+
+                                    val quoteFailure = current.quoteFailure
+                                    if (quoteFailure != null) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                text = FailureMessageMapper.resolve(quoteFailure),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = extendedColors.warning,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .padding(end = 8.dp),
+                                            )
+                                            TextButton(
+                                                enabled = canEditForm,
+                                                onClick = { viewModel.refreshQuote() },
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.checkout_quote_refresh_action),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    if (quote != null) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.checkout_completed_subtotal_label),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                            Text(
+                                                text = LocaleFormatter.formatMoney(amount = quote.subtotal, currencyCode = "IDR"),
+                                                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                        }
+
+                                        if (quote.discountAmount > BigDecimal.ZERO) {
+                                            val label = if (quote.appliedVoucher != null) {
+                                                "${stringResource(R.string.checkout_quote_discount_label)} (${quote.appliedVoucher.value})"
+                                            } else {
+                                                stringResource(R.string.checkout_quote_discount_label)
+                                            }
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                            ) {
+                                                Text(
+                                                    text = label,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = extendedColors.success,
+                                                )
+                                                Text(
+                                                    text = "-${LocaleFormatter.formatMoney(amount = quote.discountAmount, currencyCode = "IDR")}",
+                                                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                                    color = extendedColors.success,
+                                                )
+                                            }
+                                        }
+
+                                        val shippingTierText = quote.selectedServiceTier?.let {
+                                            ShippingTierLabel.resolve(it.wireName)
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                        ) {
+                                            Text(
+                                                text = if (shippingTierText != null) {
+                                                    stringResource(R.string.checkout_completed_shipping_label_format, shippingTierText)
+                                                } else {
+                                                    stringResource(R.string.checkout_quote_shipping_label)
+                                                },
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                            Text(
+                                                text = LocaleFormatter.formatMoney(amount = quote.finalShippingFee, currencyCode = "IDR"),
+                                                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                        }
+
+                                        if (quote.shippingDiscount > BigDecimal.ZERO) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.checkout_quote_shipping_discount_label),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = extendedColors.success,
+                                                )
+                                                Text(
+                                                    text = "-${LocaleFormatter.formatMoney(amount = quote.shippingDiscount, currencyCode = "IDR")}",
+                                                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                                    color = extendedColors.success,
+                                                )
+                                            }
+                                        }
+
+                                        HorizontalDivider(
+                                            thickness = 1.dp,
+                                            color = MaterialTheme.colorScheme.outlineVariant,
+                                        )
+
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.checkout_quote_final_total_label),
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontWeight = FontWeight.SemiBold,
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                            Text(
+                                                text = LocaleFormatter.formatMoney(
+                                                    amount = quote.finalTotal,
+                                                    currencyCode = "IDR",
+                                                ),
+                                                style = MaterialTheme.typography.titleLarge.copy(
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFeatureSettings = "tnum",
+                                                ),
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+                                        }
+
+                                        val wallet = current.wallet
+                                        val isSufficient = current.isWalletSufficientForQuote
+                                        if (wallet != null && isSufficient != null) {
+                                            if (isSufficient) {
+                                                Text(
+                                                    text = stringResource(R.string.checkout_quote_wallet_sufficient),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = extendedColors.success,
+                                                )
+                                            } else {
+                                                val shortfall = (quote.finalTotal - wallet.availableBalance).max(BigDecimal.ZERO)
+                                                Text(
+                                                    text = stringResource(
+                                                        R.string.checkout_quote_wallet_insufficient_format,
+                                                        LocaleFormatter.formatMoney(amount = shortfall, currencyCode = wallet.currency),
+                                                    ),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.error,
+                                                )
+                                            }
+                                        }
+                                    } else {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.checkout_indicative_subtotal_label),
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontWeight = FontWeight.SemiBold,
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                            Text(
+                                                text = LocaleFormatter.formatMoney(
+                                                    amount = cart.subtotal,
+                                                    currencyCode = "IDR",
+                                                ),
+                                                style = MaterialTheme.typography.titleMedium.copy(
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFeatureSettings = "tnum",
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                        }
+
+                                        Text(
+                                            text = stringResource(R.string.checkout_settlement_disclosure),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -802,15 +940,17 @@ fun CheckoutScreen(
                     ) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             HorizontalDivider(
                                 thickness = 1.dp,
-                                color = MaterialTheme.colorScheme.outline,
+                                color = MaterialTheme.colorScheme.outlineVariant,
                             )
                             Column(
                                 modifier = Modifier
+                                    .widthIn(max = 680.dp)
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 Row(
@@ -819,34 +959,32 @@ fun CheckoutScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
-                                        text = stringResource(R.string.checkout_indicative_subtotal_label),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = KinetixPalette.TextSecondary,
+                                        text = if (quote != null) {
+                                            stringResource(R.string.checkout_quote_final_total_label)
+                                        } else {
+                                            stringResource(R.string.checkout_indicative_subtotal_label)
+                                        },
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                     Text(
                                         text = LocaleFormatter.formatMoney(
-                                            amount = cart.subtotal,
+                                            amount = quote?.finalTotal ?: cart.subtotal,
                                             currencyCode = "IDR",
                                         ),
-                                        style = MaterialTheme.typography.titleMedium.copy(
+                                        style = MaterialTheme.typography.titleLarge.copy(
                                             fontWeight = FontWeight.Bold,
                                             fontFeatureSettings = "tnum",
                                         ),
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        color = MaterialTheme.colorScheme.primary,
                                     )
                                 }
-
                                 Button(
                                     enabled = canSubmitNew,
                                     shape = MaterialTheme.shapes.small,
                                     onClick = {
-                                        viewModel.placeOrder(
-                                            shippingAddress = shippingAddressInput,
-                                            recipientName = recipientNameInput,
-                                            recipientPhone = recipientPhoneInput,
-                                            shippingServiceTier = selectedTier,
-                                            voucherCode = effectiveVoucherOverride,
-                                        )
+                                        focusManager.clearFocus()
+                                        viewModel.placeOrder()
                                     },
                                     modifier = Modifier
                                         .fillMaxWidth()

@@ -1,5 +1,6 @@
 package com.kinetix.shop.services.notification
 
+import com.kinetix.shop.models.ids.OrderId
 import com.kinetix.shop.models.notification.DeviceVerificationChallenge
 import com.kinetix.shop.services.telemetry.AnalyticsTracker
 import com.kinetix.shop.services.telemetry.CrashReporter
@@ -18,6 +19,10 @@ class DefaultPushMessageHandler @Inject constructor(
     private val mutableVerificationChallenge = MutableStateFlow<DeviceVerificationChallenge?>(null)
     override val latestVerificationChallenge: StateFlow<DeviceVerificationChallenge?> =
         mutableVerificationChallenge.asStateFlow()
+
+    private val mutablePendingDeepLinkOrderId = MutableStateFlow<OrderId?>(null)
+    override val pendingDeepLinkOrderId: StateFlow<OrderId?> =
+        mutablePendingDeepLinkOrderId.asStateFlow()
 
     override fun onNewDeviceToken(
         token: String,
@@ -39,7 +44,9 @@ class DefaultPushMessageHandler @Inject constructor(
     override fun onDataMessageReceived(
         data: Map<String, String>,
     ) {
-        val messageKind = data[KEY_KIND].orEmpty().ifEmpty { data[KEY_TYPE].orEmpty() }
+        val messageKind = data[KEY_KIND].orEmpty()
+            .ifEmpty { data[KEY_TYPE].orEmpty() }
+            .ifEmpty { data[KEY_TEMPLATE].orEmpty() }
         if (messageKind == KIND_DEVICE_VERIFICATION) {
             val nonce = data[KEY_NONCE].orEmpty().trim()
             val expiresAt = data[KEY_EXPIRES_AT].orEmpty().trim()
@@ -68,11 +75,31 @@ class DefaultPushMessageHandler @Inject constructor(
         mutableVerificationChallenge.value = null
     }
 
+    override fun onNotificationOrderDeepLink(
+        rawOrderId: String?,
+    ) {
+        val trimmed = rawOrderId?.trim().orEmpty()
+        if (trimmed.isEmpty() || !UUID_REGEX.matches(trimmed)) {
+            return
+        }
+        mutablePendingDeepLinkOrderId.value = OrderId(trimmed.lowercase())
+    }
+
+    override fun consumePendingDeepLinkOrderId() {
+        mutablePendingDeepLinkOrderId.value = null
+    }
+
     companion object {
         const val KEY_KIND = "kind"
         const val KEY_TYPE = "type"
+        const val KEY_TEMPLATE = "template"
+        const val KEY_ORDER_ID = "order_id"
         const val KIND_DEVICE_VERIFICATION = "DEVICE_VERIFICATION"
         const val KEY_NONCE = "nonce"
         const val KEY_EXPIRES_AT = "expires_at"
+
+        private val UUID_REGEX = Regex(
+            "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        )
     }
 }

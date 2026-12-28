@@ -23,6 +23,7 @@ import com.kinetix.shop.core.result.Err
 import com.kinetix.shop.core.result.Ok
 import com.kinetix.shop.core.result.Result
 import com.kinetix.shop.core.result.UnitSentinel
+import com.kinetix.shop.dto.wallet.TopUpHistoryResponseDto
 import com.kinetix.shop.dto.wallet.TopUpPolicyResponseDto
 import com.kinetix.shop.dto.wallet.TopUpRequestDto
 import com.kinetix.shop.dto.wallet.TopUpResponseDto
@@ -37,6 +38,8 @@ import com.kinetix.shop.models.transaction.PendingTransactionState
 import com.kinetix.shop.models.wallet.CreateTopUpInput
 import com.kinetix.shop.models.wallet.CustomerWallet
 import com.kinetix.shop.models.wallet.TopUpAdminFeeType
+import com.kinetix.shop.models.wallet.TopUpHistoryItem
+import com.kinetix.shop.models.wallet.TopUpHistoryPage
 import com.kinetix.shop.models.wallet.TopUpInstructions
 import com.kinetix.shop.models.wallet.TopUpMethodPolicy
 import com.kinetix.shop.models.wallet.TopUpPaymentMethod
@@ -151,6 +154,42 @@ class WalletRepositoryImpl @Inject constructor(
                 toTrackedTopUpItem(record)
             }
         )
+    }
+
+    override suspend fun listTopUpHistory(
+        page: Int,
+        pageSize: Int,
+        status: TopUpStatus?,
+    ): Result<TopUpHistoryPage> {
+        val safePage = page.coerceIn(1, MAX_HISTORY_PAGE)
+        val safePageSize = pageSize.coerceIn(1, MAX_HISTORY_PAGE_SIZE)
+        return sessionRepository.withValidSession { session ->
+            if (!session.isBuyerAccount) {
+                return@withValidSession Err(
+                    ForbiddenFailure(code = "CUSTOMER_ROLE_REQUIRED")
+                )
+            }
+
+            safeApiCaller.execute(
+                call = {
+                    apiService.listCustomerTopUps(
+                        bearerToken = "Bearer ${session.accessToken}",
+                        page = safePage,
+                        pageSize = safePageSize,
+                        status = status?.takeIf { it != TopUpStatus.UNKNOWN }?.name,
+                    )
+                },
+                onErrorOverride = { statusCode, rawErrorBody, _ ->
+                    errorClassifier.classifyWalletReadError(
+                        statusCode = statusCode,
+                        rawErrorBody = rawErrorBody,
+                    )
+                },
+                transform = { dto ->
+                    mapTopUpHistoryPage(dto)
+                },
+            )
+        }
     }
 
     override suspend fun startTopUp(
@@ -685,10 +724,43 @@ class WalletRepositoryImpl @Inject constructor(
         }
     }
 
+    private fun mapTopUpHistoryPage(
+        dto: TopUpHistoryResponseDto,
+    ): Result<TopUpHistoryPage> {
+        val mappedItems = mutableListOf<TopUpHistoryItem>()
+        for (itemDto in dto.items) {
+            val amount = parseDecimal(itemDto.amount.content) ?: return Err(UnreadableAnswerFailure())
+            val adminFee = parseDecimal(itemDto.adminFee.content) ?: return Err(UnreadableAnswerFailure())
+            val totalAmount = parseDecimal(itemDto.totalAmount.content) ?: return Err(UnreadableAnswerFailure())
+            mappedItems.add(
+                TopUpHistoryItem(
+                    referenceNumber = TopUpReference(itemDto.referenceNumber),
+                    status = TopUpStatus.fromWire(itemDto.status),
+                    amount = amount,
+                    adminFee = adminFee,
+                    totalAmount = totalAmount,
+                    paymentMethod = TopUpPaymentMethod.fromWire(itemDto.paymentMethod),
+                    bank = VirtualAccountBank.fromWire(itemDto.bank),
+                    createdAt = itemDto.createdAt,
+                )
+            )
+        }
+        return Ok(
+            TopUpHistoryPage(
+                items = mappedItems,
+                page = dto.page.coerceAtLeast(1),
+                pageSize = dto.pageSize.coerceAtLeast(1),
+                totalCount = dto.totalCount.coerceAtLeast(0L),
+            )
+        )
+    }
+
     companion object {
         private const val STATUS_DISMISSED = "DISMISSED"
         private const val STATUS_CONFLICT = "CONFLICT"
         private const val STATUS_NOT_FOUND = "NOT_FOUND"
         private const val MAX_RECENT_CONCLUDED = 5
+        private const val MAX_HISTORY_PAGE = 10_000
+        private const val MAX_HISTORY_PAGE_SIZE = 50
     }
 }

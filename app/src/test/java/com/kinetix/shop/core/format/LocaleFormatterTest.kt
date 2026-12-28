@@ -16,7 +16,14 @@ class LocaleFormatterTest {
             currencyCode = "IDR",
             locale = indonesianLocale,
         )
-        assertTrue("Expected formatted IDR to contain 89.000, got $idrFormatted", idrFormatted.contains("89.000"))
+        assertEquals("Rp 89.000", idrFormatted)
+
+        val usIdrFormatted = LocaleFormatter.formatMoney(
+            amountString = "50000",
+            currencyCode = "IDR",
+            locale = Locale.US,
+        )
+        assertEquals("Rp 50,000", usIdrFormatted)
 
         val minorFormatted = LocaleFormatter.formatMinorMoney(
             amountMinor = 8_900_000L,

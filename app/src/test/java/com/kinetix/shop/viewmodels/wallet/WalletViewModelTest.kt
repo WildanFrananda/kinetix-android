@@ -15,6 +15,8 @@ import com.kinetix.shop.models.ids.PrincipalId
 import com.kinetix.shop.models.ids.TopUpReference
 import com.kinetix.shop.models.transaction.PendingTransactionState
 import com.kinetix.shop.models.wallet.CustomerWallet
+import com.kinetix.shop.models.wallet.TopUpHistoryItem
+import com.kinetix.shop.models.wallet.TopUpHistoryPage
 import com.kinetix.shop.models.wallet.TopUpInstructions
 import com.kinetix.shop.models.wallet.TopUpPaymentMethod
 import com.kinetix.shop.models.wallet.TopUpRecord
@@ -428,5 +430,68 @@ class WalletViewModelTest {
         )
         advanceUntilIdle()
         assertTrue(sellerVm.uiState.value is WalletBuyerOnlyUiState)
+    }
+
+    @Test
+    fun loadsAndPaginatesServerTopUpHistoryWithDeduplication() = runTest(testDispatcher) {
+        val page1Item = TopUpHistoryItem(
+            referenceNumber = TopUpReference("TOPUP-HIST-1"),
+            status = TopUpStatus.SUCCESS,
+            amount = BigDecimal("100000"),
+            adminFee = BigDecimal("4500"),
+            totalAmount = BigDecimal("104500"),
+            paymentMethod = TopUpPaymentMethod.MIDTRANS_VA,
+            bank = VirtualAccountBank.BCA,
+            createdAt = "2026-12-28T01:00:00Z",
+        )
+        val page2Item = TopUpHistoryItem(
+            referenceNumber = TopUpReference("TOPUP-HIST-2"),
+            status = TopUpStatus.EXPIRED,
+            amount = BigDecimal("50000"),
+            adminFee = BigDecimal("350"),
+            totalAmount = BigDecimal("50350"),
+            paymentMethod = TopUpPaymentMethod.MIDTRANS_QRIS,
+            bank = null,
+            createdAt = "2026-12-27T01:00:00Z",
+        )
+        val repo = FakeWalletRepository().apply {
+            topUpHistoryHandler = { page, pageSize, _ ->
+                if (page == 1) {
+                    Ok(
+                        TopUpHistoryPage(
+                            items = listOf(page1Item),
+                            page = 1,
+                            pageSize = pageSize,
+                            totalCount = 21L,
+                        )
+                    )
+                } else {
+                    Ok(
+                        TopUpHistoryPage(
+                            items = listOf(page1Item, page2Item),
+                            page = 2,
+                            pageSize = pageSize,
+                            totalCount = 21L,
+                        )
+                    )
+                }
+            }
+        }
+        val viewModel = WalletViewModel(
+            walletRepository = repo,
+            featureFlagProvider = FakeFeatureFlagProvider(),
+        )
+        advanceUntilIdle()
+
+        val loadedPage1 = viewModel.uiState.value as WalletLoadedUiState
+        assertEquals(listOf(page1Item), loadedPage1.topUpHistory)
+        assertTrue(loadedPage1.hasMoreHistory)
+
+        viewModel.loadMoreTopUpHistory()
+        advanceUntilIdle()
+
+        val loadedPage2 = viewModel.uiState.value as WalletLoadedUiState
+        assertEquals(listOf(page1Item, page2Item), loadedPage2.topUpHistory)
+        assertFalse(loadedPage2.hasMoreHistory)
     }
 }

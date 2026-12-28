@@ -11,6 +11,8 @@ data class Cart(
     val subtotal: BigDecimal,
     val updatedAt: String,
 ) {
+    val totalItemCount: Int = items.sumOf { it.quantity }
+
     fun hasMultipleMerchants(): Boolean {
         if (items.size <= 1) {
             return false

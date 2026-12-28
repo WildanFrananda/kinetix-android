@@ -3,6 +3,8 @@ package com.kinetix.shop.services.realtime
 import com.kinetix.shop.di.CoreModule
 import com.kinetix.shop.models.ids.OrderId
 import com.kinetix.shop.models.ids.OrderNumber
+import com.kinetix.shop.models.ids.PrincipalId
+import com.kinetix.shop.models.tracking.OrderDeliveryMilestone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -70,5 +72,19 @@ class EventSocketFrameParserTest {
                 """{"event":"courier.location.updated","eventId":"e9","schemaVersion":1,"orderId":"ORD-2026-4812","data":{"driverId":17,"latitude":95.0,"longitude":106.8235,"recordedAt":"2026-11-16T03:19:59Z"}}"""
             )
         )
+    }
+
+    @Test
+    fun parsesOrderStatusUpdatedMilestoneFrames() {
+        val statusFrame = parser.parseInbound(
+            """{"event":"order.status.updated","eventId":"019a0000-0000-7000-8000-000000000099","schemaVersion":1,"orderId":"ORD-2026-4812","sequence":3,"occurredAt":"2026-12-28T00:00:00Z","data":{"orderNumber":"ORD-2026-4812","awbNumber":"KNX-9988","status":"picked_up","milestone":"PICKED_UP","courierPrincipalId":"11111111-2222-4333-8444-555555555555","assignedAt":"2026-12-28T00:00:00Z","deliveredAt":null,"eventSequence":3}}"""
+        ) as EventSocketOrderStatusFrame
+
+        assertEquals("019a0000-0000-7000-8000-000000000099", statusFrame.statusUpdate.eventId)
+        assertEquals(OrderNumber("ORD-2026-4812"), statusFrame.statusUpdate.orderNumber)
+        assertEquals("KNX-9988", statusFrame.statusUpdate.awbNumber)
+        assertEquals(OrderDeliveryMilestone.PICKED_UP, statusFrame.statusUpdate.milestone)
+        assertEquals(PrincipalId("11111111-2222-4333-8444-555555555555"), statusFrame.statusUpdate.courierPrincipalId)
+        assertEquals(3L, statusFrame.statusUpdate.sequence)
     }
 }

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.kinetix.shop.core.config.NetworkPolicy
 import com.kinetix.shop.core.failure.ClientValidationFailure
 import com.kinetix.shop.core.failure.ClientValidationReason
+import com.kinetix.shop.core.failure.ConflictFailure
 import com.kinetix.shop.core.failure.SignInDelayedFailure
 import com.kinetix.shop.core.result.Err
 import com.kinetix.shop.core.result.Ok
@@ -32,6 +33,37 @@ class TwoFactorSettingsViewModel @Inject constructor(
     private val mutableState = MutableStateFlow<TwoFactorSettingsUiState>(TwoFactorSettingsIdleUiState)
     val uiState: StateFlow<TwoFactorSettingsUiState> = mutableState.asStateFlow()
 
+    private val mutableIsTwoFactorEnabled = MutableStateFlow<Boolean?>(null)
+    val isTwoFactorEnabled: StateFlow<Boolean?> = mutableIsTwoFactorEnabled.asStateFlow()
+
+    private val mutableIsLoadingStatus = MutableStateFlow(false)
+    val isLoadingStatus: StateFlow<Boolean> = mutableIsLoadingStatus.asStateFlow()
+
+    init {
+        refreshStatus()
+    }
+
+    fun refreshStatus() {
+        mutableIsLoadingStatus.value = true
+        viewModelScope.launch {
+            when (val result = twoFactorRepository.getTwoFactorEnabled()) {
+                is Ok -> {
+                    mutableIsTwoFactorEnabled.value = result.value
+                }
+                is Err -> Unit
+            }
+            mutableIsLoadingStatus.value = false
+        }
+    }
+
+    fun resetToIdle() {
+        if (mutableState.value !is TwoFactorSettingsSubmittingUiState &&
+            mutableState.value !is TwoFactorSettingsDelayedUiState
+        ) {
+            mutableState.value = TwoFactorSettingsIdleUiState
+        }
+    }
+
     fun requestSetupSecret(
         password: String,
     ) {
@@ -54,6 +86,9 @@ class TwoFactorSettingsViewModel @Inject constructor(
                 }
                 is Err -> {
                     val failure = result.failure
+                    if (failure is ConflictFailure && failure.code == "TWO_FACTOR_ALREADY_ENABLED") {
+                        mutableIsTwoFactorEnabled.value = true
+                    }
                     if (failure is SignInDelayedFailure) {
                         startCountdown(failure.retryAfterSeconds)
                     } else {
@@ -90,10 +125,14 @@ class TwoFactorSettingsViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = twoFactorRepository.enableTwoFactor(cleanCode, password)) {
                 is Ok -> {
+                    mutableIsTwoFactorEnabled.value = result.value
                     mutableState.value = TwoFactorSettingsCompletedUiState(enabled = result.value)
                 }
                 is Err -> {
                     val failure = result.failure
+                    if (failure is ConflictFailure && failure.code == "TWO_FACTOR_ALREADY_ENABLED") {
+                        mutableIsTwoFactorEnabled.value = true
+                    }
                     if (failure is SignInDelayedFailure) {
                         startCountdown(failure.retryAfterSeconds)
                     } else {
@@ -130,10 +169,14 @@ class TwoFactorSettingsViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = twoFactorRepository.disableTwoFactor(cleanCode, password)) {
                 is Ok -> {
+                    mutableIsTwoFactorEnabled.value = result.value
                     mutableState.value = TwoFactorSettingsCompletedUiState(enabled = result.value)
                 }
                 is Err -> {
                     val failure = result.failure
+                    if (failure is ConflictFailure && failure.code == "TWO_FACTOR_NOT_ENABLED") {
+                        mutableIsTwoFactorEnabled.value = false
+                    }
                     if (failure is SignInDelayedFailure) {
                         startCountdown(failure.retryAfterSeconds)
                     } else {

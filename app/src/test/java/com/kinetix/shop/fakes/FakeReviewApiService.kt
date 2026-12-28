@@ -5,6 +5,7 @@ import com.kinetix.shop.dto.review.CreateProductReviewRequestDto
 import com.kinetix.shop.dto.review.CreatedDriverRatingResponseDto
 import com.kinetix.shop.dto.review.CreatedProductReviewResponseDto
 import com.kinetix.shop.dto.review.MerchantReviewsResponseDto
+import com.kinetix.shop.dto.review.MyOrderReviewsResponseDto
 import com.kinetix.shop.dto.review.ProductReviewsResponseDto
 import com.kinetix.shop.services.remote.ReviewApiService
 import retrofit2.Response
@@ -15,6 +16,9 @@ class FakeReviewApiService : ReviewApiService {
     }
     var listMerchantReviewsHandler: (String, Int) -> Response<MerchantReviewsResponseDto> = { _, _ ->
         throw UnsupportedOperationException("listMerchantReviewsHandler not configured")
+    }
+    var getMyOrderReviewsHandler: (String, String) -> Response<MyOrderReviewsResponseDto> = { _, orderId ->
+        Response.success(MyOrderReviewsResponseDto(orderId = orderId))
     }
     var createProductReviewHandler: (String, CreateProductReviewRequestDto) -> Response<CreatedProductReviewResponseDto> =
         { _, _ ->
@@ -40,6 +44,13 @@ class FakeReviewApiService : ReviewApiService {
         page: Int,
     ): Response<MerchantReviewsResponseDto> {
         return listMerchantReviewsHandler(merchantPrincipalId, page)
+    }
+
+    override suspend fun getMyOrderReviews(
+        bearerToken: String,
+        orderId: String,
+    ): Response<MyOrderReviewsResponseDto> {
+        return getMyOrderReviewsHandler(bearerToken, orderId)
     }
 
     override suspend fun createProductReview(

@@ -312,16 +312,16 @@ class OrderReviewsViewModel @Inject constructor(
             when (orderResult) {
                 is Ok -> {
                     val order = orderResult.value
-                    val localRecordsResult = reviewRepository.listLocalOrderReviews(order.id)
+                    val syncedRecordsResult = reviewRepository.syncMyOrderReviews(order.id)
                     if (generation != stateGeneration) {
                         return@launch
                     }
 
-                    val localRecords = when (localRecordsResult) {
-                        is Ok -> localRecordsResult.value
+                    val localRecords = when (syncedRecordsResult) {
+                        is Ok -> syncedRecordsResult.value
                         is Err -> emptyList()
                     }
-                    val actionFailure = (localRecordsResult as? Err)?.failure
+                    val actionFailure = (syncedRecordsResult as? Err)?.failure
                     mutableState.value = buildLoadedState(
                         order = order,
                         localRecords = localRecords,

@@ -27,6 +27,7 @@ import java.time.Instant
 import java.time.format.DateTimeParseException
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
@@ -364,6 +365,8 @@ class SessionRepositoryImpl @Inject constructor(
     ) {
         try {
             profileCacheStore.clearProfile(accountId)
+        } catch (exception: CancellationException) {
+            throw exception
         } catch (_: Exception) {
         }
     }

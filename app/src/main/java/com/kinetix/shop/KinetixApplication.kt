@@ -1,6 +1,7 @@
 package com.kinetix.shop
 
 import android.app.Application
+import android.content.Context
 import android.os.StrictMode
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
@@ -8,16 +9,32 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import com.kinetix.shop.core.concurrency.ApplicationScope
+import com.kinetix.shop.core.concurrency.IoDispatcher
 import com.kinetix.shop.core.config.NetworkPolicy
 import dagger.hilt.android.HiltAndroidApp
+import java.io.File
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
+import org.osmdroid.config.Configuration as OsmConfiguration
+import org.osmdroid.config.DefaultConfigurationProvider
 
 @HiltAndroidApp
 class KinetixApplication : Application(), Configuration.Provider, SingletonImageLoader.Factory {
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
+
+    @Inject
+    @ApplicationScope
+    lateinit var applicationScope: CoroutineScope
+
+    @Inject
+    @IoDispatcher
+    lateinit var ioDispatcher: CoroutineDispatcher
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
@@ -55,6 +72,36 @@ class KinetixApplication : Application(), Configuration.Provider, SingletonImage
                     .penaltyLog()
                     .build()
             )
+        }
+        applicationScope.launch(ioDispatcher) {
+            val tileDir = File(cacheDir, "osmdroid")
+            val tileCacheDir = File(tileDir, "tiles")
+            tileCacheDir.mkdirs()
+            val provider = object : DefaultConfigurationProvider() {
+                override fun getOsmdroidBasePath(): File {
+                    return tileDir
+                }
+
+                override fun getOsmdroidBasePath(
+                    context: Context?,
+                ): File {
+                    return tileDir
+                }
+
+                override fun getOsmdroidTileCache(): File {
+                    return tileCacheDir
+                }
+
+                override fun getOsmdroidTileCache(
+                    context: Context?,
+                ): File {
+                    return tileCacheDir
+                }
+            }
+            provider.userAgentValue = packageName
+            provider.osmdroidBasePath = tileDir
+            provider.osmdroidTileCache = tileCacheDir
+            OsmConfiguration.setConfigurationProvider(provider)
         }
     }
 }

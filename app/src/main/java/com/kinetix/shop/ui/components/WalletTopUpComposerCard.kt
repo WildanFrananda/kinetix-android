@@ -23,6 +23,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -39,8 +40,15 @@ import com.kinetix.shop.models.wallet.TopUpAdminFeeType
 import com.kinetix.shop.models.wallet.TopUpPaymentMethod
 import com.kinetix.shop.models.wallet.TopUpPolicy
 import com.kinetix.shop.models.wallet.VirtualAccountBank
-import com.kinetix.shop.ui.theme.KinetixPalette
+import com.kinetix.shop.ui.theme.LocalKinetixColors
 import java.math.BigDecimal
+
+private val WalletTopUpPresets: List<Pair<Long, Int>> = listOf(
+    50_000L to R.string.wallet_preset_50k,
+    100_000L to R.string.wallet_preset_100k,
+    250_000L to R.string.wallet_preset_250k,
+    500_000L to R.string.wallet_preset_500k,
+)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -60,9 +68,11 @@ fun WalletTopUpComposerCard(
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val extendedColors = LocalKinetixColors.current
+    val amountVisualTransformation = remember { ThousandsSeparatorVisualTransformation() }
     val isPendingSlotFull = policy != null && (
         policy.isPendingSlotFull ||
-            (policy.maximumPendingCount > 0 && activePendingCount >= policy.maximumPendingCount)
+            (policy.maximumPendingCount in 1..activePendingCount)
         )
     val controlsEnabled = isTopUpEnabled && isLedgerAvailable && !isPendingSlotFull && !isSubmitting
     val normalizedDigits = amountInput.filter { it.isDigit() }
@@ -73,12 +83,6 @@ fun WalletTopUpComposerCard(
         ?.supportedBanks
         ?.takeIf { it.isNotEmpty() }
         ?: VirtualAccountBank.entries
-    val presets = listOf(
-        50_000L to R.string.wallet_preset_50k,
-        100_000L to R.string.wallet_preset_100k,
-        250_000L to R.string.wallet_preset_250k,
-        500_000L to R.string.wallet_preset_500k,
-    )
 
     Card(
         shape = MaterialTheme.shapes.medium,
@@ -106,28 +110,28 @@ fun WalletTopUpComposerCard(
             if (!isTopUpEnabled) {
                 Surface(
                     shape = MaterialTheme.shapes.small,
-                    border = BorderStroke(1.dp, KinetixPalette.WarningAmber),
+                    border = BorderStroke(1.dp, extendedColors.warning),
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
                         text = stringResource(R.string.wallet_topup_disabled_banner),
                         style = MaterialTheme.typography.bodySmall,
-                        color = KinetixPalette.WarningAmber,
+                        color = extendedColors.warning,
                         modifier = Modifier.padding(12.dp),
                     )
                 }
             } else if (isPendingSlotFull) {
                 Surface(
                     shape = MaterialTheme.shapes.small,
-                    border = BorderStroke(1.dp, KinetixPalette.WarningAmber),
+                    border = BorderStroke(1.dp, extendedColors.warning),
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
                         text = stringResource(R.string.wallet_pending_slot_full_notice),
                         style = MaterialTheme.typography.bodySmall,
-                        color = KinetixPalette.TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(12.dp),
                     )
                 }
@@ -143,10 +147,11 @@ fun WalletTopUpComposerCard(
                 prefix = {
                     Text(
                         text = stringResource(R.string.wallet_amount_prefix),
-                        color = KinetixPalette.TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 },
                 singleLine = true,
+                visualTransformation = amountVisualTransformation,
                 shape = MaterialTheme.shapes.small,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
                     fontFeatureSettings = "tnum",
@@ -183,7 +188,7 @@ fun WalletTopUpComposerCard(
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFeatureSettings = "tnum",
                     ),
-                    color = KinetixPalette.TextMuted,
+                    color = extendedColors.textMuted,
                 )
             }
 
@@ -191,7 +196,7 @@ fun WalletTopUpComposerCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                presets.forEach { (presetValue, labelRes) ->
+                WalletTopUpPresets.forEach { (presetValue, labelRes) ->
                     val isSelected = normalizedDigits == presetValue.toString()
                     Surface(
                         shape = MaterialTheme.shapes.small,
@@ -427,7 +432,7 @@ fun WalletTopUpComposerCard(
                                 Text(
                                     text = stringResource(R.string.wallet_fee_preview_credit_label),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = KinetixPalette.TextSecondary,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(
                                     text = LocaleFormatter.formatMoney(
@@ -453,7 +458,7 @@ fun WalletTopUpComposerCard(
                                 Text(
                                     text = feeLabel,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = KinetixPalette.TextMuted,
+                                    color = extendedColors.textMuted,
                                 )
                                 Text(
                                     text = LocaleFormatter.formatMoney(
@@ -463,7 +468,7 @@ fun WalletTopUpComposerCard(
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         fontFeatureSettings = "tnum",
                                     ),
-                                    color = KinetixPalette.TextSecondary,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
 

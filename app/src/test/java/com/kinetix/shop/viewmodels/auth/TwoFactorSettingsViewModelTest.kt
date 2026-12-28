@@ -50,6 +50,25 @@ class TwoFactorSettingsViewModelTest {
         viewModel.enableTwoFactor("123456", "password12345")
         advanceUntilIdle()
         assertEquals(TwoFactorSettingsCompletedUiState(enabled = true), viewModel.uiState.value)
+        assertEquals(true, viewModel.isTwoFactorEnabled.value)
+    }
+
+    @Test
+    fun loadsLiveTwoFactorStatusOnInitAndUpdatesOnDisable() = runTest(testDispatcher) {
+        val repository = FakeTwoFactorRepository().apply {
+            twoFactorEnabledResult = Ok(true)
+            disableResult = Ok(false)
+        }
+        val viewModel = TwoFactorSettingsViewModel(repository)
+        advanceUntilIdle()
+
+        assertEquals(true, viewModel.isTwoFactorEnabled.value)
+
+        viewModel.disableTwoFactor("654321", "password12345")
+        advanceUntilIdle()
+
+        assertEquals(false, viewModel.isTwoFactorEnabled.value)
+        assertEquals(TwoFactorSettingsCompletedUiState(enabled = false), viewModel.uiState.value)
     }
 
     @Test

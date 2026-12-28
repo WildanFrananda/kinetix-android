@@ -20,7 +20,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kinetix.shop.R
 import com.kinetix.shop.models.checkout.WaitingRoomStatus
-import com.kinetix.shop.ui.theme.KinetixPalette
+import com.kinetix.shop.ui.theme.LocalKinetixColors
 
 @Composable
 fun CheckoutWaitingRoomCard(
@@ -30,9 +30,10 @@ fun CheckoutWaitingRoomCard(
     onLeaveQueue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val extendedColors = LocalKinetixColors.current
     Card(
         shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, KinetixPalette.InfoBlue),
+        border = BorderStroke(1.dp, extendedColors.info),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
         ),
@@ -50,7 +51,7 @@ fun CheckoutWaitingRoomCard(
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.SemiBold,
                 ),
-                color = KinetixPalette.InfoBlue,
+                color = extendedColors.info,
             )
 
             val position = status.position
@@ -68,7 +69,7 @@ fun CheckoutWaitingRoomCard(
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontFeatureSettings = "tnum",
                 ),
-                color = KinetixPalette.TextSecondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
             if (countdownSeconds != null && countdownSeconds > 0) {
@@ -80,7 +81,7 @@ fun CheckoutWaitingRoomCard(
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFeatureSettings = "tnum",
                     ),
-                    color = KinetixPalette.TextMuted,
+                    color = extendedColors.textMuted,
                 )
             }
 
@@ -111,7 +112,7 @@ fun CheckoutWaitingRoomCard(
                 ) {
                     Text(
                         text = stringResource(R.string.checkout_waiting_room_leave),
-                        color = KinetixPalette.TextMuted,
+                        color = extendedColors.textMuted,
                     )
                 }
             }

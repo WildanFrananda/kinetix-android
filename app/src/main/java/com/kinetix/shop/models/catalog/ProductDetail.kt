@@ -16,6 +16,7 @@ data class ProductDetail(
     val currency: String,
     val imageUrl: String,
     val merchantPrincipalId: PrincipalId,
+    val merchantStoreName: String? = null,
     val weightGrams: Int?,
     val warehouseStock: WarehouseStockInfo,
     val dataOrigin: DataOrigin = DataOrigin.LIVE,

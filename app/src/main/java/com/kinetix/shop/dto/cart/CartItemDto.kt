@@ -11,5 +11,7 @@ data class CartItemDto(
     val quantity: Int,
     val categoryId: String? = null,
     val merchantPrincipalId: String? = null,
+    val imageUrl: String? = null,
+    val merchantStoreName: String? = null,
     val lineTotal: JsonPrimitive,
 )

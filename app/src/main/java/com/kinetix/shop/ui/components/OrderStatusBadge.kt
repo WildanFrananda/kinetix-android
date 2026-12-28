@@ -9,26 +9,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kinetix.shop.R
 import com.kinetix.shop.models.checkout.OrderStatus
-import com.kinetix.shop.ui.theme.KinetixPalette
+import com.kinetix.shop.ui.theme.KinetixTheme
+import com.kinetix.shop.ui.theme.LocalKinetixColors
 
 @Composable
 fun OrderStatusBadge(
     status: OrderStatus,
     modifier: Modifier = Modifier,
 ) {
+    val extendedColors = LocalKinetixColors.current
     val (labelRes, color) = when (status) {
-        OrderStatus.PENDING_PAYMENT -> R.string.order_status_pending_payment to KinetixPalette.WarningAmber
-        OrderStatus.PAID -> R.string.order_status_paid to KinetixPalette.SuccessMint
-        OrderStatus.PROCESSING_FULFILLMENT -> R.string.order_status_processing_fulfillment to KinetixPalette.InfoBlue
-        OrderStatus.SHIPPED -> R.string.order_status_shipped to KinetixPalette.InfoBlue
-        OrderStatus.DELIVERED -> R.string.order_status_delivered to KinetixPalette.SuccessMint
-        OrderStatus.COMPLETED -> R.string.order_status_completed to KinetixPalette.SuccessMint
-        OrderStatus.CANCELLED -> R.string.order_status_cancelled to KinetixPalette.DangerRed
-        OrderStatus.REFUNDED -> R.string.order_status_refunded to KinetixPalette.TextMuted
-        OrderStatus.UNKNOWN -> R.string.order_status_unknown to KinetixPalette.TextMuted
+        OrderStatus.PENDING_PAYMENT -> R.string.order_status_pending_payment to extendedColors.warning
+        OrderStatus.PAID -> R.string.order_status_paid to extendedColors.success
+        OrderStatus.PROCESSING_FULFILLMENT -> R.string.order_status_processing_fulfillment to extendedColors.info
+        OrderStatus.SHIPPED -> R.string.order_status_shipped to extendedColors.info
+        OrderStatus.DELIVERED -> R.string.order_status_delivered to extendedColors.success
+        OrderStatus.COMPLETED -> R.string.order_status_completed to extendedColors.success
+        OrderStatus.CANCELLED -> R.string.order_status_cancelled to MaterialTheme.colorScheme.error
+        OrderStatus.REFUNDED -> R.string.order_status_refunded to extendedColors.textMuted
+        OrderStatus.UNKNOWN -> R.string.order_status_unknown to extendedColors.textMuted
     }
 
     Surface(
@@ -45,5 +48,13 @@ fun OrderStatusBadge(
             color = color,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Composable
+private fun OrderStatusBadgePreview() {
+    KinetixTheme {
+        OrderStatusBadge(status = OrderStatus.DELIVERED)
     }
 }

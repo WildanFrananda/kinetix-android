@@ -225,6 +225,47 @@ class ProfileViewModelTest {
 
         val state = viewModel.uiState.value as ProfileLoadedUiState
         assertEquals(liveProfile, state.profile)
+        assertEquals("Budi Live", state.fullNameInput)
+    }
+
+    @Test
+    fun preservesEditedHoistedDraftWhenLiveProfileArrivesAfterCache() = runTest(testDispatcher) {
+        val cachedProfile = DeliveryProfile(
+            id = 1L,
+            accountId = AccountId(1L),
+            fullName = "Budi Cached",
+            phoneNumber = "+628111111",
+            streetAddress = "Jl. Cache No. 1",
+            city = "Jakarta",
+            postalCode = "10220",
+            avatarUrl = null,
+            latitude = -6.2,
+            longitude = 106.8,
+            geocodedAt = "2026-10-20T09:00:00Z",
+        )
+        val liveProfile = cachedProfile.copy(fullName = "Budi Live")
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val repository = FakeProfileRepository().apply {
+            this.cachedProfile = cachedProfile
+            this.getProfileGate = gate
+            getProfileResult = Ok(liveProfile)
+        }
+
+        val viewModel = ProfileViewModel(
+            profileRepository = repository,
+            addressGeocoder = FakeAddressGeocoder(),
+            deviceLocationProvider = FakeDeviceLocationProvider(),
+        )
+        testScheduler.runCurrent()
+
+        viewModel.onFullNameChanged("Budi Edited")
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value as ProfileLoadedUiState
+        assertEquals(liveProfile, state.profile)
+        assertEquals("Budi Edited", state.fullNameInput)
+        assertTrue(state.hasEditedForm)
     }
 
     @Test

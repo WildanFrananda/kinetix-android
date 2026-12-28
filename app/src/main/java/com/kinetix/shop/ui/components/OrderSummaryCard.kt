@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -24,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.kinetix.shop.R
 import com.kinetix.shop.core.format.LocaleFormatter
 import com.kinetix.shop.models.checkout.PlacedOrder
-import com.kinetix.shop.ui.theme.KinetixPalette
+import com.kinetix.shop.ui.theme.LocalKinetixColors
 
 @Composable
 fun OrderSummaryCard(
@@ -32,16 +33,17 @@ fun OrderSummaryCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val extendedColors = LocalKinetixColors.current
     val formattedDate = LocaleFormatter.formatIsoTimestamp(order.createdAt)
     val subtitle = if (order.shippingServiceTier.isNotBlank()) {
-        "$formattedDate · ${order.shippingServiceTier}"
+        "$formattedDate · ${ShippingTierLabel.resolve(order.shippingServiceTier)}"
     } else {
         formattedDate
     }
 
     Card(
         shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
         ),
@@ -88,7 +90,7 @@ fun OrderSummaryCard(
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontFeatureSettings = "tnum",
                     ),
-                    color = KinetixPalette.TextMuted,
+                    color = extendedColors.textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -112,18 +114,44 @@ fun OrderSummaryCard(
                         firstItem.quantity,
                     )
                 }
-                Text(
-                    text = previewText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = KinetixPalette.TextSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ProductImageBox(
+                        imageUrl = firstItem.imageUrl,
+                        contentDescription = firstItem.productTitle,
+                        modifier = Modifier.size(44.dp),
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = previewText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        val storeName = firstItem.merchantStoreName
+                        if (!storeName.isNullOrBlank()) {
+                            Text(
+                                text = storeName,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = extendedColors.textMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
             }
 
             HorizontalDivider(
                 thickness = 1.dp,
-                color = MaterialTheme.colorScheme.outline,
+                color = MaterialTheme.colorScheme.outlineVariant,
             )
 
             Row(
@@ -138,7 +166,7 @@ fun OrderSummaryCard(
                     Text(
                         text = stringResource(R.string.orders_total_label),
                         style = MaterialTheme.typography.bodySmall,
-                        color = KinetixPalette.TextMuted,
+                        color = extendedColors.textMuted,
                     )
                     Text(
                         text = LocaleFormatter.formatMoney(

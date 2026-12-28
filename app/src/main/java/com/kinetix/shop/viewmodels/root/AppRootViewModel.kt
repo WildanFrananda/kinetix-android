@@ -7,12 +7,15 @@ import com.kinetix.shop.core.result.Err
 import com.kinetix.shop.core.result.Ok
 import com.kinetix.shop.models.auth.SessionSignedIn
 import com.kinetix.shop.models.auth.SessionState
+import com.kinetix.shop.models.ids.OrderId
 import com.kinetix.shop.models.ids.PrincipalId
+import com.kinetix.shop.models.notification.DeviceVerificationChallenge
 import com.kinetix.shop.models.transaction.PendingTransactionOperationType
 import com.kinetix.shop.models.transaction.PendingTransactionState
 import com.kinetix.shop.repositories.auth.SessionRepository
 import com.kinetix.shop.services.config.FeatureFlagProvider
 import com.kinetix.shop.services.local.PendingTransactionStore
+import com.kinetix.shop.services.notification.PushMessageHandler
 import com.kinetix.shop.services.outbox.OutboxSyncScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -28,7 +31,31 @@ class AppRootViewModel @Inject constructor(
     private val featureFlagProvider: FeatureFlagProvider,
     private val pendingTransactionStore: PendingTransactionStore,
     private val outboxSyncScheduler: OutboxSyncScheduler,
+    private val pushMessageHandler: PushMessageHandler,
 ) : ViewModel() {
+    constructor(
+        sessionRepository: SessionRepository,
+        featureFlagProvider: FeatureFlagProvider,
+        pendingTransactionStore: PendingTransactionStore,
+        outboxSyncScheduler: OutboxSyncScheduler,
+    ) : this(
+        sessionRepository = sessionRepository,
+        featureFlagProvider = featureFlagProvider,
+        pendingTransactionStore = pendingTransactionStore,
+        outboxSyncScheduler = outboxSyncScheduler,
+        pushMessageHandler = object : PushMessageHandler {
+            override val latestVerificationChallenge: StateFlow<DeviceVerificationChallenge?> =
+                MutableStateFlow(null)
+            override val pendingDeepLinkOrderId: StateFlow<OrderId?> =
+                MutableStateFlow(null)
+            override fun onNewDeviceToken(token: String) {}
+            override fun onDataMessageReceived(data: Map<String, String>) {}
+            override fun clearVerificationChallenge() {}
+            override fun onNotificationOrderDeepLink(rawOrderId: String?) {}
+            override fun consumePendingDeepLinkOrderId() {}
+        },
+    )
+
     constructor(
         sessionRepository: SessionRepository,
         featureFlagProvider: FeatureFlagProvider,
@@ -42,6 +69,7 @@ class AppRootViewModel @Inject constructor(
         },
     )
     val sessionState: StateFlow<SessionState> = sessionRepository.sessionState
+    val pendingDeepLinkOrderId: StateFlow<OrderId?> = pushMessageHandler.pendingDeepLinkOrderId
 
     private val mutableForceUpdateRequired = MutableStateFlow(
         featureFlagProvider.isForceUpdateRequired(BuildConfig.VERSION_CODE)
@@ -93,6 +121,10 @@ class AppRootViewModel @Inject constructor(
         viewModelScope.launch {
             sessionRepository.signOut()
         }
+    }
+
+    fun consumePendingDeepLinkOrderId() {
+        pushMessageHandler.consumePendingDeepLinkOrderId()
     }
 
     private suspend fun syncUnfinishedTransactions(

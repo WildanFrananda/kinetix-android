@@ -18,6 +18,8 @@ data class ProductDetailResponseDto(
     val imageUrl: String,
     @SerialName("merchant_principal_id")
     val merchantPrincipalId: String,
+    @SerialName("merchant_store_name")
+    val merchantStoreName: String? = null,
     @SerialName("weight_grams")
     val weightGrams: Int? = null,
     @SerialName("warehouse_stock")

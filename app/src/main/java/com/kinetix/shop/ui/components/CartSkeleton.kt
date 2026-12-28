@@ -21,10 +21,11 @@ import androidx.compose.ui.unit.dp
 fun CartSkeleton(
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    SkeletonPulseScope(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
         repeat(3) {
             Card(
                 shape = MaterialTheme.shapes.medium,
@@ -83,5 +84,6 @@ fun CartSkeleton(
                 .fillMaxWidth()
                 .height(52.dp),
         )
+        }
     }
 }

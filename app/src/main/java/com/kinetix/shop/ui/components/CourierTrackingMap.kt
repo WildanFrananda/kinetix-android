@@ -22,7 +22,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -32,22 +31,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.kinetix.shop.R
 import com.kinetix.shop.models.tracking.CourierLocationUpdate
-import com.kinetix.shop.ui.theme.KinetixPalette
-import java.io.File
-import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapListener
 import org.osmdroid.events.ScrollEvent
 import org.osmdroid.events.ZoomEvent
@@ -63,16 +54,23 @@ fun CourierTrackingMap(
     trailPoints: List<CourierLocationUpdate>,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     val density = LocalDensity.current.density
-    val lifecycleOwner = LocalLifecycleOwner.current
     var followCourier by remember { mutableStateOf(true) }
     var recenterTrigger by remember { mutableIntStateOf(0) }
-    var lastCenteredEventId by remember { mutableStateOf<String?>(null) }
+    val markerRef = remember { arrayOfNulls<Marker>(1) }
+    val polylineRef = remember { arrayOfNulls<Polyline>(1) }
+    val lastCenteredEventRef = remember { arrayOfNulls<String>(1) }
+    val appliedRecenterRef = remember { IntArray(1) }
 
-    val accentArgb = KinetixPalette.Accent.toArgb()
-    val markerCenterArgb = KinetixPalette.TextPrimary.toArgb()
-    val markerRingArgb = KinetixPalette.Canvas.toArgb()
+    val accentArgb = MaterialTheme.colorScheme.primary.toArgb()
+    val markerCenterArgb = MaterialTheme.colorScheme.onSurface.toArgb()
+    val markerRingArgb = MaterialTheme.colorScheme.background.toArgb()
+
+    val geoTrail = remember(trailPoints) {
+        trailPoints.map { point ->
+            GeoPoint(point.latitude, point.longitude)
+        }
+    }
 
     val courierIcon = remember(density, accentArgb, markerCenterArgb, markerRingArgb) {
         val outerSizePx = (24f * density).toInt().coerceAtLeast(24)
@@ -95,68 +93,6 @@ fun CourierTrackingMap(
         }
     }
 
-    val mapView = remember(context) {
-        val config = Configuration.getInstance()
-        config.userAgentValue = context.packageName
-        val tileDir = File(context.cacheDir, "osmdroid")
-        config.osmdroidBasePath = tileDir
-        config.osmdroidTileCache = File(tileDir, "tiles")
-
-        MapView(context).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
-            setMultiTouchControls(true)
-            controller.setZoom(12.0)
-            controller.setCenter(GeoPoint(-6.2088, 106.8456))
-            addMapListener(
-                object : MapListener {
-                    override fun onScroll(
-                        event: ScrollEvent?,
-                    ): Boolean {
-                        if (event != null && (event.x != 0 || event.y != 0)) {
-                            followCourier = false
-                        }
-                        return false
-                    }
-
-                    override fun onZoom(
-                        event: ZoomEvent?,
-                    ): Boolean {
-                        return false
-                    }
-                }
-            )
-        }
-    }
-
-    val courierMarker = remember(mapView, courierIcon) {
-        Marker(mapView).apply {
-            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-            icon = courierIcon
-        }
-    }
-
-    val routePolyline = remember(mapView, accentArgb) {
-        Polyline(mapView).apply {
-            outlinePaint.color = accentArgb
-            outlinePaint.strokeWidth = 8f
-        }
-    }
-
-    DisposableEffect(lifecycleOwner, mapView) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> mapView.onResume()
-                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
-                else -> Unit
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            mapView.onDetach()
-        }
-    }
-
     val mapAccessibilityDescription = stringResource(R.string.tracking_map_accessibility)
 
     Box(
@@ -166,58 +102,101 @@ fun CourierTrackingMap(
             .clip(MaterialTheme.shapes.medium)
             .border(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outline,
+                color = MaterialTheme.colorScheme.outlineVariant,
                 shape = MaterialTheme.shapes.medium,
             )
             .semantics {
                 contentDescription = mapAccessibilityDescription
             },
     ) {
-        AndroidView(
-            factory = { mapView },
-            update = { view ->
-                val geoTrail = trailPoints.map { point ->
-                    GeoPoint(point.latitude, point.longitude)
-                }
-                if (geoTrail.size >= 2) {
-                    routePolyline.setPoints(geoTrail)
-                    if (!view.overlays.contains(routePolyline)) {
-                        view.overlays.add(0, routePolyline)
+        OsmdroidMapContainer(
+            factory = { viewContext, tileProvider ->
+                MapView(viewContext, tileProvider).apply {
+                    setTileSource(TileSourceFactory.MAPNIK)
+                    setMultiTouchControls(true)
+                    controller.setZoom(12.0)
+                    controller.setCenter(GeoPoint(-6.2088, 106.8456))
+                    markerRef[0] = Marker(this).apply {
+                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                        icon = courierIcon
                     }
-                } else {
-                    view.overlays.remove(routePolyline)
-                }
+                    polylineRef[0] = Polyline(this).apply {
+                        outlinePaint.color = accentArgb
+                        outlinePaint.strokeWidth = 8f
+                    }
+                    addMapListener(
+                        object : MapListener {
+                            override fun onScroll(
+                                event: ScrollEvent?,
+                            ): Boolean {
+                                if (event != null && (event.x != 0 || event.y != 0)) {
+                                    followCourier = false
+                                }
+                                return false
+                            }
 
-                if (latestLocation != null) {
-                    val courierPoint = GeoPoint(
-                        latestLocation.latitude,
-                        latestLocation.longitude,
+                            override fun onZoom(
+                                event: ZoomEvent?,
+                            ): Boolean {
+                                return false
+                            }
+                        }
                     )
-                    courierMarker.position = courierPoint
-                    val bearing = latestLocation.bearingDeg
-                    if (bearing != null) {
-                        courierMarker.rotation = -bearing.toFloat()
+                }
+            },
+            update = { view ->
+                val routePolyline = polylineRef[0]
+                if (routePolyline != null) {
+                    routePolyline.outlinePaint.color = accentArgb
+                    if (geoTrail.size >= 2) {
+                        routePolyline.setPoints(geoTrail)
+                        if (!view.overlays.contains(routePolyline)) {
+                            view.overlays.add(0, routePolyline)
+                        }
+                    } else {
+                        view.overlays.remove(routePolyline)
                     }
-                    if (!view.overlays.contains(courierMarker)) {
-                        view.overlays.add(courierMarker)
-                    }
+                }
 
-                    val shouldCenter = followCourier && lastCenteredEventId != latestLocation.eventId
-                    val forcedRecenter = recenterTrigger > 0
-                    if (shouldCenter || forcedRecenter) {
-                        if (view.zoomLevelDouble < 15.0) {
-                            view.controller.setZoom(16.0)
+                val courierMarker = markerRef[0]
+                if (courierMarker != null) {
+                    courierMarker.icon = courierIcon
+                    if (latestLocation != null) {
+                        val courierPoint = GeoPoint(
+                            latestLocation.latitude,
+                            latestLocation.longitude,
+                        )
+                        courierMarker.position = courierPoint
+                        val bearing = latestLocation.bearingDeg
+                        if (bearing != null) {
+                            courierMarker.rotation = -bearing.toFloat()
                         }
-                        view.controller.animateTo(courierPoint)
-                        lastCenteredEventId = latestLocation.eventId
-                        if (forcedRecenter) {
-                            recenterTrigger = 0
+                        if (!view.overlays.contains(courierMarker)) {
+                            view.overlays.add(courierMarker)
                         }
+
+                        val shouldCenter = followCourier &&
+                            lastCenteredEventRef[0] != latestLocation.eventId
+                        val forcedRecenter = recenterTrigger > appliedRecenterRef[0]
+                        if (shouldCenter || forcedRecenter) {
+                            if (view.zoomLevelDouble < 15.0) {
+                                view.controller.setZoom(16.0)
+                            }
+                            view.controller.animateTo(courierPoint)
+                            lastCenteredEventRef[0] = latestLocation.eventId
+                            appliedRecenterRef[0] = recenterTrigger
+                        }
+                    } else {
+                        view.overlays.remove(courierMarker)
                     }
-                } else {
-                    view.overlays.remove(courierMarker)
                 }
                 view.invalidate()
+            },
+            onRelease = {
+                markerRef[0] = null
+                polylineRef[0] = null
+                lastCenteredEventRef[0] = null
+                appliedRecenterRef[0] = 0
             },
             modifier = Modifier.fillMaxSize(),
         )
@@ -225,7 +204,7 @@ fun CourierTrackingMap(
         if (latestLocation == null) {
             Surface(
                 shape = MaterialTheme.shapes.extraSmall,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
                 modifier = Modifier
                     .align(Alignment.BottomStart)
@@ -250,7 +229,7 @@ fun CourierTrackingMap(
                     recenterTrigger += 1
                 },
                 shape = MaterialTheme.shapes.extraSmall,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 colors = ButtonDefaults.outlinedButtonColors(
                     containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
                     contentColor = MaterialTheme.colorScheme.onSurface,

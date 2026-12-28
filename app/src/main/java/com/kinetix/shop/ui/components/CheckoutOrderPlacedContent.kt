@@ -29,7 +29,7 @@ import com.kinetix.shop.core.format.LocaleFormatter
 import com.kinetix.shop.models.cart.Cart
 import com.kinetix.shop.models.checkout.OrderStatus
 import com.kinetix.shop.models.checkout.PlacedOrder
-import com.kinetix.shop.ui.theme.KinetixPalette
+import com.kinetix.shop.ui.theme.LocalKinetixColors
 import java.math.BigDecimal
 
 @Composable
@@ -42,16 +42,17 @@ fun CheckoutOrderPlacedContent(
     onContinueShopping: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val extendedColors = LocalKinetixColors.current
     val statusColor = when (order.status) {
-        OrderStatus.PENDING_PAYMENT -> KinetixPalette.WarningAmber
-        OrderStatus.PAID -> KinetixPalette.SuccessMint
-        OrderStatus.PROCESSING_FULFILLMENT -> KinetixPalette.InfoBlue
-        OrderStatus.SHIPPED -> KinetixPalette.InfoBlue
-        OrderStatus.DELIVERED -> KinetixPalette.SuccessMint
-        OrderStatus.COMPLETED -> KinetixPalette.SuccessMint
-        OrderStatus.CANCELLED -> KinetixPalette.DangerRed
-        OrderStatus.REFUNDED -> KinetixPalette.TextMuted
-        OrderStatus.UNKNOWN -> KinetixPalette.TextMuted
+        OrderStatus.PENDING_PAYMENT -> extendedColors.warning
+        OrderStatus.PAID -> extendedColors.success
+        OrderStatus.PROCESSING_FULFILLMENT -> extendedColors.info
+        OrderStatus.SHIPPED -> extendedColors.info
+        OrderStatus.DELIVERED -> extendedColors.success
+        OrderStatus.COMPLETED -> extendedColors.success
+        OrderStatus.CANCELLED -> MaterialTheme.colorScheme.error
+        OrderStatus.REFUNDED -> extendedColors.textMuted
+        OrderStatus.UNKNOWN -> extendedColors.textMuted
     }
 
     Column(
@@ -105,13 +106,13 @@ fun CheckoutOrderPlacedContent(
                 Text(
                     text = stringResource(R.string.checkout_completed_subtitle),
                     style = MaterialTheme.typography.bodySmall,
-                    color = KinetixPalette.TextSecondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
                 Text(
                     text = order.shippingAddress,
                     style = MaterialTheme.typography.bodySmall,
-                    color = KinetixPalette.TextMuted,
+                    color = extendedColors.textMuted,
                 )
             }
         }
@@ -159,7 +160,7 @@ fun CheckoutOrderPlacedContent(
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontFeatureSettings = "tnum",
                             ),
-                            color = KinetixPalette.TextSecondary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -176,7 +177,7 @@ fun CheckoutOrderPlacedContent(
                     Text(
                         text = stringResource(R.string.checkout_completed_subtotal_label),
                         style = MaterialTheme.typography.bodySmall,
-                        color = KinetixPalette.TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
                         text = LocaleFormatter.formatMoney(
@@ -190,7 +191,7 @@ fun CheckoutOrderPlacedContent(
                     )
                 }
 
-                if (order.discountAmount.compareTo(BigDecimal.ZERO) > 0) {
+                if (order.discountAmount > BigDecimal.ZERO) {
                     val discountLabel = if (!order.appliedVoucher.isNullOrBlank()) {
                         "${stringResource(R.string.checkout_completed_discount_label)} (${order.appliedVoucher})"
                     } else {
@@ -203,14 +204,14 @@ fun CheckoutOrderPlacedContent(
                         Text(
                             text = discountLabel,
                             style = MaterialTheme.typography.bodySmall,
-                            color = KinetixPalette.SuccessMint,
+                            color = extendedColors.success,
                         )
                         Text(
                             text = "-${LocaleFormatter.formatMoney(order.discountAmount, "IDR")}",
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontFeatureSettings = "tnum",
                             ),
-                            color = KinetixPalette.SuccessMint,
+                            color = extendedColors.success,
                         )
                     }
                 }
@@ -222,10 +223,10 @@ fun CheckoutOrderPlacedContent(
                     Text(
                         text = stringResource(
                             R.string.checkout_completed_shipping_label_format,
-                            order.shippingServiceTier,
+                            ShippingTierLabel.resolve(order.shippingServiceTier),
                         ),
                         style = MaterialTheme.typography.bodySmall,
-                        color = KinetixPalette.TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
                         text = LocaleFormatter.formatMoney(
@@ -239,7 +240,7 @@ fun CheckoutOrderPlacedContent(
                     )
                 }
 
-                if (order.shippingDiscount.compareTo(BigDecimal.ZERO) > 0) {
+                if (order.shippingDiscount > BigDecimal.ZERO) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -247,14 +248,14 @@ fun CheckoutOrderPlacedContent(
                         Text(
                             text = stringResource(R.string.checkout_completed_shipping_discount_label),
                             style = MaterialTheme.typography.bodySmall,
-                            color = KinetixPalette.SuccessMint,
+                            color = extendedColors.success,
                         )
                         Text(
                             text = "-${LocaleFormatter.formatMoney(order.shippingDiscount, "IDR")}",
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontFeatureSettings = "tnum",
                             ),
-                            color = KinetixPalette.SuccessMint,
+                            color = extendedColors.success,
                         )
                     }
                 }
@@ -294,28 +295,28 @@ fun CheckoutOrderPlacedContent(
         if (remainingCart != null && remainingCart.items.isNotEmpty()) {
             Surface(
                 shape = MaterialTheme.shapes.small,
-                border = BorderStroke(1.dp, KinetixPalette.InfoBlue),
+                border = BorderStroke(1.dp, extendedColors.info),
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
                     text = stringResource(R.string.checkout_completed_remaining_cart_notice),
                     style = MaterialTheme.typography.bodySmall,
-                    color = KinetixPalette.TextSecondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(12.dp),
                 )
             }
         } else if (cartRefreshFailed) {
             Surface(
                 shape = MaterialTheme.shapes.small,
-                border = BorderStroke(1.dp, KinetixPalette.WarningAmber),
+                border = BorderStroke(1.dp, extendedColors.warning),
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
                     text = stringResource(R.string.checkout_completed_cart_refresh_failed),
                     style = MaterialTheme.typography.bodySmall,
-                    color = KinetixPalette.TextSecondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(12.dp),
                 )
             }

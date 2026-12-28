@@ -6,9 +6,12 @@ import com.kinetix.shop.models.pricing.VoucherTerms
 
 data class CartLoadedUiState(
     val cart: Cart,
+    val isRefreshing: Boolean = false,
     val isMutating: Boolean = false,
     val actionFailure: Failure? = null,
     val voucherTerms: VoucherTerms? = null,
     val voucherPreviewAccepted: Boolean = false,
     val voucherPreviewRejected: Boolean = false,
-) : CartUiState
+) : CartUiState {
+    val totalItemCount: Int = cart.totalItemCount
+}

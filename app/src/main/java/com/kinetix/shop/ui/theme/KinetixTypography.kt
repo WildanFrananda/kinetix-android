@@ -17,6 +17,27 @@ object KinetixTypography {
     )
 
     val Value = Typography(
+        displayLarge = TextStyle(
+            fontFamily = PlusJakartaSans,
+            fontWeight = FontWeight.Bold,
+            fontSize = 44.sp,
+            lineHeight = 52.sp,
+            letterSpacing = (-0.8).sp,
+        ),
+        displayMedium = TextStyle(
+            fontFamily = PlusJakartaSans,
+            fontWeight = FontWeight.Bold,
+            fontSize = 36.sp,
+            lineHeight = 44.sp,
+            letterSpacing = (-0.6).sp,
+        ),
+        displaySmall = TextStyle(
+            fontFamily = PlusJakartaSans,
+            fontWeight = FontWeight.Bold,
+            fontSize = 32.sp,
+            lineHeight = 40.sp,
+            letterSpacing = (-0.5).sp,
+        ),
         headlineLarge = TextStyle(
             fontFamily = PlusJakartaSans,
             fontWeight = FontWeight.Bold,

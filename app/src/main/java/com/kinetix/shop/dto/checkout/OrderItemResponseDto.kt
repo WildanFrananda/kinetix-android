@@ -11,4 +11,6 @@ data class OrderItemResponseDto(
     val unitPrice: JsonPrimitive,
     val quantity: Int,
     val lineSubtotal: JsonPrimitive,
+    val imageUrl: String? = null,
+    val merchantStoreName: String? = null,
 )

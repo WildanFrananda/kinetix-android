@@ -17,34 +17,37 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kinetix.shop.R
 import com.kinetix.shop.models.tracking.TrackingConnectionStatus
-import com.kinetix.shop.ui.theme.KinetixPalette
+import com.kinetix.shop.ui.theme.KinetixTheme
+import com.kinetix.shop.ui.theme.LocalKinetixColors
 
 @Composable
 fun TrackingConnectionBadge(
     status: TrackingConnectionStatus,
     modifier: Modifier = Modifier,
 ) {
+    val extendedColors = LocalKinetixColors.current
     val (labelRes, color) = when (status) {
         TrackingConnectionStatus.TRACKING_LIVE ->
-            R.string.tracking_status_live to KinetixPalette.SuccessMint
+            R.string.tracking_status_live to extendedColors.success
         TrackingConnectionStatus.SUBSCRIBED_WAITING_POSITION ->
-            R.string.tracking_status_subscribed_waiting to KinetixPalette.InfoBlue
+            R.string.tracking_status_subscribed_waiting to extendedColors.info
         TrackingConnectionStatus.CONNECTING,
         TrackingConnectionStatus.SUBSCRIBING ->
-            R.string.tracking_status_connecting to KinetixPalette.WarningAmber
+            R.string.tracking_status_connecting to extendedColors.warning
         TrackingConnectionStatus.RECONNECTING ->
-            R.string.tracking_status_reconnecting to KinetixPalette.WarningAmber
+            R.string.tracking_status_reconnecting to extendedColors.warning
         TrackingConnectionStatus.SUSPENDED_ORDER_INACTIVE ->
-            R.string.tracking_status_inactive_order to KinetixPalette.TextMuted
+            R.string.tracking_status_inactive_order to extendedColors.textMuted
         TrackingConnectionStatus.DISABLED_BY_SERVER ->
-            R.string.tracking_status_disabled to KinetixPalette.WarningAmber
+            R.string.tracking_status_disabled to extendedColors.warning
         TrackingConnectionStatus.FAILED ->
-            R.string.tracking_status_failed to KinetixPalette.DangerRed
+            R.string.tracking_status_failed to MaterialTheme.colorScheme.error
         TrackingConnectionStatus.DISCONNECTED ->
-            R.string.tracking_status_disconnected to KinetixPalette.TextMuted
+            R.string.tracking_status_disconnected to extendedColors.textMuted
     }
 
     Surface(
@@ -72,5 +75,13 @@ fun TrackingConnectionBadge(
                 color = color,
             )
         }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Composable
+private fun TrackingConnectionBadgePreview() {
+    KinetixTheme {
+        TrackingConnectionBadge(status = TrackingConnectionStatus.TRACKING_LIVE)
     }
 }

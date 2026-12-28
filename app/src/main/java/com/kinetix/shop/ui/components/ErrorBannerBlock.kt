@@ -14,14 +14,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kinetix.shop.R
 import com.kinetix.shop.core.failure.Failure
+import com.kinetix.shop.core.failure.NetworkFailure
+import com.kinetix.shop.ui.theme.KinetixTheme
 
 @Composable
 fun ErrorBannerBlock(
-    modifier: Modifier = Modifier,
     failure: Failure,
+    modifier: Modifier = Modifier,
     onRetry: (() -> Unit)? = null,
 ) {
     Card(
@@ -55,5 +58,16 @@ fun ErrorBannerBlock(
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Composable
+private fun ErrorBannerBlockPreview() {
+    KinetixTheme {
+        ErrorBannerBlock(
+            failure = NetworkFailure(),
+            onRetry = {},
+        )
     }
 }

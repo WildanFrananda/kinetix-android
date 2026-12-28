@@ -15,6 +15,7 @@ data class ProductSummary(
     val currency: String,
     val imageUrl: String,
     val merchantPrincipalId: PrincipalId,
+    val merchantStoreName: String? = null,
     val weightGrams: Int?,
     val availableStock: Int?,
     val stockStatus: StockStatus,

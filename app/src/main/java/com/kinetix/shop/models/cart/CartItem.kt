@@ -12,4 +12,6 @@ data class CartItem(
     val categoryId: String?,
     val merchantPrincipalId: PrincipalId?,
     val lineTotal: BigDecimal,
+    val imageUrl: String? = null,
+    val merchantStoreName: String? = null,
 )

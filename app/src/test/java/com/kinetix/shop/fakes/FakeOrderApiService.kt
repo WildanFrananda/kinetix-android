@@ -4,6 +4,8 @@ import com.kinetix.shop.dto.cart.AddCartItemRequestDto
 import com.kinetix.shop.dto.cart.ApplyCartVoucherRequestDto
 import com.kinetix.shop.dto.cart.CartResponseDto
 import com.kinetix.shop.dto.cart.UpdateCartItemRequestDto
+import com.kinetix.shop.dto.checkout.CheckoutQuoteRequestDto
+import com.kinetix.shop.dto.checkout.CheckoutQuoteResponseDto
 import com.kinetix.shop.dto.checkout.OrderResponseDto
 import com.kinetix.shop.dto.checkout.WaitingRoomStatusDto
 import com.kinetix.shop.dto.order.OrderPageResponseDto
@@ -36,6 +38,10 @@ class FakeOrderApiService : OrderApiService {
     var clearCartHandler: suspend (String) -> Response<Unit> = {
         Response.success(204, Unit)
     }
+    var quoteCheckoutHandler: suspend (String, CheckoutQuoteRequestDto) -> Response<CheckoutQuoteResponseDto> =
+        { _, _ ->
+            Response.error(500, "not configured".toResponseBody("text/plain".toMediaType()))
+        }
     var checkoutHandler: suspend (String, String, String?, RequestBody) -> Response<OrderResponseDto> =
         { _, _, _, _ ->
             Response.error(500, "not configured".toResponseBody("text/plain".toMediaType()))
@@ -96,6 +102,13 @@ class FakeOrderApiService : OrderApiService {
         bearerToken: String,
     ): Response<Unit> {
         return clearCartHandler(bearerToken)
+    }
+
+    override suspend fun quoteCheckout(
+        bearerToken: String,
+        request: CheckoutQuoteRequestDto,
+    ): Response<CheckoutQuoteResponseDto> {
+        return quoteCheckoutHandler(bearerToken, request)
     }
 
     override suspend fun checkout(

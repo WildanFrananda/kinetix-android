@@ -207,6 +207,8 @@ class CartRepositoryImpl @Inject constructor(
                     categoryId = item.categoryId,
                     merchantPrincipalId = item.merchantPrincipalId?.let { PrincipalId(it) },
                     lineTotal = item.lineTotal.content.toBigDecimal(),
+                    imageUrl = item.imageUrl?.trim()?.takeIf { it.isNotEmpty() },
+                    merchantStoreName = item.merchantStoreName?.trim()?.takeIf { it.isNotEmpty() },
                 )
             },
             appliedVoucherCode = dto.appliedVoucherCode?.takeIf { it.isNotBlank() }?.let { VoucherCode(it) },

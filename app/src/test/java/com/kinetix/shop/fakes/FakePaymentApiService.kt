@@ -1,5 +1,6 @@
 package com.kinetix.shop.fakes
 
+import com.kinetix.shop.dto.wallet.TopUpHistoryResponseDto
 import com.kinetix.shop.dto.wallet.TopUpPolicyResponseDto
 import com.kinetix.shop.dto.wallet.TopUpResponseDto
 import com.kinetix.shop.dto.wallet.WalletBalanceResponseDto
@@ -24,6 +25,17 @@ class FakePaymentApiService : PaymentApiService {
     var cancelTopUpHandler: suspend (String, String) -> Response<TopUpResponseDto> = { _, _ ->
         throw IllegalStateException("Unexpected cancelCustomerTopUp call")
     }
+    var listTopUpsHandler: suspend (String, Int, Int, String?) -> Response<TopUpHistoryResponseDto> =
+        { _, page, pageSize, _ ->
+            Response.success(
+                TopUpHistoryResponseDto(
+                    items = emptyList(),
+                    page = page,
+                    pageSize = pageSize,
+                    totalCount = 0L,
+                )
+            )
+        }
 
     val balanceCalls = mutableListOf<String>()
     val policyCalls = mutableListOf<String>()
@@ -71,5 +83,14 @@ class FakePaymentApiService : PaymentApiService {
     ): Response<TopUpResponseDto> {
         cancelTopUpCalls.add(bearerToken to referenceNumber)
         return cancelTopUpHandler(bearerToken, referenceNumber)
+    }
+
+    override suspend fun listCustomerTopUps(
+        bearerToken: String,
+        page: Int,
+        pageSize: Int,
+        status: String?,
+    ): Response<TopUpHistoryResponseDto> {
+        return listTopUpsHandler(bearerToken, page, pageSize, status)
     }
 }

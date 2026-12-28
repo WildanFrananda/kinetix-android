@@ -22,6 +22,21 @@ class TwoFactorRepositoryImpl @Inject constructor(
     private val errorParser: ApiErrorParser,
     private val sessionRepository: SessionRepository,
 ) : TwoFactorRepository {
+    override suspend fun getTwoFactorEnabled(): Result<Boolean?> {
+        return sessionRepository.withValidSession { session ->
+            safeApiCaller.execute(
+                call = {
+                    apiService.me(
+                        bearerToken = "Bearer ${session.accessToken}",
+                    )
+                },
+                transform = { dto ->
+                    Ok(dto.isTwoFactorEnabled)
+                },
+            )
+        }
+    }
+
     override suspend fun setupTwoFactor(
         password: String,
     ): Result<TwoFactorSetupSecret> {
@@ -49,10 +64,11 @@ class TwoFactorRepositoryImpl @Inject constructor(
                             }
                         }
                         401 -> {
-                            if (errorParser.isServiceJsonError(parsed)) {
-                                WrongPasswordFailure()
-                            } else {
-                                null
+                            when {
+                                errorCode == "WRONG_PASSWORD" -> WrongPasswordFailure()
+                                errorCode == "SESSION_ENDED" || errorCode == "TOKEN_EXPIRED" || errorCode == "UNAUTHORIZED" -> null
+                                errorParser.isServiceJsonError(parsed) -> WrongPasswordFailure()
+                                else -> null
                             }
                         }
                         429 -> SignInDelayedFailure(
@@ -104,10 +120,11 @@ class TwoFactorRepositoryImpl @Inject constructor(
                             }
                         }
                         401 -> {
-                            if (errorParser.isServiceJsonError(parsed)) {
-                                WrongPasswordFailure()
-                            } else {
-                                null
+                            when {
+                                errorCode == "WRONG_PASSWORD" -> WrongPasswordFailure()
+                                errorCode == "SESSION_ENDED" || errorCode == "TOKEN_EXPIRED" || errorCode == "UNAUTHORIZED" -> null
+                                errorParser.isServiceJsonError(parsed) -> WrongPasswordFailure()
+                                else -> null
                             }
                         }
                         422 -> WrongTwoFactorCodeFailure()
@@ -155,10 +172,11 @@ class TwoFactorRepositoryImpl @Inject constructor(
                             }
                         }
                         401 -> {
-                            if (errorParser.isServiceJsonError(parsed)) {
-                                WrongPasswordFailure()
-                            } else {
-                                null
+                            when {
+                                errorCode == "WRONG_PASSWORD" -> WrongPasswordFailure()
+                                errorCode == "SESSION_ENDED" || errorCode == "TOKEN_EXPIRED" || errorCode == "UNAUTHORIZED" -> null
+                                errorParser.isServiceJsonError(parsed) -> WrongPasswordFailure()
+                                else -> null
                             }
                         }
                         422 -> WrongTwoFactorCodeFailure()

@@ -4,6 +4,7 @@ import com.kinetix.shop.core.failure.Failure
 import com.kinetix.shop.models.ids.OrderId
 import com.kinetix.shop.models.ids.OrderNumber
 import com.kinetix.shop.models.tracking.CourierLocationUpdate
+import com.kinetix.shop.models.tracking.OrderStatusUpdateEvent
 import com.kinetix.shop.models.tracking.TrackingConnectionStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -16,6 +17,7 @@ class TrackedOrderSubscription(
     val seenEventIds = LinkedHashSet<String>()
     val trailPoints = mutableListOf<CourierLocationUpdate>()
     var latestLocation: CourierLocationUpdate? = null
+    var latestStatusUpdate: OrderStatusUpdateEvent? = null
     var lastPositionReceivedEpochMillis: Long? = null
     var lastFrameReceivedEpochMillis: Long? = null
     var acknowledged: Boolean = false
@@ -39,6 +41,7 @@ class TrackedOrderSubscription(
             lastPositionReceivedEpochMillis = lastPositionReceivedEpochMillis,
             lastFrameReceivedEpochMillis = lastFrameReceivedEpochMillis,
             failure = failure,
+            latestStatusUpdate = latestStatusUpdate,
         )
     }
 }

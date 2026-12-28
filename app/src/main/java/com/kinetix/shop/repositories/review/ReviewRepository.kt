@@ -26,6 +26,10 @@ interface ReviewRepository {
         orderId: OrderId,
     ): Result<List<SubmittedReviewRecord>>
 
+    suspend fun syncMyOrderReviews(
+        orderId: OrderId,
+    ): Result<List<SubmittedReviewRecord>>
+
     suspend fun listAllConfirmedReviews(): Result<List<SubmittedReviewRecord>>
 
     suspend fun submitProductReview(

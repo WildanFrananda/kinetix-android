@@ -15,10 +15,12 @@ import com.kinetix.shop.fakes.FakeProfileRepository
 import com.kinetix.shop.fakes.FakeWalletRepository
 import com.kinetix.shop.models.cart.Cart
 import com.kinetix.shop.models.cart.CartItem
+import com.kinetix.shop.models.checkout.CheckoutQuote
 import com.kinetix.shop.models.checkout.OrderItem
 import com.kinetix.shop.models.checkout.OrderStatus
 import com.kinetix.shop.models.checkout.PlacedOrder
 import com.kinetix.shop.models.checkout.ShippingServiceTier
+import com.kinetix.shop.models.checkout.ShippingTierQuote
 import com.kinetix.shop.models.checkout.UnfinishedCheckoutAttempt
 import com.kinetix.shop.models.checkout.WaitingRoomStatus
 import com.kinetix.shop.models.ids.AccountId
@@ -49,6 +51,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CheckoutViewModelTest {
@@ -348,12 +351,12 @@ class CheckoutViewModelTest {
         advanceUntilIdle()
         val queuedWhileStopped = viewModel.uiState.value as CheckoutReadyUiState
         assertEquals(5, queuedWhileStopped.waitingRoomStatus?.position)
-        advanceTimeBy(5_000L)
+        advanceTimeBy(5_000L.milliseconds)
         runCurrent()
         assertEquals(0, checkoutRepo.waitingRoomPollCount)
 
         viewModel.onScreenStarted()
-        advanceTimeBy(2_500L)
+        advanceTimeBy(2_500L.milliseconds)
         runCurrent()
         assertEquals(1, checkoutRepo.waitingRoomPollCount)
         assertNull((viewModel.uiState.value as CheckoutReadyUiState).waitingRoomStatus)
@@ -377,5 +380,106 @@ class CheckoutViewModelTest {
         assertTrue(viewModel.uiState.value is CheckoutCompletedUiState)
 
         viewModel.onScreenStopped()
+    }
+
+    @Test
+    fun quotesLiveShippingAndTotalFromHoistedFormAndEvaluatesWalletSufficiency() = runTest(testDispatcher) {
+        val sampleCart = Cart(
+            customerPrincipalId = PrincipalId("buyer-1"),
+            items = listOf(
+                CartItem(
+                    productId = ProductSku("SKU-1"),
+                    productTitle = "Kopi Arabika",
+                    unitPrice = BigDecimal("100000"),
+                    quantity = 2,
+                    categoryId = "kopi",
+                    merchantPrincipalId = PrincipalId("merch-1"),
+                    lineTotal = BigDecimal("200000"),
+                )
+            ),
+            appliedVoucherCode = VoucherCode("HEMAT20"),
+            subtotal = BigDecimal("200000"),
+            updatedAt = "2026-12-28T00:00:00Z",
+        )
+        val cartRepo = FakeCartRepository().apply {
+            getCartHandler = { Ok(sampleCart) }
+        }
+        val profileRepo = FakeProfileRepository().apply {
+            getProfileResult = Ok(
+                DeliveryProfile(
+                    id = 1L,
+                    accountId = AccountId(1L),
+                    fullName = "Wildan",
+                    phoneNumber = "08123456789",
+                    streetAddress = "Jl. Sudirman No. 10",
+                    city = "Jakarta",
+                    postalCode = "10220",
+                    avatarUrl = null,
+                    latitude = -6.2,
+                    longitude = 106.8,
+                    geocodedAt = "2026-12-28T00:00:00Z",
+                    isConfirmed = true,
+                )
+            )
+        }
+        val checkoutRepo = FakeCheckoutRepository().apply {
+            quoteCheckoutHandler = { _, tier, _ ->
+                val resolvedTier = tier ?: ShippingServiceTier.KINETIX_REGULAR
+                val fee = if (resolvedTier == ShippingServiceTier.KINETIX_INSTANT) {
+                    BigDecimal("400000")
+                } else {
+                    BigDecimal("12000")
+                }
+                val finalTotal = BigDecimal("180000") + fee
+                Ok(
+                    CheckoutQuote(
+                        merchantPrincipalId = PrincipalId("merch-1"),
+                        merchantStoreName = "Kopi Nusantara",
+                        subtotal = BigDecimal("200000"),
+                        discountAmount = BigDecimal("20000"),
+                        appliedVoucher = VoucherCode("HEMAT20"),
+                        selectedServiceTier = resolvedTier,
+                        baseShippingFee = fee,
+                        shippingDiscount = BigDecimal.ZERO,
+                        finalShippingFee = fee,
+                        finalTotal = finalTotal,
+                        distanceKm = 5.0,
+                        parcelWeightGrams = 1000,
+                        tiers = listOf(
+                            ShippingTierQuote(
+                                serviceTier = ShippingServiceTier.KINETIX_REGULAR,
+                                serviceName = "Regular",
+                                estimatedDeliveryTime = "1 - 3 Hari",
+                                distanceKm = 5.0,
+                                isAvailable = true,
+                                unavailableReason = null,
+                                baseShippingFee = BigDecimal("12000"),
+                                estimatedFinalTotal = BigDecimal("192000"),
+                            ),
+                        ),
+                    )
+                )
+            }
+        }
+        val viewModel = CheckoutViewModel(
+            cartRepository = cartRepo,
+            profileRepository = profileRepo,
+            walletRepository = FakeWalletRepository(),
+            checkoutRepository = checkoutRepo,
+            featureFlagProvider = FakeFeatureFlagProvider(),
+        )
+        advanceUntilIdle()
+
+        val initialReady = viewModel.uiState.value as CheckoutReadyUiState
+        assertEquals("Wildan", initialReady.recipientNameInput)
+        assertEquals(BigDecimal("192000"), initialReady.quote?.finalTotal)
+        assertEquals(true, initialReady.isWalletSufficientForQuote)
+
+        viewModel.onShippingTierSelected(ShippingServiceTier.KINETIX_INSTANT)
+        advanceUntilIdle()
+
+        val afterInstant = viewModel.uiState.value as CheckoutReadyUiState
+        assertEquals(BigDecimal("580000"), afterInstant.quote?.finalTotal)
+        assertEquals(false, afterInstant.isWalletSufficientForQuote)
     }
 }

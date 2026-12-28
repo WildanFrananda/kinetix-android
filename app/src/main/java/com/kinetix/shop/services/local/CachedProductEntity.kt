@@ -22,6 +22,7 @@ data class CachedProductEntity(
     val currency: String,
     val imageUrl: String,
     val merchantPrincipalId: String,
+    val merchantStoreName: String? = null,
     val weightGrams: Int?,
     val availableQuantity: Int?,
     val reservedQuantity: Int?,

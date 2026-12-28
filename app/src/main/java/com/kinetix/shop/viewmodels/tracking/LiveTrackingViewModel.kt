@@ -54,6 +54,7 @@ class LiveTrackingViewModel @Inject constructor(
     private var orderPollJob: Job? = null
     private var silenceWatchdogJob: Job? = null
     private var lastObservedPositionMillis: Long? = null
+    private var lastObservedStatusEventId: String? = null
 
     fun onScreenStarted() {
         if (isScreenStarted) {
@@ -224,6 +225,7 @@ class LiveTrackingViewModel @Inject constructor(
                 isRefreshingOrder = false,
                 streamFailure = null,
                 orderRefreshFailure = null,
+                latestMilestone = existing?.latestMilestone,
             )
             return
         }
@@ -243,6 +245,7 @@ class LiveTrackingViewModel @Inject constructor(
             isRefreshingOrder = false,
             streamFailure = if (forceRestartSocket) null else existing?.streamFailure,
             orderRefreshFailure = null,
+            latestMilestone = existing?.latestMilestone,
         )
 
         if (forceRestartSocket || socketJob == null || socketJob?.isActive != true) {
@@ -287,6 +290,7 @@ class LiveTrackingViewModel @Inject constructor(
                 val mergedTrail = streamState.trailPoints.ifEmpty {
                     current.trailPoints
                 }
+                val mergedMilestone = streamState.latestStatusUpdate ?: current.latestMilestone
 
                 val syncedMillis = streamState.lastFrameReceivedEpochMillis ?: current.lastSyncedEpochMillis
                 mutableState.value = current.copy(
@@ -295,7 +299,21 @@ class LiveTrackingViewModel @Inject constructor(
                     trailPoints = mergedTrail,
                     lastSyncedEpochMillis = syncedMillis,
                     streamFailure = streamState.failure,
+                    latestMilestone = mergedMilestone,
                 )
+
+                val incomingStatus = streamState.latestStatusUpdate
+                if (incomingStatus != null && incomingStatus.eventId != lastObservedStatusEventId) {
+                    lastObservedStatusEventId = incomingStatus.eventId
+                    if (incomingStatus.milestone.isTerminal) {
+                        viewModelScope.launch {
+                            reconcileOrderStatus(
+                                orderId = current.order.id,
+                                generation = generation,
+                            )
+                        }
+                    }
+                }
 
                 val receivedAtMillis = streamState.lastPositionReceivedEpochMillis
                 if (receivedAtMillis != null && receivedAtMillis != lastObservedPositionMillis) {
@@ -396,6 +414,7 @@ class LiveTrackingViewModel @Inject constructor(
         silenceWatchdogJob?.cancel()
         silenceWatchdogJob = null
         lastObservedPositionMillis = null
+        lastObservedStatusEventId = null
     }
 
     private fun isTrackableStatus(

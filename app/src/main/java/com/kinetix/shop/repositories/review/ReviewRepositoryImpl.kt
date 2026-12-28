@@ -43,6 +43,7 @@ import com.kinetix.shop.services.outbox.OutboxProcessor
 import com.kinetix.shop.services.outbox.OutboxSyncScheduler
 import com.kinetix.shop.services.remote.ReviewApiService
 import com.kinetix.shop.services.review.ReviewInputSanitizer
+import kotlinx.coroutines.CancellationException
 import com.kinetix.shop.services.review.ReviewWriteErrorClassifier
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -120,6 +121,80 @@ class ReviewRepositoryImpl @Inject constructor(
             principalId = principalId,
             orderId = orderId,
         )
+    }
+
+    override suspend fun syncMyOrderReviews(
+        orderId: OrderId,
+    ): Result<List<SubmittedReviewRecord>> {
+        val normalizedOrderUuid = ReviewInputSanitizer.normalizeOrderUuid(orderId)
+            ?: return listLocalOrderReviews(orderId)
+        val normalizedOrderId = OrderId(normalizedOrderUuid)
+
+        val remoteResult = sessionRepository.withValidSession { session ->
+            val fetched = safeApiCaller.execute(
+                call = {
+                    apiService.getMyOrderReviews(
+                        bearerToken = "Bearer ${session.accessToken}",
+                        orderId = normalizedOrderUuid,
+                    )
+                },
+                transform = { dto -> Ok(dto) },
+            )
+            when (fetched) {
+                is Ok -> {
+                    val synced = mutableListOf<SubmittedReviewRecord>()
+                    fetched.value.productReviews.forEach { reviewDto ->
+                        val sku = ProductSku(reviewDto.productId.trim())
+                        val targetKey = ReviewInputSanitizer.productReviewTargetKey(
+                            principalId = session.principalId,
+                            normalizedOrderUuid = normalizedOrderUuid,
+                            productSku = sku,
+                        )
+                        val saved = persistConfirmedRecord(
+                            targetKey = targetKey,
+                            principalId = session.principalId,
+                            orderId = normalizedOrderId,
+                            targetType = ReviewTargetType.PRODUCT_REVIEW,
+                            productSku = sku,
+                            reviewId = ReviewId(reviewDto.id),
+                            rating = reviewDto.rating,
+                            comment = reviewDto.comment,
+                        )
+                        safeRemoveOutboxEntry(targetKey)
+                        synced.add(saved)
+                    }
+                    fetched.value.driverRating?.let { ratingDto ->
+                        val targetKey = ReviewInputSanitizer.driverRatingTargetKey(
+                            principalId = session.principalId,
+                            normalizedOrderUuid = normalizedOrderUuid,
+                        )
+                        val saved = persistConfirmedRecord(
+                            targetKey = targetKey,
+                            principalId = session.principalId,
+                            orderId = normalizedOrderId,
+                            targetType = ReviewTargetType.DRIVER_RATING,
+                            productSku = null,
+                            reviewId = ReviewId(ratingDto.id),
+                            rating = ratingDto.rating,
+                            comment = ratingDto.comment,
+                        )
+                        safeRemoveOutboxEntry(targetKey)
+                        synced.add(saved)
+                    }
+                    when (val merged = submittedReviewStore.listByOrder(session.principalId, normalizedOrderId)) {
+                        is Ok -> merged
+                        is Err -> Ok(synced)
+                    }
+                }
+
+                is Err -> fetched
+            }
+        }
+
+        return when (remoteResult) {
+            is Ok -> remoteResult
+            is Err -> listLocalOrderReviews(normalizedOrderId)
+        }
     }
 
     override suspend fun listAllConfirmedReviews(): Result<List<SubmittedReviewRecord>> {
@@ -450,6 +525,8 @@ class ReviewRepositoryImpl @Inject constructor(
     ) {
         try {
             outboxStore.removeByDedupeKey(dedupeKey)
+        } catch (exception: CancellationException) {
+            throw exception
         } catch (_: Exception) {
         }
     }

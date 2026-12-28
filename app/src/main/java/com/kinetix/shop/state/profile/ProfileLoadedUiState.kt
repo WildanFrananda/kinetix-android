@@ -7,6 +7,13 @@ import com.kinetix.shop.models.profile.ResolvedAddress
 
 data class ProfileLoadedUiState(
     val profile: DeliveryProfile?,
+    val fullNameInput: String = profile?.fullName.orEmpty(),
+    val phoneNumberInput: String = profile?.phoneNumber.orEmpty(),
+    val streetAddressInput: String = profile?.streetAddress.orEmpty(),
+    val cityInput: String = profile?.city.orEmpty(),
+    val postalCodeInput: String = profile?.postalCode.orEmpty(),
+    val hasEditedForm: Boolean = false,
+    val isRefreshing: Boolean = false,
     val savedBanner: Boolean = false,
     val queuedOfflineBanner: Boolean = false,
     val errorFailure: Failure? = null,

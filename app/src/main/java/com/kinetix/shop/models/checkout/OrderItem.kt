@@ -10,4 +10,6 @@ data class OrderItem(
     val unitPrice: BigDecimal,
     val quantity: Int,
     val lineSubtotal: BigDecimal,
+    val imageUrl: String? = null,
+    val merchantStoreName: String? = null,
 )

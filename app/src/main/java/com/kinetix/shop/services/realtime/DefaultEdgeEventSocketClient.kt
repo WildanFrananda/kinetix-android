@@ -25,6 +25,7 @@ import com.kinetix.shop.models.auth.StoredSession
 import com.kinetix.shop.models.ids.OrderId
 import com.kinetix.shop.models.ids.OrderNumber
 import com.kinetix.shop.models.tracking.CourierLocationUpdate
+import com.kinetix.shop.models.tracking.OrderStatusUpdateEvent
 import com.kinetix.shop.models.tracking.TrackingConnectionStatus
 import com.kinetix.shop.services.session.SessionExecutionGateway
 import com.kinetix.shop.services.telemetry.CrashReporter
@@ -460,6 +461,13 @@ class DefaultEdgeEventSocketClient @Inject constructor(
                     )
                 }
 
+                is EventSocketOrderStatusFrame -> {
+                    handleOrderStatusFrameLocked(
+                        statusUpdate = frame.statusUpdate,
+                        nowMillis = nowMillis,
+                    )
+                }
+
                 is EventSocketUnknownFrame -> Unit
             }
         }
@@ -664,6 +672,39 @@ class DefaultEdgeEventSocketClient @Inject constructor(
             sub.emitSnapshot(
                 status = TrackingConnectionStatus.TRACKING_LIVE,
             )
+        }
+    }
+
+    private fun handleOrderStatusFrameLocked(
+        statusUpdate: OrderStatusUpdateEvent,
+        nowMillis: Long,
+    ) {
+        val matching = subscriptions.values.filter { it.orderNumber == statusUpdate.orderNumber }
+        matching.forEach { sub ->
+            if (!sub.seenEventIds.add(statusUpdate.eventId)) {
+                return@forEach
+            }
+            if (sub.seenEventIds.size > NetworkPolicy.TRACKING_MAX_SEEN_EVENT_IDS) {
+                val oldest = sub.seenEventIds.firstOrNull()
+                if (oldest != null) {
+                    sub.seenEventIds.remove(oldest)
+                }
+            }
+
+            val existingSequence = sub.latestStatusUpdate?.sequence
+            val incomingSequence = statusUpdate.sequence
+            if (existingSequence != null && incomingSequence != null && incomingSequence < existingSequence) {
+                return@forEach
+            }
+
+            sub.latestStatusUpdate = statusUpdate
+            sub.lastFrameReceivedEpochMillis = nowMillis
+            val status = if (sub.latestLocation != null) {
+                TrackingConnectionStatus.TRACKING_LIVE
+            } else {
+                TrackingConnectionStatus.SUBSCRIBED_WAITING_POSITION
+            }
+            sub.emitSnapshot(status = status)
         }
     }
 

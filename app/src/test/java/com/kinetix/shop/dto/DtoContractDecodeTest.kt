@@ -10,6 +10,8 @@ import com.kinetix.shop.dto.auth.SessionTokensResponseDto
 import com.kinetix.shop.dto.auth.TwoFactorSetupResponseDto
 import com.kinetix.shop.dto.auth.TwoFactorStatusResponseDto
 import com.kinetix.shop.dto.cart.CartResponseDto
+import com.kinetix.shop.dto.checkout.CheckoutQuoteRequestDto
+import com.kinetix.shop.dto.checkout.CheckoutQuoteResponseDto
 import com.kinetix.shop.dto.checkout.CheckoutRequestDto
 import com.kinetix.shop.dto.checkout.OrderResponseDto
 import com.kinetix.shop.dto.checkout.WaitingRoomStatusDto
@@ -26,6 +28,7 @@ import com.kinetix.shop.dto.review.CreateProductReviewRequestDto
 import com.kinetix.shop.dto.review.CreatedDriverRatingResponseDto
 import com.kinetix.shop.dto.review.CreatedProductReviewResponseDto
 import com.kinetix.shop.dto.review.MerchantReviewsResponseDto
+import com.kinetix.shop.dto.review.MyOrderReviewsResponseDto
 import com.kinetix.shop.dto.review.ProductReviewsResponseDto
 import com.kinetix.shop.dto.search.SearchProductsResponseDto
 import com.kinetix.shop.dto.search.SearchSuggestionsResponseDto
@@ -35,6 +38,8 @@ import com.kinetix.shop.dto.tracking.EventSocketPingCommandDto
 import com.kinetix.shop.dto.tracking.EventSocketSubscribeAckDataDto
 import com.kinetix.shop.dto.tracking.EventSocketSubscribeCommandDto
 import com.kinetix.shop.dto.tracking.EventSocketSubscribeDataDto
+import com.kinetix.shop.dto.tracking.OrderStatusUpdatedPayloadDto
+import com.kinetix.shop.dto.wallet.TopUpHistoryResponseDto
 import com.kinetix.shop.dto.wallet.TopUpPolicyResponseDto
 import com.kinetix.shop.dto.wallet.TopUpRequestDto
 import com.kinetix.shop.dto.wallet.TopUpResponseDto
@@ -499,5 +504,49 @@ class DtoContractDecodeTest {
             """{"order_id":"8d4f2a6c-1b3e-4c7d-9a5f-0e2b4c6d8f1a","rating":4,"comment":"Kurir ramah"}""",
             driverRequestWithComment,
         )
+    }
+
+    @Test
+    fun decodesB1ThroughB8EnhancementDtosThroughRetrofitConverter() {
+        val quoteRequestJson = json.encodeToString(
+            CheckoutQuoteRequestDto.serializer(),
+            CheckoutQuoteRequestDto(
+                shippingAddress = "Jl. Sudirman No. 10, Jakarta",
+                shippingServiceTier = "KINETIX_REGULAR",
+                voucherCode = "HEMAT20",
+            ),
+        )
+        assertTrue(quoteRequestJson.contains("KINETIX_REGULAR"))
+
+        val quote = decodeViaRetrofit<CheckoutQuoteResponseDto>(
+            """{"merchantPrincipalId":"m-1","merchantStoreName":"Kopi Nusantara","subtotal":200000,"discountAmount":20000,"appliedVoucher":"HEMAT20","selectedServiceTier":"KINETIX_REGULAR","baseShippingFee":9000,"shippingDiscount":0,"finalShippingFee":9000,"finalTotal":189000,"distanceKm":4.5,"parcelWeightGrams":1000,"tiers":[{"serviceTier":"KINETIX_REGULAR","serviceName":"Kinetix Regular Freight","estimatedDeliveryTime":"1 - 3 Hari","distanceKm":4.5,"isAvailable":true,"unavailableReason":null,"baseShippingFee":9000,"estimatedFinalTotal":189000}]}"""
+        )
+        assertEquals("Kopi Nusantara", quote.merchantStoreName)
+        assertEquals(BigDecimal("189000"), BigDecimal(quote.finalTotal.content))
+        assertEquals(1, quote.tiers.size)
+        assertTrue(quote.tiers.single().isAvailable)
+
+        val meWith2fa = decodeViaRetrofit<CurrentSessionResponseDto>(
+            """{"principalId":"p-1","userId":12,"email":"buyer@kinetix.test","role":"customer","expiresAt":"2026-12-28T12:00:00Z","isTwoFactorEnabled":true}"""
+        )
+        assertEquals(true, meWith2fa.isTwoFactorEnabled)
+
+        val myReviews = decodeViaRetrofit<MyOrderReviewsResponseDto>(
+            """{"order_id":"8d4f2a6c-1b3e-4c7d-9a5f-0e2b4c6d8f1a","product_reviews":[{"id":"r-1","product_id":"SKU-1","merchant_principal_id":"m-1","rating":5,"comment":"Mantap","created_at":"2026-12-28T00:00:00Z","updated_at":"2026-12-28T00:00:00Z"}],"driver_rating":{"id":"d-1","driver_principal_id":"drv-1","rating":4,"comment":null,"created_at":"2026-12-28T00:00:00Z","updated_at":"2026-12-28T00:00:00Z"}}"""
+        )
+        assertEquals(1, myReviews.productReviews.size)
+        assertEquals(4, myReviews.driverRating?.rating)
+
+        val topUpHistory = decodeViaRetrofit<TopUpHistoryResponseDto>(
+            """{"items":[{"referenceNumber":"TOPUP-1","status":"SUCCESS","amount":50000,"adminFee":4500,"totalAmount":54500,"paymentMethod":"MIDTRANS_VA","bank":"BCA","createdAt":"2026-12-28T00:00:00Z"}],"page":1,"pageSize":20,"totalCount":1}"""
+        )
+        assertEquals(1L, topUpHistory.totalCount)
+        assertEquals("BCA", topUpHistory.items.single().bank)
+
+        val statusPayload = decodeViaRetrofit<OrderStatusUpdatedPayloadDto>(
+            """{"orderNumber":"ORD-1","awbNumber":"KNX-1","status":"picked_up","milestone":"PICKED_UP","courierPrincipalId":"drv-1","assignedAt":"2026-12-28T00:00:00Z","deliveredAt":null,"eventSequence":3}"""
+        )
+        assertEquals("PICKED_UP", statusPayload.milestone)
+        assertEquals(3L, statusPayload.eventSequence)
     }
 }

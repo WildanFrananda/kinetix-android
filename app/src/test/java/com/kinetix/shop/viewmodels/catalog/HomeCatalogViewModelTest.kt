@@ -98,4 +98,29 @@ class HomeCatalogViewModelTest {
         val loaded = viewModel.uiState.value as HomeCatalogLoadedUiState
         assertTrue(loaded.categoriesUnavailable)
     }
+
+    @Test
+    fun preservesLoadedCatalogDuringRefreshInsteadOfFlashingSkeleton() = runTest(testDispatcher) {
+        val repository = FakeCatalogRepository().apply {
+            categoriesResult = Ok(emptyList())
+            productsResult = Ok(
+                ProductPage(
+                    totalCount = 0,
+                    page = 1,
+                    pageSize = 20,
+                    items = emptyList(),
+                )
+            )
+        }
+        val viewModel = HomeCatalogViewModel(repository)
+        advanceUntilIdle()
+
+        viewModel.refresh()
+        val duringRefresh = viewModel.uiState.value as HomeCatalogLoadedUiState
+        assertTrue(duringRefresh.isRefreshing)
+
+        advanceUntilIdle()
+        val afterRefresh = viewModel.uiState.value as HomeCatalogLoadedUiState
+        assertTrue(!afterRefresh.isRefreshing)
+    }
 }

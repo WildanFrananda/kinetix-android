@@ -24,18 +24,25 @@ fun ProductImageBox(
     imageUrl: String?,
     contentDescription: String,
     modifier: Modifier = Modifier,
+    showBorder: Boolean = false,
 ) {
     val safeUrl = ImageUrlSanitizer.sanitizeHttpsUrl(imageUrl)
+    val baseModifier = modifier
+        .clip(MaterialTheme.shapes.small)
+        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+    val containerModifier = if (showBorder) {
+        baseModifier.border(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant,
+            shape = MaterialTheme.shapes.small,
+        )
+    } else {
+        baseModifier
+    }
+
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier
-            .clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outline,
-                shape = MaterialTheme.shapes.small,
-            ),
+        modifier = containerModifier,
     ) {
         if (safeUrl != null) {
             AsyncImage(

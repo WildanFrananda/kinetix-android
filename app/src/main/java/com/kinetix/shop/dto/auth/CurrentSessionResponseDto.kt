@@ -9,4 +9,5 @@ data class CurrentSessionResponseDto(
     val email: String,
     val role: String,
     val expiresAt: String,
+    val isTwoFactorEnabled: Boolean? = null,
 )

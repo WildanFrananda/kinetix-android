@@ -22,7 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kinetix.shop.R
 import com.kinetix.shop.models.checkout.UnfinishedCheckoutAttempt
-import com.kinetix.shop.ui.theme.KinetixPalette
+import com.kinetix.shop.ui.theme.LocalKinetixColors
 
 @Composable
 fun CheckoutUnfinishedCard(
@@ -32,9 +32,10 @@ fun CheckoutUnfinishedCard(
     onDiscard: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val extendedColors = LocalKinetixColors.current
     Card(
         shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, KinetixPalette.WarningAmber),
+        border = BorderStroke(1.dp, extendedColors.warning),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
         ),
@@ -52,13 +53,13 @@ fun CheckoutUnfinishedCard(
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.SemiBold,
                 ),
-                color = KinetixPalette.WarningAmber,
+                color = extendedColors.warning,
             )
 
             Text(
                 text = stringResource(R.string.checkout_unfinished_body),
                 style = MaterialTheme.typography.bodySmall,
-                color = KinetixPalette.TextSecondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
             val orderRef = attempt.orderNumber?.value
@@ -80,7 +81,7 @@ fun CheckoutUnfinishedCard(
                 Text(
                     text = recipientSummary,
                     style = MaterialTheme.typography.labelSmall,
-                    color = KinetixPalette.TextMuted,
+                    color = extendedColors.textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -91,7 +92,7 @@ fun CheckoutUnfinishedCard(
                 Text(
                     text = address,
                     style = MaterialTheme.typography.labelSmall,
-                    color = KinetixPalette.TextMuted,
+                    color = extendedColors.textMuted,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )

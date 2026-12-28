@@ -36,11 +36,12 @@ class CartViewModel @Inject constructor(
     private var stateGeneration: Long = 0L
 
     init {
-        startLoad()
+        startLoad(showSkeleton = true)
     }
 
     fun refresh() {
-        startLoad()
+        val showSkeleton = mutableState.value !is CartLoadedUiState
+        startLoad(showSkeleton = showSkeleton)
     }
 
     fun updateItemQuantity(
@@ -278,10 +279,20 @@ class CartViewModel @Inject constructor(
         )
     }
 
-    private fun startLoad() {
+    private fun startLoad(
+        showSkeleton: Boolean,
+    ) {
         loadJob?.cancel()
         val generation = ++stateGeneration
-        mutableState.value = CartLoadingUiState
+        val existingLoaded = mutableState.value as? CartLoadedUiState
+        if (showSkeleton || existingLoaded == null) {
+            mutableState.value = CartLoadingUiState
+        } else {
+            mutableState.value = existingLoaded.copy(
+                isRefreshing = true,
+                actionFailure = null,
+            )
+        }
         loadJob = viewModelScope.launch {
             when (val result = cartRepository.getCart()) {
                 is Ok -> {
@@ -300,6 +311,7 @@ class CartViewModel @Inject constructor(
                     }
                     mutableState.value = CartLoadedUiState(
                         cart = cart,
+                        isRefreshing = false,
                         voucherTerms = voucherTerms,
                     )
                 }
@@ -307,7 +319,14 @@ class CartViewModel @Inject constructor(
                     if (generation != stateGeneration) {
                         return@launch
                     }
-                    mutableState.value = CartErrorUiState(failure = result.failure)
+                    if (existingLoaded != null && !showSkeleton) {
+                        mutableState.value = existingLoaded.copy(
+                            isRefreshing = false,
+                            actionFailure = result.failure,
+                        )
+                    } else {
+                        mutableState.value = CartErrorUiState(failure = result.failure)
+                    }
                 }
             }
         }

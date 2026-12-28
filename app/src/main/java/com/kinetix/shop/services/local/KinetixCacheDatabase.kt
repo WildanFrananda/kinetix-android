@@ -9,7 +9,7 @@ import androidx.room.RoomDatabase
         CachedProductEntity::class,
         CachedProfileEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class KinetixCacheDatabase : RoomDatabase() {

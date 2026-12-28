@@ -5,6 +5,7 @@ import com.kinetix.shop.dto.review.CreateProductReviewRequestDto
 import com.kinetix.shop.dto.review.CreatedDriverRatingResponseDto
 import com.kinetix.shop.dto.review.CreatedProductReviewResponseDto
 import com.kinetix.shop.dto.review.MerchantReviewsResponseDto
+import com.kinetix.shop.dto.review.MyOrderReviewsResponseDto
 import com.kinetix.shop.dto.review.ProductReviewsResponseDto
 import retrofit2.Response
 import retrofit2.http.Body
@@ -26,6 +27,12 @@ interface ReviewApiService {
         @Path("merchantPrincipalId") merchantPrincipalId: String,
         @Query("page") page: Int = 1,
     ): Response<MerchantReviewsResponseDto>
+
+    @GET("api/v1/reviews/orders/{orderId}/mine")
+    suspend fun getMyOrderReviews(
+        @Header("Authorization") bearerToken: String,
+        @Path("orderId") orderId: String,
+    ): Response<MyOrderReviewsResponseDto>
 
     @POST("api/v1/reviews/products")
     suspend fun createProductReview(

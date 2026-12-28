@@ -19,6 +19,7 @@ import com.kinetix.shop.models.checkout.PlacedOrder
 import com.kinetix.shop.models.checkout.ShippingServiceTier
 import com.kinetix.shop.models.checkout.WaitingRoomStatus
 import com.kinetix.shop.models.ids.IdempotencyKey
+import com.kinetix.shop.models.profile.DeliveryProfile
 import com.kinetix.shop.repositories.cart.CartRepository
 import com.kinetix.shop.repositories.checkout.CheckoutRepository
 import com.kinetix.shop.repositories.profile.ProfileRepository
@@ -38,6 +39,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel
 class CheckoutViewModel @Inject constructor(
@@ -68,6 +70,7 @@ class CheckoutViewModel @Inject constructor(
 
     private var loadJob: Job? = null
     private var submitJob: Job? = null
+    private var quoteJob: Job? = null
     private var waitingRoomJob: Job? = null
     private var isScreenStarted: Boolean = false
     private var hasStoppedSinceStart: Boolean = false
@@ -113,6 +116,98 @@ class CheckoutViewModel @Inject constructor(
         if (current.actionFailure != null) {
             mutableState.value = current.copy(actionFailure = null)
         }
+    }
+
+    fun onRecipientNameChanged(
+        value: String,
+    ) {
+        val current = mutableState.value as? CheckoutReadyUiState ?: return
+        mutableState.value = current.copy(
+            recipientNameInput = value,
+            hasEditedForm = true,
+            actionFailure = null,
+        )
+    }
+
+    fun onRecipientPhoneChanged(
+        value: String,
+    ) {
+        val current = mutableState.value as? CheckoutReadyUiState ?: return
+        mutableState.value = current.copy(
+            recipientPhoneInput = value,
+            hasEditedForm = true,
+            actionFailure = null,
+        )
+    }
+
+    fun onShippingAddressChanged(
+        value: String,
+    ) {
+        val current = mutableState.value as? CheckoutReadyUiState ?: return
+        mutableState.value = current.copy(
+            shippingAddressInput = value,
+            hasEditedForm = true,
+            actionFailure = null,
+        )
+        scheduleQuote(immediate = false)
+    }
+
+    fun onShippingTierSelected(
+        tier: ShippingServiceTier?,
+    ) {
+        val current = mutableState.value as? CheckoutReadyUiState ?: return
+        mutableState.value = current.copy(
+            selectedTier = tier,
+            hasEditedForm = true,
+            actionFailure = null,
+        )
+        scheduleQuote(immediate = true)
+    }
+
+    fun onVoucherCodeChanged(
+        value: String,
+    ) {
+        val current = mutableState.value as? CheckoutReadyUiState ?: return
+        mutableState.value = current.copy(
+            voucherCodeInput = value,
+            voucherExcluded = false,
+            hasEditedForm = true,
+            actionFailure = null,
+        )
+        scheduleQuote(immediate = false)
+    }
+
+    fun onVoucherExcludedChanged(
+        excluded: Boolean,
+    ) {
+        val current = mutableState.value as? CheckoutReadyUiState ?: return
+        mutableState.value = current.copy(
+            voucherExcluded = excluded,
+            voucherCodeInput = if (excluded) "" else current.voucherCodeInput,
+            hasEditedForm = true,
+            actionFailure = null,
+        )
+        scheduleQuote(immediate = true)
+    }
+
+    fun refreshQuote() {
+        scheduleQuote(immediate = true)
+    }
+
+    fun placeOrder() {
+        val current = mutableState.value as? CheckoutReadyUiState ?: return
+        val resolvedVoucher = when {
+            current.voucherExcluded -> ""
+            current.voucherCodeInput.trim().isNotEmpty() -> current.voucherCodeInput.trim()
+            else -> null
+        }
+        placeOrder(
+            shippingAddress = current.shippingAddressInput,
+            recipientName = current.recipientNameInput,
+            recipientPhone = current.recipientPhoneInput,
+            shippingServiceTier = current.selectedTier,
+            voucherCode = resolvedVoucher,
+        )
     }
 
     fun placeOrder(
@@ -471,6 +566,7 @@ class CheckoutViewModel @Inject constructor(
         showSkeleton: Boolean,
     ) {
         loadJob?.cancel()
+        quoteJob?.cancel()
         waitingRoomJob?.cancel()
         waitingRoomJob = null
         val generation = ++stateGeneration
@@ -526,21 +622,166 @@ class CheckoutViewModel @Inject constructor(
                     }
                     val wallet = (walletResult as? Ok)?.value ?: existingReady?.wallet
                     val walletUnavailable = walletResult is Err
+                    val unfinished = (unfinishedResult as? Ok)?.value
+                    val keepDraft = existingReady?.hasEditedForm == true
+                    val formattedProfileAddress = confirmedProfile?.let { formatProfileAddress(it) }.orEmpty()
+
+                    val nextName = if (keepDraft) {
+                        existingReady.recipientNameInput
+                    } else {
+                        unfinished?.recipientName
+                            ?: confirmedProfile?.fullName
+                            ?: existingReady?.recipientNameInput.orEmpty()
+                    }
+                    val nextPhone = if (keepDraft) {
+                        existingReady.recipientPhoneInput
+                    } else {
+                        unfinished?.recipientPhone
+                            ?: confirmedProfile?.phoneNumber
+                            ?: existingReady?.recipientPhoneInput.orEmpty()
+                    }
+                    val nextAddress = if (keepDraft) {
+                        existingReady.shippingAddressInput
+                    } else {
+                        unfinished?.shippingAddress
+                            ?: formattedProfileAddress.ifEmpty { existingReady?.shippingAddressInput.orEmpty() }
+                    }
+                    val nextTier = if (keepDraft) {
+                        existingReady.selectedTier
+                    } else {
+                        unfinished?.shippingServiceTier ?: existingReady?.selectedTier
+                    }
+                    val nextVoucher = if (keepDraft) {
+                        existingReady.voucherCodeInput
+                    } else {
+                        unfinished?.voucherCode?.takeIf { it.isNotBlank() }
+                            ?: existingReady?.voucherCodeInput.orEmpty()
+                    }
+                    val nextVoucherExcluded = if (keepDraft) {
+                        existingReady.voucherExcluded
+                    } else {
+                        false
+                    }
 
                     mutableState.value = CheckoutReadyUiState(
                         cart = cart,
                         wallet = wallet,
                         walletUnavailable = walletUnavailable,
                         confirmedProfile = confirmedProfile,
-                        unfinishedAttempt = (unfinishedResult as? Ok)?.value,
+                        unfinishedAttempt = unfinished,
                         isCheckoutEnabled = featureFlagProvider.isCheckoutEnabled(),
                         isWalletTopUpEnabled = featureFlagProvider.isWalletTopUpEnabled(),
+                        recipientNameInput = nextName,
+                        recipientPhoneInput = nextPhone,
+                        shippingAddressInput = nextAddress,
+                        selectedTier = nextTier,
+                        voucherCodeInput = nextVoucher,
+                        voucherExcluded = nextVoucherExcluded,
+                        hasEditedForm = keepDraft,
+                        quote = existingReady?.quote,
                         isRefreshing = false,
                         ledgerUnavailableFailure = (unfinishedResult as? Err)?.failure,
+                    )
+
+                    if (nextAddress.isNotBlank() &&
+                        cart.items.isNotEmpty() &&
+                        !cart.hasMultipleMerchants() &&
+                        unfinished == null
+                    ) {
+                        scheduleQuote(immediate = true)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun scheduleQuote(
+        immediate: Boolean,
+    ) {
+        val current = mutableState.value as? CheckoutReadyUiState ?: return
+        quoteJob?.cancel()
+        if (current.cart.items.isEmpty() ||
+            current.cart.hasMultipleMerchants() ||
+            current.unfinishedAttempt != null ||
+            current.shippingAddressInput.trim().isEmpty()
+        ) {
+            mutableState.value = current.copy(
+                quote = null,
+                isQuoting = false,
+                quoteFailure = null,
+            )
+            return
+        }
+
+        val generation = stateGeneration
+        val addressSnapshot = current.shippingAddressInput.trim()
+        val tierSnapshot = current.selectedTier
+        val voucherSnapshot = when {
+            current.voucherExcluded -> ""
+            current.voucherCodeInput.trim().isNotEmpty() -> current.voucherCodeInput.trim()
+            else -> null
+        }
+
+        quoteJob = viewModelScope.launch {
+            if (!immediate) {
+                delay(QUOTE_DEBOUNCE_MILLIS.milliseconds)
+            }
+            if (generation != stateGeneration) {
+                return@launch
+            }
+            val beforeCall = mutableState.value as? CheckoutReadyUiState ?: return@launch
+            mutableState.value = beforeCall.copy(
+                isQuoting = true,
+                quoteFailure = null,
+            )
+            val result = checkoutRepository.quoteCheckout(
+                shippingAddress = addressSnapshot,
+                shippingServiceTier = tierSnapshot,
+                voucherCode = voucherSnapshot,
+            )
+            if (generation != stateGeneration) {
+                return@launch
+            }
+            val latest = mutableState.value as? CheckoutReadyUiState ?: return@launch
+            when (result) {
+                is Ok -> {
+                    val fetchedQuote = result.value
+                    val resolvedTier = latest.selectedTier ?: fetchedQuote.selectedServiceTier
+                    mutableState.value = latest.copy(
+                        quote = fetchedQuote,
+                        selectedTier = resolvedTier,
+                        isQuoting = false,
+                        quoteFailure = null,
+                        availableTiersOverride = emptyList(),
+                    )
+                }
+
+                is Err -> {
+                    val failure = result.failure
+                    val nextTiers = if (failure is CheckoutTierRefusedFailure) {
+                        failure.availableTiers.mapNotNull { ShippingServiceTier.fromWire(it) }
+                    } else {
+                        latest.availableTiersOverride
+                    }
+                    mutableState.value = latest.copy(
+                        quote = null,
+                        isQuoting = false,
+                        quoteFailure = failure,
+                        availableTiersOverride = nextTiers,
                     )
                 }
             }
         }
+    }
+
+    private fun formatProfileAddress(
+        profile: DeliveryProfile,
+    ): String {
+        return listOf(
+            profile.streetAddress,
+            profile.city,
+            profile.postalCode,
+        ).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ")
     }
 
     private fun refreshWalletAndFlags() {
@@ -620,7 +861,7 @@ class CheckoutViewModel @Inject constructor(
                 while (remaining > 0 && isActive && isScreenStarted && generation == stateGeneration) {
                     val liveReady = mutableState.value as? CheckoutReadyUiState ?: break
                     mutableState.value = liveReady.copy(waitingRoomCountdownSeconds = remaining)
-                    delay(NetworkPolicy.ONE_SECOND_MILLIS)
+                    delay(NetworkPolicy.ONE_SECOND_MILLIS.milliseconds)
                     remaining -= 1
                 }
                 if (!isActive || !isScreenStarted || generation != stateGeneration) {
@@ -672,5 +913,9 @@ class CheckoutViewModel @Inject constructor(
                 true
             }
         }
+    }
+
+    companion object {
+        private const val QUOTE_DEBOUNCE_MILLIS = 450L
     }
 }

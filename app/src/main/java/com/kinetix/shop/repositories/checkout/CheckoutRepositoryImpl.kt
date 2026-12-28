@@ -13,23 +13,30 @@ import com.kinetix.shop.core.failure.NotFoundFailure
 import com.kinetix.shop.core.failure.RateLimitedFailure
 import com.kinetix.shop.core.failure.UnauthorizedFailure
 import com.kinetix.shop.core.failure.UnavailableFailure
+import com.kinetix.shop.core.failure.UnreadableAnswerFailure
 import com.kinetix.shop.core.network.RequestIdGenerator
 import com.kinetix.shop.core.network.SafeApiCaller
 import com.kinetix.shop.core.result.Err
 import com.kinetix.shop.core.result.Ok
 import com.kinetix.shop.core.result.Result
 import com.kinetix.shop.core.result.UnitSentinel
+import com.kinetix.shop.dto.checkout.CheckoutQuoteRequestDto
+import com.kinetix.shop.dto.checkout.CheckoutQuoteResponseDto
 import com.kinetix.shop.dto.checkout.CheckoutRequestDto
 import com.kinetix.shop.dto.checkout.WaitingRoomStatusDto
 import com.kinetix.shop.models.checkout.CheckoutInput
+import com.kinetix.shop.models.checkout.CheckoutQuote
 import com.kinetix.shop.models.checkout.PlacedOrder
 import com.kinetix.shop.models.checkout.ShippingServiceTier
+import com.kinetix.shop.models.checkout.ShippingTierQuote
 import com.kinetix.shop.models.checkout.UnfinishedCheckoutAttempt
 import com.kinetix.shop.models.checkout.WaitingRoomStatus
 import com.kinetix.shop.models.ids.IdempotencyKey
 import com.kinetix.shop.models.ids.OrderId
 import com.kinetix.shop.models.ids.OrderNumber
 import com.kinetix.shop.models.ids.PrincipalId
+import com.kinetix.shop.models.ids.VoucherCode
+import java.math.BigDecimal
 import com.kinetix.shop.models.transaction.PendingTransactionOperationType
 import com.kinetix.shop.models.transaction.PendingTransactionRecord
 import com.kinetix.shop.models.transaction.PendingTransactionState
@@ -76,6 +83,53 @@ class CheckoutRepositoryImpl @Inject constructor(
         } ?: return Ok(null)
 
         return Ok(toUnfinishedAttempt(unresolved))
+    }
+
+    override suspend fun quoteCheckout(
+        shippingAddress: String,
+        shippingServiceTier: ShippingServiceTier?,
+        voucherCode: String?,
+    ): Result<CheckoutQuote> {
+        val trimmedAddress = shippingAddress.trim()
+        if (trimmedAddress.isEmpty()) {
+            return Err(ClientValidationFailure(ClientValidationReason.CHECKOUT_SHIPPING_ADDRESS_REQUIRED))
+        }
+        if (trimmedAddress.length > NetworkPolicy.MAX_SHIPPING_ADDRESS_LENGTH) {
+            return Err(ClientValidationFailure(ClientValidationReason.CHECKOUT_SHIPPING_ADDRESS_TOO_LONG))
+        }
+        val normalizedVoucher = voucherCode?.let { raw ->
+            if (raw.isEmpty()) "" else raw.trim()
+        }
+        if (normalizedVoucher != null && normalizedVoucher.length > NetworkPolicy.MAX_VOUCHER_CODE_LENGTH) {
+            return Err(ClientValidationFailure(ClientValidationReason.CHECKOUT_VOUCHER_TOO_LONG))
+        }
+
+        val request = CheckoutQuoteRequestDto(
+            shippingAddress = trimmedAddress,
+            shippingServiceTier = shippingServiceTier?.wireName,
+            voucherCode = normalizedVoucher,
+        )
+
+        return sessionRepository.withValidSession { session ->
+            safeApiCaller.execute(
+                call = {
+                    apiService.quoteCheckout(
+                        bearerToken = "Bearer ${session.accessToken}",
+                        request = request,
+                    )
+                },
+                onErrorOverride = { statusCode, rawErrorBody, retryAfterSeconds ->
+                    errorClassifier.classify(
+                        statusCode = statusCode,
+                        rawErrorBody = rawErrorBody,
+                        retryAfterHeaderSeconds = retryAfterSeconds,
+                    ).failure
+                },
+                transform = { dto ->
+                    mapCheckoutQuote(dto)
+                },
+            )
+        }
     }
 
     override suspend fun placeOrder(
@@ -466,6 +520,59 @@ class CheckoutRepositoryImpl @Inject constructor(
                 expiresInSeconds = dto.expiresInSeconds,
             )
         )
+    }
+
+    private fun mapCheckoutQuote(
+        dto: CheckoutQuoteResponseDto,
+    ): Result<CheckoutQuote> {
+        val subtotal = parseDecimal(dto.subtotal.content) ?: return Err(UnreadableAnswerFailure())
+        val discountAmount = parseDecimal(dto.discountAmount.content) ?: return Err(UnreadableAnswerFailure())
+        val baseShippingFee = parseDecimal(dto.baseShippingFee.content) ?: return Err(UnreadableAnswerFailure())
+        val shippingDiscount = parseDecimal(dto.shippingDiscount.content) ?: return Err(UnreadableAnswerFailure())
+        val finalShippingFee = parseDecimal(dto.finalShippingFee.content) ?: return Err(UnreadableAnswerFailure())
+        val finalTotal = parseDecimal(dto.finalTotal.content) ?: return Err(UnreadableAnswerFailure())
+
+        val tiers = dto.tiers.mapNotNull { tierDto ->
+            val tier = ShippingServiceTier.fromWire(tierDto.serviceTier) ?: return@mapNotNull null
+            ShippingTierQuote(
+                serviceTier = tier,
+                serviceName = tierDto.serviceName?.trim()?.takeIf { it.isNotEmpty() },
+                estimatedDeliveryTime = tierDto.estimatedDeliveryTime?.trim()?.takeIf { it.isNotEmpty() },
+                distanceKm = tierDto.distanceKm,
+                isAvailable = tierDto.isAvailable,
+                unavailableReason = tierDto.unavailableReason?.trim()?.takeIf { it.isNotEmpty() },
+                baseShippingFee = tierDto.baseShippingFee?.content?.let { parseDecimal(it) },
+                estimatedFinalTotal = tierDto.estimatedFinalTotal?.content?.let { parseDecimal(it) },
+            )
+        }
+
+        return Ok(
+            CheckoutQuote(
+                merchantPrincipalId = dto.merchantPrincipalId?.trim()?.takeIf { it.isNotEmpty() }?.let { PrincipalId(it) },
+                merchantStoreName = dto.merchantStoreName?.trim()?.takeIf { it.isNotEmpty() },
+                subtotal = subtotal,
+                discountAmount = discountAmount,
+                appliedVoucher = dto.appliedVoucher?.trim()?.takeIf { it.isNotEmpty() }?.let { VoucherCode(it) },
+                selectedServiceTier = ShippingServiceTier.fromWire(dto.selectedServiceTier),
+                baseShippingFee = baseShippingFee,
+                shippingDiscount = shippingDiscount,
+                finalShippingFee = finalShippingFee,
+                finalTotal = finalTotal,
+                distanceKm = dto.distanceKm,
+                parcelWeightGrams = dto.parcelWeightGrams,
+                tiers = tiers,
+            )
+        )
+    }
+
+    private fun parseDecimal(
+        raw: String,
+    ): BigDecimal? {
+        return try {
+            BigDecimal(raw.trim())
+        } catch (_: NumberFormatException) {
+            null
+        }
     }
 
     companion object {

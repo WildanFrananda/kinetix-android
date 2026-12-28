@@ -20,7 +20,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kinetix.shop.R
 import com.kinetix.shop.core.config.NetworkPolicy
-import com.kinetix.shop.ui.theme.KinetixPalette
 
 @Composable
 fun StarRatingRow(
@@ -63,9 +62,9 @@ fun StarRatingRow(
                             ),
                             contentDescription = starDescription,
                             tint = if (isSelected) {
-                                KinetixPalette.Accent
+                                MaterialTheme.colorScheme.primary
                             } else {
-                                KinetixPalette.RuleStrong
+                                MaterialTheme.colorScheme.outline
                             },
                             modifier = Modifier.size(30.dp),
                         )
@@ -114,9 +113,9 @@ fun StarRatingRow(
                     ),
                     contentDescription = null,
                     tint = if (isSelected) {
-                        KinetixPalette.Accent
+                        MaterialTheme.colorScheme.primary
                     } else {
-                        KinetixPalette.RuleStrong
+                        MaterialTheme.colorScheme.outline
                     },
                     modifier = Modifier.size(18.dp),
                 )

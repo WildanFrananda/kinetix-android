@@ -88,26 +88,27 @@ class CatalogRepositoryImpl @Inject constructor(
             },
             transform = { dto ->
                 val items = mutableListOf<ProductSummary>()
-                for ((id, sku, title, category, categorySlug1, price, currency, imageUrl, merchantPrincipalId, weightGrams, availableStock, _, stockStatus) in dto.results) {
-                    if (price.toBigDecimalOrNull() == null) {
+                for (itemDto in dto.results) {
+                    if (itemDto.price.toBigDecimalOrNull() == null) {
                         return@execute Err(
                             UnreadableAnswerFailure()
                         )
                     }
                     items.add(
                         ProductSummary(
-                            id = id,
-                            sku = ProductSku(sku),
-                            title = title,
-                            categoryName = category,
-                            categorySlug = CategorySlug(categorySlug1),
-                            price = price,
-                            currency = currency,
-                            imageUrl = imageUrl,
-                            merchantPrincipalId = PrincipalId(merchantPrincipalId),
-                            weightGrams = weightGrams,
-                            availableStock = availableStock,
-                            stockStatus = parseStockStatus(stockStatus),
+                            id = itemDto.id,
+                            sku = ProductSku(itemDto.sku),
+                            title = itemDto.title,
+                            categoryName = itemDto.category,
+                            categorySlug = CategorySlug(itemDto.categorySlug),
+                            price = itemDto.price,
+                            currency = itemDto.currency,
+                            imageUrl = itemDto.imageUrl,
+                            merchantPrincipalId = PrincipalId(itemDto.merchantPrincipalId),
+                            merchantStoreName = itemDto.merchantStoreName?.trim()?.takeIf { it.isNotEmpty() },
+                            weightGrams = itemDto.weightGrams,
+                            availableStock = itemDto.availableStock,
+                            stockStatus = parseStockStatus(itemDto.stockStatus),
                             dataOrigin = DataOrigin.LIVE,
                         )
                     )
@@ -186,6 +187,7 @@ class CatalogRepositoryImpl @Inject constructor(
                         currency = dto.currency,
                         imageUrl = dto.imageUrl,
                         merchantPrincipalId = PrincipalId(dto.merchantPrincipalId),
+                        merchantStoreName = dto.merchantStoreName?.trim()?.takeIf { it.isNotEmpty() },
                         weightGrams = dto.weightGrams,
                         warehouseStock = WarehouseStockInfo(
                             sku = ProductSku(dto.warehouseStock.sku),

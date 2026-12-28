@@ -4,6 +4,8 @@ import com.kinetix.shop.dto.cart.AddCartItemRequestDto
 import com.kinetix.shop.dto.cart.ApplyCartVoucherRequestDto
 import com.kinetix.shop.dto.cart.CartResponseDto
 import com.kinetix.shop.dto.cart.UpdateCartItemRequestDto
+import com.kinetix.shop.dto.checkout.CheckoutQuoteRequestDto
+import com.kinetix.shop.dto.checkout.CheckoutQuoteResponseDto
 import com.kinetix.shop.dto.checkout.OrderResponseDto
 import com.kinetix.shop.dto.checkout.WaitingRoomStatusDto
 import com.kinetix.shop.dto.order.OrderPageResponseDto
@@ -58,6 +60,12 @@ interface OrderApiService {
     suspend fun clearCart(
         @Header("Authorization") bearerToken: String,
     ): Response<Unit>
+
+    @POST("api/v1/orders/quote")
+    suspend fun quoteCheckout(
+        @Header("Authorization") bearerToken: String,
+        @Body request: CheckoutQuoteRequestDto,
+    ): Response<CheckoutQuoteResponseDto>
 
     @POST("api/v1/orders/checkout")
     suspend fun checkout(

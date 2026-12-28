@@ -21,25 +21,44 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 class EncryptedFileTokenStore(
-    private val storageDirectory: File,
+    private val storageDirectoryProvider: () -> File,
     private val cipher: SessionCipher,
     private val json: Json,
     private val ioDispatcher: CoroutineDispatcher,
 ) : TokenStore {
+    constructor(
+        storageDirectory: File,
+        cipher: SessionCipher,
+        json: Json,
+        ioDispatcher: CoroutineDispatcher,
+    ) : this(
+        storageDirectoryProvider = { storageDirectory },
+        cipher = cipher,
+        json = json,
+        ioDispatcher = ioDispatcher,
+    )
+
     private val mutex = Mutex()
-    private val targetFile = File(
-        storageDirectory,
-        "kinetix_session.enc",
-    )
-    private val tempFile = File(
-        storageDirectory,
-        "kinetix_session.enc.tmp",
-    )
+    private var resolvedDirectory: File? = null
+
+    private fun resolveStorageDirectory(): File {
+        val existing = resolvedDirectory
+        if (existing != null) {
+            return existing
+        }
+        val created = storageDirectoryProvider()
+        resolvedDirectory = created
+        return created
+    }
 
     override suspend fun read(): Result<StoredSession?> {
         return mutex.withLock {
             withContext(ioDispatcher) {
                 try {
+                    val targetFile = File(
+                        resolveStorageDirectory(),
+                        "kinetix_session.enc",
+                    )
                     if (!targetFile.exists()) {
                         return@withContext Ok(null)
                     }
@@ -75,9 +94,19 @@ class EncryptedFileTokenStore(
         return mutex.withLock {
             withContext(ioDispatcher) {
                 try {
+                    val storageDirectory = resolveStorageDirectory()
                     if (!storageDirectory.exists() && !storageDirectory.mkdirs()) {
                         return@withContext Err(StorageFailure(StorageFailureReason.DIRECTORY_CREATION_FAILED))
                     }
+
+                    val targetFile = File(
+                        storageDirectory,
+                        "kinetix_session.enc",
+                    )
+                    val tempFile = File(
+                        storageDirectory,
+                        "kinetix_session.enc.tmp",
+                    )
 
                     val payload = StoredSessionPayloadDto(
                         accessToken = session.accessToken,
@@ -115,6 +144,16 @@ class EncryptedFileTokenStore(
         return mutex.withLock {
             withContext(ioDispatcher) {
                 try {
+                    val storageDirectory = resolveStorageDirectory()
+                    val targetFile = File(
+                        storageDirectory,
+                        "kinetix_session.enc",
+                    )
+                    val tempFile = File(
+                        storageDirectory,
+                        "kinetix_session.enc.tmp",
+                    )
+
                     if (tempFile.exists()) {
                         tempFile.delete()
                     }

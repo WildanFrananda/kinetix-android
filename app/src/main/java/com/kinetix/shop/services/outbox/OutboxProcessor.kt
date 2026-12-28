@@ -43,6 +43,7 @@ import com.kinetix.shop.services.telemetry.AnalyticsTracker
 import com.kinetix.shop.services.telemetry.CrashReporter
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
@@ -206,6 +207,8 @@ class OutboxProcessor @Inject constructor(
                                 geocodedAt = dto.geocodedAt,
                             )
                         )
+                    } catch (exception: CancellationException) {
+                        throw exception
                     } catch (_: Exception) {
                     }
                     Ok(UnitSentinel)
@@ -365,6 +368,8 @@ class OutboxProcessor @Inject constructor(
             OutboxOperationType.PROFILE_UPDATE -> {
                 try {
                     profileCacheStore.withdrawOptimisticProfile(accountId)
+                } catch (exception: CancellationException) {
+                    throw exception
                 } catch (_: Exception) {
                 }
             }

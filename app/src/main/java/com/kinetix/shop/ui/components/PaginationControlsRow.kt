@@ -11,8 +11,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kinetix.shop.R
+import com.kinetix.shop.ui.theme.KinetixTheme
 
 @Composable
 fun PaginationControlsRow(
@@ -22,6 +24,9 @@ fun PaginationControlsRow(
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (totalPages <= 1) {
+        return
+    }
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -56,5 +61,18 @@ fun PaginationControlsRow(
                 text = stringResource(R.string.action_next),
             )
         }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Composable
+private fun PaginationControlsRowPreview() {
+    KinetixTheme {
+        PaginationControlsRow(
+            currentPage = 2,
+            totalPages = 5,
+            onPrevious = {},
+            onNext = {},
+        )
     }
 }

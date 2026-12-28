@@ -6,7 +6,9 @@ import com.kinetix.shop.core.result.Ok
 import com.kinetix.shop.core.result.Result
 import com.kinetix.shop.core.result.UnitSentinel
 import com.kinetix.shop.models.checkout.CheckoutInput
+import com.kinetix.shop.models.checkout.CheckoutQuote
 import com.kinetix.shop.models.checkout.PlacedOrder
+import com.kinetix.shop.models.checkout.ShippingServiceTier
 import com.kinetix.shop.models.checkout.UnfinishedCheckoutAttempt
 import com.kinetix.shop.models.checkout.WaitingRoomStatus
 import com.kinetix.shop.models.ids.IdempotencyKey
@@ -15,6 +17,10 @@ import com.kinetix.shop.repositories.checkout.CheckoutRepository
 
 class FakeCheckoutRepository : CheckoutRepository {
     var getUnfinishedHandler: suspend () -> Result<UnfinishedCheckoutAttempt?> = { Ok(null) }
+    var quoteCheckoutHandler: suspend (String, ShippingServiceTier?, String?) -> Result<CheckoutQuote> =
+        { _, _, _ ->
+            Err(NotFoundFailure("QUOTE_NOT_CONFIGURED"))
+        }
     var placeOrderHandler: suspend (CheckoutInput, String?) -> Result<PlacedOrder> = { _, _ ->
         Err(NotFoundFailure("NOT_CONFIGURED"))
     }
@@ -41,6 +47,7 @@ class FakeCheckoutRepository : CheckoutRepository {
         )
     }
 
+    val quoteCalls = mutableListOf<Triple<String, ShippingServiceTier?, String?>>()
     val placeOrderCalls = mutableListOf<Pair<CheckoutInput, String?>>()
     val retryCalls = mutableListOf<Pair<IdempotencyKey, String?>>()
     val discardCalls = mutableListOf<IdempotencyKey>()
@@ -48,6 +55,15 @@ class FakeCheckoutRepository : CheckoutRepository {
 
     override suspend fun getUnfinishedCheckout(): Result<UnfinishedCheckoutAttempt?> {
         return getUnfinishedHandler()
+    }
+
+    override suspend fun quoteCheckout(
+        shippingAddress: String,
+        shippingServiceTier: ShippingServiceTier?,
+        voucherCode: String?,
+    ): Result<CheckoutQuote> {
+        quoteCalls.add(Triple(shippingAddress, shippingServiceTier, voucherCode))
+        return quoteCheckoutHandler(shippingAddress, shippingServiceTier, voucherCode)
     }
 
     override suspend fun placeOrder(

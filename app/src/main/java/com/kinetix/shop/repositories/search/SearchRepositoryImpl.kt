@@ -63,8 +63,10 @@ class SearchRepositoryImpl @Inject constructor(
                     SearchHit(
                         sku = ProductSku(hit.id),
                         merchantPrincipalId = PrincipalId(hit.merchantId),
+                        merchantStoreName = hit.merchantStoreName?.trim()?.takeIf { it.isNotEmpty() },
                         title = hit.title,
                         description = hit.description,
+                        imageUrl = hit.imageUrl?.trim()?.takeIf { it.isNotEmpty() },
                         categories = hit.categories.map { CategorySlug(it) },
                         priceMinor = hit.priceMinor,
                         currency = hit.currency,

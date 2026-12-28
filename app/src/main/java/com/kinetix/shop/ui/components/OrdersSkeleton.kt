@@ -24,68 +24,72 @@ fun OrdersSkeleton(
     modifier: Modifier = Modifier,
 ) {
     val loadingDescription = stringResource(R.string.orders_loading_accessibility)
-    Column(
+    SkeletonPulseScope(
         modifier = modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {
                 contentDescription = loadingDescription
             },
-        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        repeat(3) {
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            repeat(3) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            SkeletonBox(
+                                modifier = Modifier
+                                    .width(176.dp)
+                                    .height(18.dp),
+                            )
+                            SkeletonBox(
+                                modifier = Modifier
+                                    .width(72.dp)
+                                    .height(22.dp),
+                            )
+                        }
                         SkeletonBox(
                             modifier = Modifier
-                                .width(176.dp)
-                                .height(18.dp),
+                                .width(196.dp)
+                                .height(14.dp),
                         )
                         SkeletonBox(
                             modifier = Modifier
-                                .width(72.dp)
-                                .height(22.dp),
+                                .fillMaxWidth()
+                                .height(14.dp),
                         )
-                    }
-                    SkeletonBox(
-                        modifier = Modifier
-                            .width(196.dp)
-                            .height(14.dp),
-                    )
-                    SkeletonBox(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(14.dp),
-                    )
-                    HorizontalDivider(
-                        thickness = 1.dp,
-                        color = MaterialTheme.colorScheme.outline,
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        SkeletonBox(
-                            modifier = Modifier
-                                .width(120.dp)
-                                .height(18.dp),
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.outline,
                         )
-                        SkeletonBox(
-                            modifier = Modifier
-                                .width(82.dp)
-                                .height(16.dp),
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            SkeletonBox(
+                                modifier = Modifier
+                                    .width(120.dp)
+                                    .height(18.dp),
+                            )
+                            SkeletonBox(
+                                modifier = Modifier
+                                    .width(82.dp)
+                                    .height(16.dp),
+                            )
+                        }
                     }
                 }
             }

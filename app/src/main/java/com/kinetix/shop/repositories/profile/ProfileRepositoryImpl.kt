@@ -25,6 +25,7 @@ import com.kinetix.shop.services.outbox.OutboxSyncScheduler
 import com.kinetix.shop.services.remote.IdentityApiService
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 
 @Singleton
 class ProfileRepositoryImpl @Inject constructor(
@@ -206,6 +207,8 @@ class ProfileRepositoryImpl @Inject constructor(
     ) {
         try {
             action()
+        } catch (exception: CancellationException) {
+            throw exception
         } catch (_: Exception) {
         }
     }
@@ -215,6 +218,8 @@ class ProfileRepositoryImpl @Inject constructor(
     ): T? {
         return try {
             query()
+        } catch (exception: CancellationException) {
+            throw exception
         } catch (_: Exception) {
             null
         }

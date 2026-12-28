@@ -55,7 +55,83 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun refreshProfile() {
-        startLoad()
+        val current = mutableState.value as? ProfileLoadedUiState
+        startLoad(preserveExistingContent = current != null)
+    }
+
+    fun onFullNameChanged(
+        value: String,
+    ) {
+        val current = mutableState.value as? ProfileLoadedUiState ?: return
+        mutableState.value = current.copy(
+            fullNameInput = value,
+            hasEditedForm = true,
+            savedBanner = false,
+            errorFailure = null,
+        )
+    }
+
+    fun onPhoneNumberChanged(
+        value: String,
+    ) {
+        val current = mutableState.value as? ProfileLoadedUiState ?: return
+        mutableState.value = current.copy(
+            phoneNumberInput = value,
+            hasEditedForm = true,
+            savedBanner = false,
+            errorFailure = null,
+        )
+    }
+
+    fun onStreetAddressChanged(
+        value: String,
+    ) {
+        val current = mutableState.value as? ProfileLoadedUiState ?: return
+        mutableState.value = current.copy(
+            streetAddressInput = value,
+            hasEditedForm = true,
+            savedBanner = false,
+            errorFailure = null,
+        )
+        scheduleForwardGeocode(
+            streetAddress = value,
+            city = current.cityInput,
+            postalCode = current.postalCodeInput,
+        )
+    }
+
+    fun onCityChanged(
+        value: String,
+    ) {
+        val current = mutableState.value as? ProfileLoadedUiState ?: return
+        mutableState.value = current.copy(
+            cityInput = value,
+            hasEditedForm = true,
+            savedBanner = false,
+            errorFailure = null,
+        )
+        scheduleForwardGeocode(
+            streetAddress = current.streetAddressInput,
+            city = value,
+            postalCode = current.postalCodeInput,
+        )
+    }
+
+    fun onPostalCodeChanged(
+        value: String,
+    ) {
+        val current = mutableState.value as? ProfileLoadedUiState ?: return
+        mutableState.value = current.copy(
+            postalCodeInput = value,
+            hasEditedForm = true,
+            savedBanner = false,
+            errorFailure = null,
+        )
+        scheduleForwardGeocode(
+            streetAddress = current.streetAddressInput,
+            city = current.cityInput,
+            postalCode = value,
+        )
     }
 
     fun onMapLocationSelected(
@@ -82,6 +158,10 @@ class ProfileViewModel @Inject constructor(
                 null
             }
             mutableState.value = latest.copy(
+                streetAddressInput = resolved?.streetAddress?.takeIf { it.isNotBlank() } ?: latest.streetAddressInput,
+                cityInput = resolved?.city?.takeIf { it.isNotBlank() } ?: latest.cityInput,
+                postalCodeInput = resolved?.postalCode?.takeIf { it.isNotBlank() } ?: latest.postalCodeInput,
+                hasEditedForm = if (resolved != null) true else latest.hasEditedForm,
                 selectedLatitude = latitude,
                 selectedLongitude = longitude,
                 isGeocodingMap = false,
@@ -100,9 +180,25 @@ class ProfileViewModel @Inject constructor(
         city: String,
         postalCode: String,
     ) {
-        if (mutableState.value !is ProfileLoadedUiState) {
-            return
-        }
+        val current = mutableState.value as? ProfileLoadedUiState ?: return
+        mutableState.value = current.copy(
+            streetAddressInput = streetAddress,
+            cityInput = city,
+            postalCodeInput = postalCode,
+            hasEditedForm = true,
+        )
+        scheduleForwardGeocode(
+            streetAddress = streetAddress,
+            city = city,
+            postalCode = postalCode,
+        )
+    }
+
+    private fun scheduleForwardGeocode(
+        streetAddress: String,
+        city: String,
+        postalCode: String,
+    ) {
         val signature = addressSignature(streetAddress, city, postalCode)
         if (signature != geocodedAddressSignature) {
             geocodedAddressSignature = null
@@ -173,6 +269,17 @@ class ProfileViewModel @Inject constructor(
         if (currentState.resolvedAddressFromMap != null) {
             mutableState.value = currentState.copy(resolvedAddressFromMap = null)
         }
+    }
+
+    fun saveProfile() {
+        val currentState = mutableState.value as? ProfileLoadedUiState ?: return
+        saveProfile(
+            fullNameInput = currentState.fullNameInput,
+            phoneNumberInput = currentState.phoneNumberInput,
+            streetAddressInput = currentState.streetAddressInput,
+            cityInput = currentState.cityInput,
+            postalCodeInput = currentState.postalCodeInput,
+        )
     }
 
     fun saveProfile(
@@ -308,15 +415,24 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    private fun startLoad() {
+    private fun startLoad(
+        preserveExistingContent: Boolean = false,
+    ) {
         loadJob?.cancel()
         val generation = ++operationGeneration
+        val existingBeforeLoad = mutableState.value as? ProfileLoadedUiState
+        if (preserveExistingContent && existingBeforeLoad != null) {
+            mutableState.value = existingBeforeLoad.copy(
+                isRefreshing = true,
+                errorFailure = null,
+            )
+        }
         loadJob = viewModelScope.launch {
             val cached = profileRepository.getCachedProfile()
             if (generation != operationGeneration) {
                 return@launch
             }
-            if (cached != null) {
+            if (cached != null && (!preserveExistingContent || existingBeforeLoad == null)) {
                 geocodedAddressSignature = if (cached.latitude != null && cached.longitude != null) {
                     addressSignature(cached.streetAddress, cached.city, cached.postalCode)
                 } else {
@@ -324,11 +440,12 @@ class ProfileViewModel @Inject constructor(
                 }
                 mutableState.value = ProfileLoadedUiState(
                     profile = cached,
+                    isRefreshing = true,
                     queuedOfflineBanner = !cached.isConfirmed,
                     selectedLatitude = cached.latitude,
                     selectedLongitude = cached.longitude,
                 )
-            } else {
+            } else if (!preserveExistingContent && existingBeforeLoad == null) {
                 mutableState.value = ProfileLoadingUiState
             }
 
@@ -337,32 +454,56 @@ class ProfileViewModel @Inject constructor(
                     if (generation != operationGeneration) {
                         return@launch
                     }
-                    geocodedAddressSignature = if (
-                        result.value.latitude != null &&
-                        result.value.longitude != null
-                    ) {
-                        addressSignature(
-                            result.value.streetAddress,
-                            result.value.city,
-                            result.value.postalCode,
+                    val currentLoaded = mutableState.value as? ProfileLoadedUiState
+                    val liveProfile = result.value
+                    val keepDraft = currentLoaded?.hasEditedForm == true
+                    if (!keepDraft) {
+                        geocodedAddressSignature = if (
+                            liveProfile.latitude != null &&
+                            liveProfile.longitude != null
+                        ) {
+                            addressSignature(
+                                liveProfile.streetAddress,
+                                liveProfile.city,
+                                liveProfile.postalCode,
+                            )
+                        } else {
+                            null
+                        }
+                    }
+                    mutableState.value = if (keepDraft) {
+                        currentLoaded.copy(
+                            profile = liveProfile,
+                            isRefreshing = false,
+                            queuedOfflineBanner = !liveProfile.isConfirmed,
+                            errorFailure = null,
                         )
                     } else {
-                        null
+                        ProfileLoadedUiState(
+                            profile = liveProfile,
+                            isRefreshing = false,
+                            queuedOfflineBanner = !liveProfile.isConfirmed,
+                            selectedLatitude = liveProfile.latitude,
+                            selectedLongitude = liveProfile.longitude,
+                        )
                     }
-                    mutableState.value = ProfileLoadedUiState(
-                        profile = result.value,
-                        queuedOfflineBanner = !result.value.isConfirmed,
-                        selectedLatitude = result.value.latitude,
-                        selectedLongitude = result.value.longitude,
-                    )
                 }
                 is Err -> {
                     if (generation != operationGeneration) {
                         return@launch
                     }
+                    val currentLoaded = mutableState.value as? ProfileLoadedUiState
                     if (result.failure is NotFoundFailure) {
                         geocodedAddressSignature = null
-                        mutableState.value = ProfileLoadedUiState(profile = null)
+                        mutableState.value = ProfileLoadedUiState(
+                            profile = null,
+                            isRefreshing = false,
+                        )
+                    } else if (currentLoaded != null) {
+                        mutableState.value = currentLoaded.copy(
+                            isRefreshing = false,
+                            errorFailure = if (preserveExistingContent) result.failure else currentLoaded.errorFailure,
+                        )
                     } else if (cached == null) {
                         mutableState.value = ProfileErrorUiState(failure = result.failure)
                     }

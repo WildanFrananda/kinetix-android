@@ -24,113 +24,117 @@ fun LiveTrackingSkeleton(
     modifier: Modifier = Modifier,
 ) {
     val loadingDescription = stringResource(R.string.tracking_loading_accessibility)
-    Column(
+    SkeletonPulseScope(
         modifier = modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {
                 contentDescription = loadingDescription
             },
-        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Card(
-            shape = MaterialTheme.shapes.medium,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        Column(
             modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Column(
+            Card(
+                shape = MaterialTheme.shapes.medium,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        SkeletonBox(
+                            modifier = Modifier
+                                .width(180.dp)
+                                .height(22.dp),
+                        )
+                        SkeletonBox(
+                            modifier = Modifier
+                                .width(88.dp)
+                                .height(24.dp),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        SkeletonBox(
+                            modifier = Modifier
+                                .width(148.dp)
+                                .height(24.dp),
+                        )
+                        SkeletonBox(
+                            modifier = Modifier
+                                .width(96.dp)
+                                .height(16.dp),
+                        )
+                    }
+                }
+            }
+
+            SkeletonBox(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .height(276.dp),
+            )
+
+            Card(
+                shape = MaterialTheme.shapes.medium,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     SkeletonBox(
                         modifier = Modifier
-                            .width(180.dp)
-                            .height(22.dp),
+                            .width(140.dp)
+                            .height(18.dp),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        SkeletonBox(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(68.dp),
+                        )
+                        SkeletonBox(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(68.dp),
+                        )
+                    }
+                    SkeletonBox(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(16.dp),
                     )
                     SkeletonBox(
                         modifier = Modifier
-                            .width(88.dp)
-                            .height(24.dp),
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    SkeletonBox(
-                        modifier = Modifier
-                            .width(148.dp)
-                            .height(24.dp),
-                    )
-                    SkeletonBox(
-                        modifier = Modifier
-                            .width(96.dp)
+                            .fillMaxWidth()
                             .height(16.dp),
                     )
                 }
-            }
-        }
-
-        SkeletonBox(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(276.dp),
-        )
-
-        Card(
-            shape = MaterialTheme.shapes.medium,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                SkeletonBox(
-                    modifier = Modifier
-                        .width(140.dp)
-                        .height(18.dp),
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    SkeletonBox(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(68.dp),
-                    )
-                    SkeletonBox(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(68.dp),
-                    )
-                }
-                SkeletonBox(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(16.dp),
-                )
-                SkeletonBox(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(16.dp),
-                )
             }
         }
     }

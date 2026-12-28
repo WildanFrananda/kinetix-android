@@ -2,6 +2,7 @@ package com.kinetix.shop.state.checkout
 
 import com.kinetix.shop.core.failure.Failure
 import com.kinetix.shop.models.cart.Cart
+import com.kinetix.shop.models.checkout.CheckoutQuote
 import com.kinetix.shop.models.checkout.ShippingServiceTier
 import com.kinetix.shop.models.checkout.UnfinishedCheckoutAttempt
 import com.kinetix.shop.models.checkout.WaitingRoomStatus
@@ -16,6 +17,16 @@ data class CheckoutReadyUiState(
     val unfinishedAttempt: UnfinishedCheckoutAttempt?,
     val isCheckoutEnabled: Boolean,
     val isWalletTopUpEnabled: Boolean,
+    val recipientNameInput: String = "",
+    val recipientPhoneInput: String = "",
+    val shippingAddressInput: String = "",
+    val selectedTier: ShippingServiceTier? = null,
+    val voucherCodeInput: String = "",
+    val voucherExcluded: Boolean = false,
+    val hasEditedForm: Boolean = false,
+    val quote: CheckoutQuote? = null,
+    val isQuoting: Boolean = false,
+    val quoteFailure: Failure? = null,
     val isSubmitting: Boolean = false,
     val isRefreshing: Boolean = false,
     val actionFailure: Failure? = null,
@@ -24,4 +35,10 @@ data class CheckoutReadyUiState(
     val botChallengeUrl: String? = null,
     val waitingRoomStatus: WaitingRoomStatus? = null,
     val waitingRoomCountdownSeconds: Int? = null,
-) : CheckoutUiState
+) : CheckoutUiState {
+    val isWalletSufficientForQuote: Boolean? = if (wallet != null && quote != null) {
+        wallet.availableBalance >= quote.finalTotal
+    } else {
+        null
+    }
+}

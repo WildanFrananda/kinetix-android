@@ -1,5 +1,7 @@
 package com.kinetix.shop.ui.components
 
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,25 +22,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.kinetix.shop.R
 import com.kinetix.shop.models.profile.ProfileMapStatusNotice
-import com.kinetix.shop.ui.theme.KinetixPalette
-import java.io.File
-import org.osmdroid.config.Configuration
+import com.kinetix.shop.ui.theme.LocalKinetixColors
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
@@ -57,74 +55,53 @@ fun DeliveryMapPicker(
     onRequestCurrentLocation: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
+    val extendedColors = LocalKinetixColors.current
+    val density = LocalDensity.current.density
     val latestOnSelect by rememberUpdatedState(onSelectCoordinates)
     val latestEnabled by rememberUpdatedState(enabled)
+    val markerRef = remember { arrayOfNulls<Marker>(1) }
 
-    val mapView = remember(context) {
-        val config = Configuration.getInstance()
-        config.userAgentValue = context.packageName
-        val tileDir = File(context.cacheDir, "osmdroid")
-        config.osmdroidBasePath = tileDir
-        config.osmdroidTileCache = File(tileDir, "tiles")
+    val pinAccentArgb = MaterialTheme.colorScheme.primary.toArgb()
+    val pinCenterArgb = MaterialTheme.colorScheme.onSurface.toArgb()
+    val pinRingArgb = MaterialTheme.colorScheme.background.toArgb()
 
-        MapView(context).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
-            setMultiTouchControls(true)
-            controller.setZoom(if (latitude != null && longitude != null) 16.0 else 12.0)
-            controller.setCenter(
-                GeoPoint(
-                    latitude ?: -6.2088,
-                    longitude ?: 106.8456,
-                )
-            )
-            overlays.add(
-                MapEventsOverlay(
-                    object : MapEventsReceiver {
-                        override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
-                            if (latestEnabled && p != null) {
-                                latestOnSelect(p.latitude, p.longitude)
-                                return true
-                            }
-                            return false
-                        }
+    val pinDrawable = remember(density, pinAccentArgb, pinCenterArgb, pinRingArgb) {
+        val outerSizePx = (26f * density).toInt().coerceAtLeast(26)
+        val innerInsetPx = (8f * density).toInt().coerceAtLeast(7)
+        val strokePx = (2f * density).toInt().coerceAtLeast(2)
 
-                        override fun longPressHelper(p: GeoPoint?): Boolean {
-                            return false
-                        }
-                    }
-                )
-            )
+        val outerCircle = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(pinAccentArgb)
+            setStroke(strokePx, pinRingArgb)
+            setSize(outerSizePx, outerSizePx)
+        }
+        val innerDot = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(pinCenterArgb)
+        }
+        LayerDrawable(arrayOf(outerCircle, innerDot)).apply {
+            setLayerInset(1, innerInsetPx, innerInsetPx, innerInsetPx, innerInsetPx)
+            setBounds(0, 0, outerSizePx, outerSizePx)
         }
     }
 
-    val marker = remember(mapView) {
-        Marker(mapView).apply {
-            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-        }
+    val coordinatesLabel = if (latitude != null && longitude != null) {
+        stringResource(
+            R.string.profile_map_coordinates_format,
+            latitude,
+            longitude,
+        )
+    } else {
+        stringResource(R.string.profile_map_no_pin)
     }
-
-    DisposableEffect(lifecycleOwner, mapView) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> mapView.onResume()
-                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
-                else -> Unit
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            mapView.onDetach()
-        }
-    }
+    val mapContentDescription = stringResource(R.string.profile_map_accessibility, coordinatesLabel)
 
     Card(
         shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier.fillMaxWidth(),
@@ -144,15 +121,7 @@ fun DeliveryMapPicker(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = if (latitude != null && longitude != null) {
-                        stringResource(
-                            R.string.profile_map_coordinates_format,
-                            latitude,
-                            longitude,
-                        )
-                    } else {
-                        stringResource(R.string.profile_map_no_pin)
-                    },
+                    text = coordinatesLabel,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary,
                 )
@@ -171,27 +140,70 @@ fun DeliveryMapPicker(
                     .clip(MaterialTheme.shapes.small)
                     .border(
                         width = 1.dp,
-                        color = MaterialTheme.colorScheme.outline,
+                        color = MaterialTheme.colorScheme.outlineVariant,
                         shape = MaterialTheme.shapes.small,
-                    ),
+                    )
+                    .semantics {
+                        contentDescription = mapContentDescription
+                    },
             ) {
-                AndroidView(
-                    factory = { mapView },
+                OsmdroidMapContainer(
+                    factory = { viewContext, tileProvider ->
+                        MapView(viewContext, tileProvider).apply {
+                            setTileSource(TileSourceFactory.MAPNIK)
+                            setMultiTouchControls(true)
+                            controller.setZoom(if (latitude != null && longitude != null) 16.0 else 12.0)
+                            controller.setCenter(
+                                GeoPoint(
+                                    latitude ?: -6.2088,
+                                    longitude ?: 106.8456,
+                                )
+                            )
+                            markerRef[0] = Marker(this).apply {
+                                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                                icon = pinDrawable
+                            }
+                            overlays.add(
+                                MapEventsOverlay(
+                                    object : MapEventsReceiver {
+                                        override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
+                                            if (latestEnabled && p != null) {
+                                                latestOnSelect(p.latitude, p.longitude)
+                                                return true
+                                            }
+                                            return false
+                                        }
+
+                                        override fun longPressHelper(p: GeoPoint?): Boolean {
+                                            return false
+                                        }
+                                    }
+                                )
+                            )
+                        }
+                    },
                     update = { view ->
-                        if (latitude != null && longitude != null) {
-                            val point = GeoPoint(latitude, longitude)
-                            marker.position = point
-                            if (!view.overlays.contains(marker)) {
-                                view.overlays.add(marker)
+                        val marker = markerRef[0]
+                        if (marker != null) {
+                            marker.icon = pinDrawable
+                            if (latitude != null && longitude != null) {
+                                val point = GeoPoint(latitude, longitude)
+                                marker.position = point
+                                if (!view.overlays.contains(marker)) {
+                                    view.overlays.add(marker)
+                                }
+                                if (view.zoomLevelDouble < 15.0) {
+                                    view.controller.setZoom(16.0)
+                                }
+                                view.controller.animateTo(point)
+                            } else {
+                                view.overlays.remove(marker)
                             }
-                            if (view.zoomLevelDouble < 15.0) {
-                                view.controller.setZoom(16.0)
-                            }
-                            view.controller.animateTo(point)
-                        } else {
-                            view.overlays.remove(marker)
                         }
                         view.invalidate()
+                    },
+                    onRelease = {
+                        markerRef[0] = null
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -201,7 +213,7 @@ fun DeliveryMapPicker(
                 Text(
                     text = stringResource(R.string.profile_map_geocoding),
                     style = MaterialTheme.typography.labelSmall,
-                    color = KinetixPalette.WarningAmber,
+                    color = extendedColors.warning,
                 )
             } else if (statusNotice != null) {
                 val noticeText = when (statusNotice) {
@@ -218,7 +230,7 @@ fun DeliveryMapPicker(
                     ProfileMapStatusNotice.PIN_UPDATED_FROM_ADDRESS,
                     ProfileMapStatusNotice.ADDRESS_UPDATED_FROM_PIN -> MaterialTheme.colorScheme.tertiary
                     ProfileMapStatusNotice.LOCATION_UNAVAILABLE,
-                    ProfileMapStatusNotice.PERMISSION_DENIED -> KinetixPalette.WarningAmber
+                    ProfileMapStatusNotice.PERMISSION_DENIED -> extendedColors.warning
                 }
                 Text(
                     text = noticeText,

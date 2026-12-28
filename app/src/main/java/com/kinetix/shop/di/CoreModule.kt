@@ -226,12 +226,13 @@ object CoreModule {
         json: Json,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
     ): TokenStore {
-        val storageDirectory = File(
-            context.noBackupFilesDir,
-            "kinetix_secure",
-        )
         return EncryptedFileTokenStore(
-            storageDirectory = storageDirectory,
+            storageDirectoryProvider = {
+                File(
+                    context.noBackupFilesDir,
+                    "kinetix_secure",
+                )
+            },
             cipher = cipher,
             json = json,
             ioDispatcher = ioDispatcher,

@@ -18,6 +18,7 @@ import com.kinetix.shop.models.ids.IdempotencyKey
 import com.kinetix.shop.models.ids.TopUpReference
 import com.kinetix.shop.models.transaction.PendingTransactionState
 import com.kinetix.shop.models.wallet.CreateTopUpInput
+import com.kinetix.shop.models.wallet.TopUpHistoryItem
 import com.kinetix.shop.models.wallet.TopUpPaymentMethod
 import com.kinetix.shop.models.wallet.TopUpPolicy
 import com.kinetix.shop.models.wallet.TopUpRecord
@@ -52,6 +53,7 @@ class WalletViewModel @Inject constructor(
 
     private var loadJob: Job? = null
     private var submitJob: Job? = null
+    private var historyJob: Job? = null
     private var pollingJob: Job? = null
     private var isScreenStarted: Boolean = false
     private var hasStoppedSinceStart: Boolean = false
@@ -94,6 +96,54 @@ class WalletViewModel @Inject constructor(
         val current = mutableState.value as? WalletLoadedUiState ?: return
         if (current.actionFailure != null) {
             mutableState.value = current.copy(actionFailure = null)
+        }
+    }
+
+    fun loadMoreTopUpHistory() {
+        val current = mutableState.value as? WalletLoadedUiState ?: return
+        if (!current.hasMoreHistory || current.isLoadingMoreHistory || historyJob?.isActive == true) {
+            return
+        }
+        val generation = stateGeneration
+        val nextPage = current.historyPage + 1
+        mutableState.value = current.copy(
+            isLoadingMoreHistory = true,
+            historyUnavailableFailure = null,
+        )
+        historyJob = viewModelScope.launch {
+            val result = walletRepository.listTopUpHistory(
+                page = nextPage,
+                pageSize = HISTORY_PAGE_SIZE,
+            )
+            if (generation != stateGeneration) {
+                return@launch
+            }
+            val latest = mutableState.value as? WalletLoadedUiState ?: return@launch
+            when (result) {
+                is Ok -> {
+                    val page = result.value
+                    val mergedHistory = mergeHistoryItems(latest.topUpHistory, page.items)
+                    mutableState.value = latest.copy(
+                        topUpHistory = mergedHistory,
+                        historyPage = page.page,
+                        hasMoreHistory = page.hasNextPage,
+                        isLoadingMoreHistory = false,
+                        historyUnavailableFailure = null,
+                    )
+                }
+
+                is Err -> {
+                    if (result.failure is ForbiddenFailure && result.failure.code == "CUSTOMER_ROLE_REQUIRED") {
+                        onScreenStopped()
+                        mutableState.value = WalletBuyerOnlyUiState
+                        return@launch
+                    }
+                    mutableState.value = latest.copy(
+                        isLoadingMoreHistory = false,
+                        historyUnavailableFailure = result.failure,
+                    )
+                }
+            }
         }
     }
 
@@ -288,6 +338,7 @@ class WalletViewModel @Inject constructor(
                     }
                     if (!record.status.shouldPoll) {
                         refreshPolicyOnly(generation)
+                        refreshHistoryFirstPage(generation)
                     }
                     ensurePollingIfNeeded()
                 }
@@ -360,6 +411,7 @@ class WalletViewModel @Inject constructor(
                         },
                     )
                     refreshPolicyOnly(generation)
+                    refreshHistoryFirstPage(generation)
                     ensurePollingIfNeeded()
                 }
 
@@ -598,11 +650,35 @@ class WalletViewModel @Inject constructor(
                         existingLiveByRef = existingLiveByRef,
                     )
 
+                    val historyResult = walletRepository.listTopUpHistory(
+                        page = 1,
+                        pageSize = HISTORY_PAGE_SIZE,
+                    )
+                    if (generation != stateGeneration) {
+                        return@launch
+                    }
+                    if (historyResult is Err &&
+                        historyResult.failure is ForbiddenFailure &&
+                        historyResult.failure.code == "CUSTOMER_ROLE_REQUIRED"
+                    ) {
+                        mutableState.value = WalletBuyerOnlyUiState
+                        return@launch
+                    }
+                    val loadedHistory = (historyResult as? Ok)?.value
+                    val historyItems = loadedHistory?.items ?: existingLoaded?.topUpHistory.orEmpty()
+                    val historyPage = loadedHistory?.page ?: existingLoaded?.historyPage ?: 1
+                    val hasMoreHistory = loadedHistory?.hasNextPage ?: existingLoaded?.hasMoreHistory ?: false
+                    val historyFailure = (historyResult as? Err)?.failure
+
                     mutableState.value = WalletLoadedUiState(
                         wallet = wallet,
                         policy = loadedPolicy,
                         policyUnavailableFailure = policyFailure,
                         trackedTopUps = mergedItems,
+                        topUpHistory = historyItems,
+                        historyPage = historyPage,
+                        hasMoreHistory = hasMoreHistory,
+                        historyUnavailableFailure = historyFailure,
                         isTopUpEnabled = featureFlagProvider.isWalletTopUpEnabled(),
                         isRefreshing = false,
                         ledgerUnavailableFailure = ledgerFailure,
@@ -986,6 +1062,49 @@ class WalletViewModel @Inject constructor(
         }
     }
 
+    private suspend fun refreshHistoryFirstPage(
+        generation: Long,
+    ) {
+        if (generation != stateGeneration) {
+            return
+        }
+        when (val result = walletRepository.listTopUpHistory(page = 1, pageSize = HISTORY_PAGE_SIZE)) {
+            is Ok -> {
+                if (generation != stateGeneration) {
+                    return
+                }
+                val latest = mutableState.value as? WalletLoadedUiState ?: return
+                val page = result.value
+                val merged = if (latest.historyPage > 1) {
+                    mergeHistoryItems(page.items, latest.topUpHistory)
+                } else {
+                    page.items
+                }
+                mutableState.value = latest.copy(
+                    topUpHistory = merged,
+                    hasMoreHistory = if (latest.historyPage > 1) latest.hasMoreHistory else page.hasNextPage,
+                    historyUnavailableFailure = null,
+                )
+            }
+
+            is Err -> Unit
+        }
+    }
+
+    private fun mergeHistoryItems(
+        primary: List<TopUpHistoryItem>,
+        secondary: List<TopUpHistoryItem>,
+    ): List<TopUpHistoryItem> {
+        val seen = linkedMapOf<String, TopUpHistoryItem>()
+        primary.forEach { seen[it.referenceNumber.value] = it }
+        secondary.forEach { item ->
+            if (!seen.containsKey(item.referenceNumber.value)) {
+                seen[item.referenceNumber.value] = item
+            }
+        }
+        return seen.values.toList()
+    }
+
     private fun parseWholeRupiah(
         raw: String,
     ): Long? {
@@ -1003,5 +1122,9 @@ class WalletViewModel @Inject constructor(
             return null
         }
         return stripped.toLongOrNull()
+    }
+
+    companion object {
+        private const val HISTORY_PAGE_SIZE = 20
     }
 }

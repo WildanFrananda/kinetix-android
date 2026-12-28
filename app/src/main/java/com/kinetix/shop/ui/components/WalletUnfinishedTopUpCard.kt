@@ -23,7 +23,7 @@ import com.kinetix.shop.R
 import com.kinetix.shop.core.format.LocaleFormatter
 import com.kinetix.shop.models.wallet.TopUpPaymentMethod
 import com.kinetix.shop.models.wallet.TrackedTopUpItem
-import com.kinetix.shop.ui.theme.KinetixPalette
+import com.kinetix.shop.ui.theme.LocalKinetixColors
 import java.math.BigDecimal
 
 @Composable
@@ -34,6 +34,7 @@ fun WalletUnfinishedTopUpCard(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val extendedColors = LocalKinetixColors.current
     val methodLabel = when (item.requestedPaymentMethod) {
         TopUpPaymentMethod.MIDTRANS_VA -> {
             val bankName = item.requestedBank?.wireName
@@ -50,7 +51,7 @@ fun WalletUnfinishedTopUpCard(
 
     Card(
         shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, KinetixPalette.WarningAmber),
+        border = BorderStroke(1.dp, extendedColors.warning),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
         ),
@@ -73,7 +74,7 @@ fun WalletUnfinishedTopUpCard(
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.SemiBold,
                     ),
-                    color = KinetixPalette.WarningAmber,
+                    color = extendedColors.warning,
                 )
 
                 val requestedAmount = item.requestedAmountRupiah
@@ -95,13 +96,13 @@ fun WalletUnfinishedTopUpCard(
             Text(
                 text = methodLabel,
                 style = MaterialTheme.typography.labelMedium,
-                color = KinetixPalette.TextSecondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
             Text(
                 text = stringResource(R.string.wallet_unfinished_message),
                 style = MaterialTheme.typography.bodySmall,
-                color = KinetixPalette.TextMuted,
+                color = extendedColors.textMuted,
             )
 
             Row(

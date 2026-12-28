@@ -9,6 +9,9 @@ import com.kinetix.shop.core.network.SafeApiCaller
 import com.kinetix.shop.core.result.Err
 import com.kinetix.shop.core.result.Ok
 import com.kinetix.shop.dto.review.CreatedProductReviewResponseDto
+import com.kinetix.shop.dto.review.MyOrderDriverRatingDto
+import com.kinetix.shop.dto.review.MyOrderProductReviewDto
+import com.kinetix.shop.dto.review.MyOrderReviewsResponseDto
 import com.kinetix.shop.dto.review.ProductReviewsResponseDto
 import com.kinetix.shop.dto.review.ReviewItemDto
 import com.kinetix.shop.fakes.FakeAnalyticsTracker
@@ -285,5 +288,55 @@ class ReviewRepositoryImplTest {
         assertTrue(refused.failure is ValidationFailure)
         assertEquals("UNPROCESSABLE_ENTITY", (refused.failure as ValidationFailure).code)
         assertEquals(1, outboxStore.allEntries().size)
+    }
+
+    @Test
+    fun syncsServerSubmittedReviewsForOrderAndFailsOpenToLocalStoreWhenOffline() = runTest {
+        val outboxStore = FakeOutboxStore()
+        val submittedStore = FakeSubmittedReviewStore()
+        var failNetwork = false
+        val apiService = FakeReviewApiService().apply {
+            getMyOrderReviewsHandler = { _, id ->
+                if (failNetwork) {
+                    throw IOException("offline")
+                }
+                Response.success(
+                    MyOrderReviewsResponseDto(
+                        orderId = id,
+                        productReviews = listOf(
+                            MyOrderProductReviewDto(
+                                id = "rev-prod-1",
+                                productId = "KOPI-1",
+                                merchantPrincipalId = "merch-1",
+                                rating = 5,
+                                comment = "Mantap",
+                                createdAt = "2026-12-28T00:00:00Z",
+                            )
+                        ),
+                        driverRating = MyOrderDriverRatingDto(
+                            id = "rev-drv-1",
+                            driverPrincipalId = "drv-1",
+                            rating = 4,
+                            comment = "Cepat",
+                            createdAt = "2026-12-28T00:00:00Z",
+                        ),
+                    )
+                )
+            }
+        }
+        val repository = createRepository(
+            apiService = apiService,
+            outboxStore = outboxStore,
+            submittedStore = submittedStore,
+            scheduler = FakeOutboxSyncScheduler(),
+        )
+
+        val synced = (repository.syncMyOrderReviews(OrderId(orderUuid)) as Ok).value
+        assertEquals(2, synced.size)
+        assertEquals(2, submittedStore.allRecords().size)
+
+        failNetwork = true
+        val offlineFallback = (repository.syncMyOrderReviews(OrderId(orderUuid)) as Ok).value
+        assertEquals(2, offlineFallback.size)
     }
 }

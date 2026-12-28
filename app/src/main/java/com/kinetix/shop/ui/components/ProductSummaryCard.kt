@@ -25,13 +25,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kinetix.shop.R
 import com.kinetix.shop.core.format.LocaleFormatter
 import com.kinetix.shop.models.catalog.ProductSummary
 import com.kinetix.shop.models.catalog.StockStatus
-import com.kinetix.shop.ui.theme.KinetixPalette
+import com.kinetix.shop.models.ids.CategorySlug
+import com.kinetix.shop.models.ids.PrincipalId
+import com.kinetix.shop.models.ids.ProductSku
+import com.kinetix.shop.ui.theme.KinetixTheme
+import com.kinetix.shop.ui.theme.LocalKinetixColors
 
 @Composable
 fun ProductSummaryCard(
@@ -39,9 +44,10 @@ fun ProductSummaryCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val extendedColors = LocalKinetixColors.current
     Card(
         shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
         ),
@@ -69,7 +75,7 @@ fun ProductSummaryCard(
                     fontSize = 10.sp,
                     letterSpacing = 0.8.sp,
                 ),
-                color = KinetixPalette.TextMuted,
+                color = extendedColors.textMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -87,6 +93,17 @@ fun ProductSummaryCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            val storeName = item.merchantStoreName
+            if (!storeName.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                    text = storeName,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = extendedColors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Spacer(
                 modifier = Modifier.height(8.dp),
             )
@@ -120,7 +137,7 @@ fun ProductSummaryCard(
             val stockColor = when (item.stockStatus) {
                 StockStatus.IN_STOCK -> MaterialTheme.colorScheme.tertiary
                 StockStatus.OUT_OF_STOCK -> MaterialTheme.colorScheme.error
-                StockStatus.UNKNOWN -> KinetixPalette.WarningAmber
+                StockStatus.UNKNOWN -> extendedColors.warning
             }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -135,11 +152,36 @@ fun ProductSummaryCard(
                 Text(
                     text = stockLabel,
                     style = MaterialTheme.typography.labelSmall,
-                    color = KinetixPalette.TextSecondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Composable
+private fun ProductSummaryCardPreview() {
+    KinetixTheme {
+        ProductSummaryCard(
+            item = ProductSummary(
+                id = 1L,
+                sku = ProductSku("SKU-AUDIO-1"),
+                title = "Studio Monitor Headphones",
+                categoryName = "Audio",
+                categorySlug = CategorySlug("audio"),
+                price = "890000",
+                currency = "IDR",
+                imageUrl = "",
+                merchantPrincipalId = PrincipalId("merchant-1"),
+                merchantStoreName = "Kinetix Sound Lab",
+                weightGrams = 350,
+                availableStock = 14,
+                stockStatus = StockStatus.IN_STOCK,
+            ),
+            onClick = {},
+        )
     }
 }

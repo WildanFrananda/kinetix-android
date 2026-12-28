@@ -18,4 +18,16 @@ data class DeliveryProfile(
     val isConfirmed: Boolean = true,
     val dataOrigin: DataOrigin = DataOrigin.LIVE,
     val cachedAtEpochSeconds: Long? = null,
-)
+) {
+    val formattedAddressSummary: String = buildString {
+        val parts = arrayOf(streetAddress.trim(), city.trim(), postalCode.trim())
+        for (part in parts) {
+            if (part.isNotEmpty()) {
+                if (isNotEmpty()) {
+                    append(", ")
+                }
+                append(part)
+            }
+        }
+    }
+}

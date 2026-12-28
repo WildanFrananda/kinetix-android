@@ -6,9 +6,13 @@ import com.kinetix.shop.dto.tracking.EventSocketPingCommandDto
 import com.kinetix.shop.dto.tracking.EventSocketSubscribeAckDataDto
 import com.kinetix.shop.dto.tracking.EventSocketSubscribeCommandDto
 import com.kinetix.shop.dto.tracking.EventSocketSubscribeDataDto
+import com.kinetix.shop.dto.tracking.OrderStatusUpdatedPayloadDto
 import com.kinetix.shop.models.ids.OrderId
 import com.kinetix.shop.models.ids.OrderNumber
+import com.kinetix.shop.models.ids.PrincipalId
 import com.kinetix.shop.models.tracking.CourierLocationUpdate
+import com.kinetix.shop.models.tracking.OrderDeliveryMilestone
+import com.kinetix.shop.models.tracking.OrderStatusUpdateEvent
 import java.time.Instant
 import java.time.format.DateTimeParseException
 import javax.inject.Inject
@@ -93,6 +97,8 @@ class EventSocketFrameParser @Inject constructor(
             "command.error" -> parseErrorFrame(envelope)
 
             "courier.location.updated" -> parseLocationFrame(envelope)
+
+            "order.status.updated" -> parseOrderStatusFrame(envelope)
 
             else -> EventSocketUnknownFrame(
                 event = envelope.event,
@@ -187,6 +193,43 @@ class EventSocketFrameParser @Inject constructor(
                 speedKmh = payload.speedKmh?.takeIf { it.isFinite() && it >= 0.0 },
                 recordedAt = normalizedRecordedAt,
                 recordedAtEpochMillis = parsedEpochMillis,
+            ),
+        )
+    }
+
+    private fun parseOrderStatusFrame(
+        envelope: EventSocketInboundEnvelopeDto,
+    ): EventSocketOrderStatusFrame? {
+        val rawData = envelope.data ?: return null
+        val payload = try {
+            json.decodeFromJsonElement<OrderStatusUpdatedPayloadDto>(rawData)
+        } catch (_: Exception) {
+            return null
+        }
+
+        val rawOrderNumber = payload.orderNumber?.trim()?.takeIf { it.isNotEmpty() }
+            ?: envelope.orderId?.trim()?.takeIf { it.isNotEmpty() }
+            ?: return null
+
+        val milestone = OrderDeliveryMilestone.fromWire(payload.milestone ?: payload.status)
+        val sequence = payload.eventSequence ?: envelope.sequence
+        val occurredAt = envelope.occurredAt?.trim()?.takeIf { it.isNotEmpty() }
+            ?: payload.deliveredAt?.trim()?.takeIf { it.isNotEmpty() }
+            ?: payload.assignedAt?.trim()?.takeIf { it.isNotEmpty() }
+        val eventId = envelope.eventId?.trim()?.takeIf { it.isNotEmpty() }
+            ?: "${rawOrderNumber}:${milestone.name}:${sequence ?: occurredAt.orEmpty()}"
+
+        return EventSocketOrderStatusFrame(
+            statusUpdate = OrderStatusUpdateEvent(
+                eventId = eventId,
+                orderNumber = OrderNumber(rawOrderNumber),
+                awbNumber = payload.awbNumber?.trim()?.takeIf { it.isNotEmpty() },
+                milestone = milestone,
+                courierPrincipalId = payload.courierPrincipalId?.trim()?.takeIf { it.isNotEmpty() }?.let { PrincipalId(it) },
+                assignedAt = payload.assignedAt?.trim()?.takeIf { it.isNotEmpty() },
+                deliveredAt = payload.deliveredAt?.trim()?.takeIf { it.isNotEmpty() },
+                occurredAt = occurredAt,
+                sequence = sequence,
             ),
         )
     }

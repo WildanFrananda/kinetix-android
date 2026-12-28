@@ -22,12 +22,15 @@ fun SearchSkeleton(
     modifier: Modifier = Modifier,
 ) {
     val loadingLabel = stringResource(R.string.search_loading_accessibility)
-    Column(
+    SkeletonPulseScope(
         modifier = modifier
             .fillMaxWidth()
             .semantics { contentDescription = loadingLabel },
-        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
         SkeletonBox(
             modifier = Modifier
                 .fillMaxWidth(0.35f)
@@ -64,6 +67,7 @@ fun SearchSkeleton(
                     )
                 }
             }
+        }
         }
     }
 }

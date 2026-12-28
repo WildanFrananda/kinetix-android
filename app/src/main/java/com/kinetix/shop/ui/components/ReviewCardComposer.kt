@@ -29,7 +29,7 @@ import com.kinetix.shop.core.config.NetworkPolicy
 import com.kinetix.shop.models.review.ReviewSyncStatus
 import com.kinetix.shop.models.review.SubmittedReviewRecord
 import com.kinetix.shop.state.review.ReviewDraftState
-import com.kinetix.shop.ui.theme.KinetixPalette
+import com.kinetix.shop.ui.theme.LocalKinetixColors
 
 @Composable
 fun ReviewCardComposer(
@@ -43,9 +43,10 @@ fun ReviewCardComposer(
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val extendedColors = LocalKinetixColors.current
     Card(
         shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
         ),
@@ -84,7 +85,7 @@ fun ReviewCardComposer(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFeatureSettings = "tnum",
                             ),
-                            color = KinetixPalette.TextMuted,
+                            color = extendedColors.textMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -94,11 +95,11 @@ fun ReviewCardComposer(
                 if (record != null) {
                     val (badgeTextRes, badgeColor) = when (record.syncStatus) {
                         ReviewSyncStatus.CONFIRMED ->
-                            R.string.review_status_confirmed_badge to KinetixPalette.SuccessMint
+                            R.string.review_status_confirmed_badge to extendedColors.success
                         ReviewSyncStatus.QUEUED ->
-                            R.string.review_status_queued_badge to KinetixPalette.WarningAmber
+                            R.string.review_status_queued_badge to extendedColors.warning
                         ReviewSyncStatus.FAILED_PERMANENT ->
-                            R.string.review_status_failed_badge to KinetixPalette.DangerRed
+                            R.string.review_status_failed_badge to MaterialTheme.colorScheme.error
                     }
                     Surface(
                         shape = MaterialTheme.shapes.extraSmall,
@@ -130,7 +131,7 @@ fun ReviewCardComposer(
                         Text(
                             text = savedComment,
                             style = MaterialTheme.typography.bodySmall,
-                            color = KinetixPalette.TextSecondary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
 
@@ -149,7 +150,7 @@ fun ReviewCardComposer(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFeatureSettings = "tnum",
                             ),
-                            color = KinetixPalette.TextMuted,
+                            color = extendedColors.textMuted,
                         )
                     }
                 }
@@ -166,14 +167,14 @@ fun ReviewCardComposer(
                         Text(
                             text = savedComment,
                             style = MaterialTheme.typography.bodySmall,
-                            color = KinetixPalette.TextSecondary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
 
                     Text(
                         text = stringResource(R.string.review_status_queued_helper),
                         style = MaterialTheme.typography.labelSmall,
-                        color = KinetixPalette.TextMuted,
+                        color = extendedColors.textMuted,
                     )
                 }
 
@@ -182,7 +183,7 @@ fun ReviewCardComposer(
                     if (record?.syncStatus == ReviewSyncStatus.FAILED_PERMANENT) {
                         Surface(
                             shape = MaterialTheme.shapes.extraSmall,
-                            border = BorderStroke(1.dp, KinetixPalette.DangerRed),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                             color = MaterialTheme.colorScheme.errorContainer,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -212,7 +213,7 @@ fun ReviewCardComposer(
                             Text(
                                 text = stringResource(R.string.review_comment_placeholder),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = KinetixPalette.TextMuted,
+                                color = extendedColors.textMuted,
                             )
                         },
                         supportingText = {
@@ -229,7 +230,7 @@ fun ReviewCardComposer(
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFeatureSettings = "tnum",
                                     ),
-                                    color = KinetixPalette.TextMuted,
+                                    color = extendedColors.textMuted,
                                 )
                             }
                         },
@@ -242,7 +243,7 @@ fun ReviewCardComposer(
                             focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                             focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                             focusedTextColor = MaterialTheme.colorScheme.onSurface,
                             unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
                         ),

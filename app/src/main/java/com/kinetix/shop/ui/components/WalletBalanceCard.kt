@@ -13,11 +13,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kinetix.shop.R
 import com.kinetix.shop.core.format.LocaleFormatter
+import com.kinetix.shop.models.ids.PrincipalId
 import com.kinetix.shop.models.wallet.CustomerWallet
-import com.kinetix.shop.ui.theme.KinetixPalette
+import com.kinetix.shop.ui.theme.KinetixTheme
+import com.kinetix.shop.ui.theme.LocalKinetixColors
 import java.math.BigDecimal
 
 @Composable
@@ -25,9 +28,10 @@ fun WalletBalanceCard(
     wallet: CustomerWallet,
     modifier: Modifier = Modifier,
 ) {
+    val extendedColors = LocalKinetixColors.current
     Card(
         shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
         ),
@@ -43,7 +47,7 @@ fun WalletBalanceCard(
             Text(
                 text = stringResource(R.string.wallet_available_balance_label),
                 style = MaterialTheme.typography.labelMedium,
-                color = KinetixPalette.TextMuted,
+                color = extendedColors.textMuted,
             )
 
             Text(
@@ -70,7 +74,7 @@ fun WalletBalanceCard(
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontFeatureSettings = "tnum",
                     ),
-                    color = KinetixPalette.TextSecondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
@@ -81,8 +85,25 @@ fun WalletBalanceCard(
                     stringResource(R.string.wallet_not_funded_hint)
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = KinetixPalette.TextMuted,
+                color = extendedColors.textMuted,
             )
         }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Composable
+private fun WalletBalanceCardPreview() {
+    KinetixTheme {
+        WalletBalanceCard(
+            wallet = CustomerWallet(
+                id = 1L,
+                ownerPrincipalId = PrincipalId("buyer-preview"),
+                exists = true,
+                availableBalance = BigDecimal("450000"),
+                heldOrPendingBalance = BigDecimal("50000"),
+                currency = "IDR",
+            ),
+        )
     }
 }

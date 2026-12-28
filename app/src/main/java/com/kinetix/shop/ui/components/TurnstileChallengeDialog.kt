@@ -20,15 +20,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
-import com.kinetix.shop.R
 import androidx.core.net.toUri
+import com.kinetix.shop.R
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -37,16 +40,25 @@ fun TurnstileChallengeDialog(
     onToken: (String) -> Unit,
     onError: () -> Unit,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val allowedHost = remember(challengeUrl) { challengeUrl.toUri().host.orEmpty().lowercase() }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
+    val latestOnToken by rememberUpdatedState(onToken)
+    val latestOnError by rememberUpdatedState(onError)
+
+    DisposableEffect(mainHandler) {
+        onDispose {
+            mainHandler.removeCallbacksAndMessages(null)
+        }
+    }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = MaterialTheme.shapes.medium,
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 4.dp,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = modifier.fillMaxWidth(),
         ) {
             Column(
                 modifier = Modifier
@@ -91,7 +103,8 @@ fun TurnstileChallengeDialog(
                                     if (scheme != "https") {
                                         return true
                                     }
-                                    val isChallenge = host == "challenges.cloudflare.com" || host.endsWith(".cloudflare.com")
+                                    val isChallenge = host == "challenges.cloudflare.com" ||
+                                        host.endsWith(".cloudflare.com")
                                     val isBase = allowedHost.isNotEmpty() && host == allowedHost
                                     return !(isChallenge || isBase)
                                 }
@@ -102,7 +115,7 @@ fun TurnstileChallengeDialog(
                                     error: WebResourceError?,
                                 ) {
                                     if (request?.isForMainFrame == true) {
-                                        mainHandler.post { onError() }
+                                        mainHandler.post { latestOnError() }
                                     }
                                 }
 
@@ -112,23 +125,29 @@ fun TurnstileChallengeDialog(
                                     errorResponse: WebResourceResponse?,
                                 ) {
                                     if (request?.isForMainFrame == true) {
-                                        mainHandler.post { onError() }
+                                        mainHandler.post { latestOnError() }
                                     }
                                 }
                             }
                             addJavascriptInterface(
                                 TurnstileJsBridge(
                                     onTokenReceived = { token ->
-                                        mainHandler.post { onToken(token) }
+                                        mainHandler.post { latestOnToken(token) }
                                     },
                                     onChallengeFailed = {
-                                        mainHandler.post { onError() }
+                                        mainHandler.post { latestOnError() }
                                     },
                                 ),
                                 "TurnstileBridge",
                             )
                             loadUrl(challengeUrl)
                         }
+                    },
+                    onRelease = { webView ->
+                        mainHandler.removeCallbacksAndMessages(null)
+                        webView.removeJavascriptInterface("TurnstileBridge")
+                        webView.stopLoading()
+                        webView.destroy()
                     },
                     modifier = Modifier
                         .fillMaxWidth()

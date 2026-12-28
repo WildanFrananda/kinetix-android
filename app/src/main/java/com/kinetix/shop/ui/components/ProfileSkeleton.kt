@@ -18,52 +18,54 @@ import androidx.compose.ui.unit.dp
 fun ProfileSkeleton(
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Card(
-            shape = MaterialTheme.shapes.medium,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    SkeletonPulseScope(modifier = modifier.fillMaxWidth()) {
+        Column(
             modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            Card(
+                shape = MaterialTheme.shapes.medium,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                modifier = Modifier.fillMaxWidth(),
             ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SkeletonBox(
+                        modifier = Modifier
+                            .fillMaxWidth(0.6f)
+                            .height(18.dp),
+                    )
+                    SkeletonBox(
+                        modifier = Modifier
+                            .fillMaxWidth(0.8f)
+                            .height(12.dp),
+                    )
+                }
+            }
+            repeat(5) {
                 SkeletonBox(
                     modifier = Modifier
-                        .fillMaxWidth(0.6f)
-                        .height(18.dp),
-                )
-                SkeletonBox(
-                    modifier = Modifier
-                        .fillMaxWidth(0.8f)
-                        .height(12.dp),
+                        .fillMaxWidth()
+                        .height(52.dp),
                 )
             }
-        }
-        repeat(5) {
+            Spacer(modifier = Modifier.height(4.dp))
             SkeletonBox(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
+                    .height(44.dp),
+            )
+            SkeletonBox(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp),
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
-        SkeletonBox(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(44.dp),
-        )
-        SkeletonBox(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(44.dp),
-        )
     }
 }

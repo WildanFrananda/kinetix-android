@@ -35,6 +35,7 @@ class HomeCatalogViewModel @Inject constructor(
         loadPage(
             categorySlug = null,
             page = 1,
+            showSkeleton = true,
         )
     }
 
@@ -45,13 +46,16 @@ class HomeCatalogViewModel @Inject constructor(
         loadPage(
             categorySlug = activeCategorySlug,
             page = 1,
+            showSkeleton = true,
         )
     }
 
     fun refresh() {
+        val showSkeleton = mutableState.value !is HomeCatalogLoadedUiState
         loadPage(
             categorySlug = activeCategorySlug,
             page = 1,
+            showSkeleton = showSkeleton,
         )
     }
 
@@ -59,27 +63,41 @@ class HomeCatalogViewModel @Inject constructor(
         categorySlug: CategorySlug?,
     ) {
         activeCategorySlug = categorySlug
+        val showSkeleton = mutableState.value !is HomeCatalogLoadedUiState
         loadPage(
             categorySlug = categorySlug,
             page = 1,
+            showSkeleton = showSkeleton,
         )
     }
 
     fun goToPage(
         page: Int,
     ) {
+        val showSkeleton = mutableState.value !is HomeCatalogLoadedUiState
         loadPage(
             categorySlug = activeCategorySlug,
             page = page.coerceAtLeast(1),
+            showSkeleton = showSkeleton,
         )
     }
 
     private fun loadPage(
         categorySlug: CategorySlug?,
         page: Int,
+        showSkeleton: Boolean,
     ) {
         loadJob?.cancel()
-        mutableState.value = HomeCatalogLoadingUiState
+        val existingLoaded = mutableState.value as? HomeCatalogLoadedUiState
+        if (showSkeleton || existingLoaded == null) {
+            mutableState.value = HomeCatalogLoadingUiState
+        } else {
+            mutableState.value = existingLoaded.copy(
+                selectedCategorySlug = categorySlug,
+                isRefreshing = true,
+                refreshFailure = null,
+            )
+        }
         loadJob = viewModelScope.launch {
             val categoriesDeferred = if (cachedCategories.isEmpty()) {
                 async { catalogRepository.listCategories() }
@@ -112,12 +130,21 @@ class HomeCatalogViewModel @Inject constructor(
                         selectedCategorySlug = categorySlug,
                         productPage = prodResult.value,
                         categoriesUnavailable = categoriesUnavailable,
+                        isRefreshing = false,
+                        refreshFailure = null,
                     )
                 }
                 is Err -> {
-                    mutableState.value = HomeCatalogErrorUiState(
-                        failure = prodResult.failure,
-                    )
+                    if (existingLoaded != null && !showSkeleton) {
+                        mutableState.value = existingLoaded.copy(
+                            isRefreshing = false,
+                            refreshFailure = prodResult.failure,
+                        )
+                    } else {
+                        mutableState.value = HomeCatalogErrorUiState(
+                            failure = prodResult.failure,
+                        )
+                    }
                 }
             }
         }

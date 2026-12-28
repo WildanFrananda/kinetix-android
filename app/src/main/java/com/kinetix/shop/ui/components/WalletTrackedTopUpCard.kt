@@ -40,7 +40,7 @@ import com.kinetix.shop.core.format.LocaleFormatter
 import com.kinetix.shop.models.wallet.TopUpPaymentMethod
 import com.kinetix.shop.models.wallet.TopUpStatus
 import com.kinetix.shop.models.wallet.TrackedTopUpItem
-import com.kinetix.shop.ui.theme.KinetixPalette
+import com.kinetix.shop.ui.theme.LocalKinetixColors
 import java.math.BigDecimal
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -55,6 +55,7 @@ fun WalletTrackedTopUpCard(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val extendedColors = LocalKinetixColors.current
     var copiedVaNumber by remember(item.referenceNumber?.value) { mutableStateOf(false) }
 
     val live = item.liveRecord
@@ -79,13 +80,13 @@ fun WalletTrackedTopUpCard(
     }
 
     val (statusLabelRes, statusColor) = when (effectiveStatus) {
-        TopUpStatus.PENDING -> R.string.wallet_status_pending to KinetixPalette.WarningAmber
-        TopUpStatus.SUCCESS -> R.string.wallet_status_success to KinetixPalette.SuccessMint
-        TopUpStatus.CANCELLED -> R.string.wallet_status_cancelled to KinetixPalette.TextMuted
-        TopUpStatus.FAILED -> R.string.wallet_status_failed to KinetixPalette.DangerRed
-        TopUpStatus.EXPIRED -> R.string.wallet_status_expired to KinetixPalette.TextMuted
-        TopUpStatus.NEEDS_ATTENTION -> R.string.wallet_status_needs_attention to KinetixPalette.InfoBlue
-        TopUpStatus.UNKNOWN -> R.string.wallet_status_unknown to KinetixPalette.TextMuted
+        TopUpStatus.PENDING -> R.string.wallet_status_pending to extendedColors.warning
+        TopUpStatus.SUCCESS -> R.string.wallet_status_success to extendedColors.success
+        TopUpStatus.CANCELLED -> R.string.wallet_status_cancelled to extendedColors.textMuted
+        TopUpStatus.FAILED -> R.string.wallet_status_failed to MaterialTheme.colorScheme.error
+        TopUpStatus.EXPIRED -> R.string.wallet_status_expired to extendedColors.textMuted
+        TopUpStatus.NEEDS_ATTENTION -> R.string.wallet_status_needs_attention to extendedColors.info
+        TopUpStatus.UNKNOWN -> R.string.wallet_status_unknown to extendedColors.textMuted
     }
 
     val cardBorderColor = if (isHighlighted) {
@@ -132,7 +133,7 @@ fun WalletTrackedTopUpCard(
                             Text(
                                 text = stringResource(R.string.wallet_total_to_pay_label),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = KinetixPalette.TextMuted,
+                                color = extendedColors.textMuted,
                             )
                         }
                         Text(
@@ -185,7 +186,7 @@ fun WalletTrackedTopUpCard(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFeatureSettings = "tnum",
                             ),
-                            color = KinetixPalette.TextSecondary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
                             text = stringResource(
@@ -198,7 +199,7 @@ fun WalletTrackedTopUpCard(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFeatureSettings = "tnum",
                             ),
-                            color = KinetixPalette.TextMuted,
+                            color = extendedColors.textMuted,
                         )
                     }
                 }
@@ -211,7 +212,7 @@ fun WalletTrackedTopUpCard(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = KinetixPalette.TextMuted,
+                    color = extendedColors.textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -233,7 +234,7 @@ fun WalletTrackedTopUpCard(
                         Text(
                             text = stringResource(R.string.wallet_status_not_checked_notice),
                             style = MaterialTheme.typography.bodySmall,
-                            color = KinetixPalette.TextSecondary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(12.dp),
                         )
                     }
@@ -254,7 +255,7 @@ fun WalletTrackedTopUpCard(
                             Text(
                                 text = stringResource(R.string.wallet_va_number_label),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = KinetixPalette.TextMuted,
+                                color = extendedColors.textMuted,
                             )
 
                             Row(
@@ -297,7 +298,7 @@ fun WalletTrackedTopUpCard(
                                         },
                                         style = MaterialTheme.typography.labelMedium,
                                         color = if (copiedVaNumber) {
-                                            KinetixPalette.SuccessMint
+                                            extendedColors.success
                                         } else {
                                             MaterialTheme.colorScheme.onSurface
                                         },
@@ -311,7 +312,7 @@ fun WalletTrackedTopUpCard(
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFeatureSettings = "tnum",
                                     ),
-                                    color = KinetixPalette.TextMuted,
+                                    color = extendedColors.textMuted,
                                 )
                             }
                         }
@@ -333,14 +334,14 @@ fun WalletTrackedTopUpCard(
                             Text(
                                 text = stringResource(R.string.wallet_qris_label),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = KinetixPalette.TextSecondary,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.fillMaxWidth(),
                             )
 
                             if (sanitizedQrUrl != null) {
                                 Surface(
                                     shape = MaterialTheme.shapes.small,
-                                    color = KinetixPalette.Tile,
+                                    color = extendedColors.tile,
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                                 ) {
                                     Box(
@@ -359,7 +360,7 @@ fun WalletTrackedTopUpCard(
                                 Text(
                                     text = stringResource(R.string.wallet_qris_unavailable),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = KinetixPalette.WarningAmber,
+                                    color = extendedColors.warning,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             }
@@ -370,7 +371,7 @@ fun WalletTrackedTopUpCard(
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFeatureSettings = "tnum",
                                     ),
-                                    color = KinetixPalette.TextMuted,
+                                    color = extendedColors.textMuted,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             }
@@ -379,14 +380,14 @@ fun WalletTrackedTopUpCard(
                 } else {
                     Surface(
                         shape = MaterialTheme.shapes.small,
-                        border = BorderStroke(1.dp, KinetixPalette.WarningAmber),
+                        border = BorderStroke(1.dp, extendedColors.warning),
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
                             text = stringResource(R.string.wallet_instructions_pending_notice),
                             style = MaterialTheme.typography.bodySmall,
-                            color = KinetixPalette.TextSecondary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(12.dp),
                         )
                     }
@@ -445,7 +446,7 @@ fun WalletTrackedTopUpCard(
                 Text(
                     text = stringResource(R.string.wallet_needs_attention_notice),
                     style = MaterialTheme.typography.bodySmall,
-                    color = KinetixPalette.InfoBlue,
+                    color = extendedColors.info,
                 )
             }
         }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -21,7 +22,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kinetix.shop.R
@@ -49,9 +50,18 @@ import com.kinetix.shop.state.search.SearchIdleUiState
 import com.kinetix.shop.state.search.SearchLoadedUiState
 import com.kinetix.shop.state.search.SearchLoadingUiState
 import com.kinetix.shop.ui.components.ErrorBannerBlock
+import com.kinetix.shop.ui.components.PaginationControlsRow
+import com.kinetix.shop.ui.components.ProductImageBox
 import com.kinetix.shop.ui.components.SearchSkeleton
-import com.kinetix.shop.ui.theme.KinetixPalette
+import com.kinetix.shop.ui.theme.LocalKinetixColors
 import com.kinetix.shop.viewmodels.search.SearchViewModel
+
+private val SearchSortOptions: List<Pair<String?, Int>> = listOf(
+    null to R.string.search_sort_relevance,
+    "price_asc" to R.string.search_sort_price_asc,
+    "price_desc" to R.string.search_sort_price_desc,
+    "newest" to R.string.search_sort_newest,
+)
 
 @Composable
 fun SearchScreen(
@@ -60,6 +70,7 @@ fun SearchScreen(
     onSelectProduct: (ProductSku) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val extendedColors = LocalKinetixColors.current
     var queryInput by rememberSaveable { mutableStateOf(initialQuery) }
 
     val chipColors = FilterChipDefaults.filterChipColors(
@@ -104,6 +115,9 @@ fun SearchScreen(
                 onClick = {
                     viewModel.executeSearch(query = queryInput)
                 },
+                modifier = Modifier
+                    .padding(top = 6.dp)
+                    .height(54.dp),
             ) {
                 Text(
                     text = stringResource(R.string.search_button),
@@ -111,63 +125,70 @@ fun SearchScreen(
             }
         }
 
-        Spacer(
-            modifier = Modifier.height(8.dp),
-        )
-
-        val sortOptions = listOf(
-            null to stringResource(R.string.search_sort_relevance),
-            "price_asc" to stringResource(R.string.search_sort_price_asc),
-            "newest" to stringResource(R.string.search_sort_newest),
-        )
+        Spacer(modifier = Modifier.height(10.dp))
 
         val loadedState = state as? SearchLoadedUiState
 
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Row(
             modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            items(sortOptions) { (sortKey, label) ->
-                val isSelected = loadedState?.selectedSort == sortKey
-                FilterChip(
-                    selected = isSelected,
-                    shape = MaterialTheme.shapes.small,
-                    colors = chipColors,
-                    border = FilterChipDefaults.filterChipBorder(
-                        enabled = true,
+            Text(
+                text = stringResource(R.string.search_sort_label),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                items(
+                    items = SearchSortOptions,
+                    key = { (sortKey, _) -> sortKey ?: "relevance" },
+                ) { (sortKey, labelRes) ->
+                    val isSelected = loadedState?.selectedSort == sortKey
+                    FilterChip(
                         selected = isSelected,
-                        borderColor = MaterialTheme.colorScheme.outline,
-                        selectedBorderColor = MaterialTheme.colorScheme.primary,
-                        borderWidth = 1.dp,
-                        selectedBorderWidth = 1.dp,
-                    ),
-                    onClick = {
-                        viewModel.executeSearch(
-                            query = queryInput,
-                            sort = sortKey,
-                        )
-                    },
-                    label = { Text(text = label) },
-                )
+                        shape = MaterialTheme.shapes.small,
+                        colors = chipColors,
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = isSelected,
+                            borderColor = MaterialTheme.colorScheme.outlineVariant,
+                            selectedBorderColor = MaterialTheme.colorScheme.primary,
+                            borderWidth = 1.dp,
+                            selectedBorderWidth = 1.dp,
+                        ),
+                        onClick = {
+                            viewModel.executeSearch(
+                                query = queryInput,
+                                sort = sortKey,
+                            )
+                        },
+                        label = { Text(text = stringResource(labelRes)) },
+                    )
+                }
             }
         }
 
         if (loadedState != null && loadedState.suggestions.isNotEmpty()) {
-            Spacer(
-                modifier = Modifier.height(6.dp),
-            )
+            Spacer(modifier = Modifier.height(6.dp))
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                items(loadedState.suggestions) { suggestion ->
+                items(
+                    items = loadedState.suggestions,
+                    key = { suggestion -> suggestion },
+                ) { suggestion ->
                     SuggestionChip(
                         shape = MaterialTheme.shapes.small,
                         colors = SuggestionChipDefaults.suggestionChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                             labelColor = MaterialTheme.colorScheme.onSurface,
                         ),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         onClick = {
                             queryInput = suggestion
                             viewModel.executeSearch(query = suggestion)
@@ -178,9 +199,7 @@ fun SearchScreen(
             }
         }
 
-        Spacer(
-            modifier = Modifier.height(10.dp),
-        )
+        Spacer(modifier = Modifier.height(10.dp))
 
         when (val current = state) {
             is SearchIdleUiState -> {
@@ -205,9 +224,9 @@ fun SearchScreen(
                 if (current.searchResult.indexState.stale) {
                     Card(
                         shape = MaterialTheme.shapes.medium,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        border = BorderStroke(1.dp, extendedColors.warning),
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            containerColor = extendedColors.warningContainer,
                         ),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                         modifier = Modifier.fillMaxWidth(),
@@ -215,73 +234,83 @@ fun SearchScreen(
                         Text(
                             text = stringResource(R.string.search_stale_index_banner),
                             style = MaterialTheme.typography.labelMedium,
-                            color = KinetixPalette.WarningAmber,
+                            color = extendedColors.warning,
                             modifier = Modifier.padding(12.dp),
                         )
                     }
-                    Spacer(
-                        modifier = Modifier.height(8.dp),
-                    )
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
 
                 if (current.searchResult.categoryFacets.isNotEmpty()) {
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        item {
-                            val isAllSelected = current.selectedCategorySlug == null
-                            FilterChip(
-                                selected = isAllSelected,
-                                shape = MaterialTheme.shapes.small,
-                                colors = chipColors,
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
+                        Text(
+                            text = stringResource(R.string.search_category_filter_label),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            item(key = "facet_all") {
+                                val isAllSelected = current.selectedCategorySlug == null
+                                FilterChip(
                                     selected = isAllSelected,
-                                    borderColor = MaterialTheme.colorScheme.outline,
-                                    selectedBorderColor = MaterialTheme.colorScheme.primary,
-                                    borderWidth = 1.dp,
-                                    selectedBorderWidth = 1.dp,
-                                ),
-                                onClick = {
-                                    viewModel.executeSearch(
-                                        query = queryInput,
-                                        categorySlug = null,
-                                        sort = current.selectedSort,
-                                    )
-                                },
-                                label = { Text(text = stringResource(R.string.home_category_all)) },
-                            )
-                        }
-                        items(current.searchResult.categoryFacets) { facet ->
-                            val slug = CategorySlug(facet.value)
-                            val isFacetSelected = current.selectedCategorySlug == slug
-                            FilterChip(
-                                selected = isFacetSelected,
-                                shape = MaterialTheme.shapes.small,
-                                colors = chipColors,
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
+                                    shape = MaterialTheme.shapes.small,
+                                    colors = chipColors,
+                                    border = FilterChipDefaults.filterChipBorder(
+                                        enabled = true,
+                                        selected = isAllSelected,
+                                        borderColor = MaterialTheme.colorScheme.outlineVariant,
+                                        selectedBorderColor = MaterialTheme.colorScheme.primary,
+                                        borderWidth = 1.dp,
+                                        selectedBorderWidth = 1.dp,
+                                    ),
+                                    onClick = {
+                                        viewModel.executeSearch(
+                                            query = queryInput,
+                                            categorySlug = null,
+                                            sort = current.selectedSort,
+                                        )
+                                    },
+                                    label = { Text(text = stringResource(R.string.home_category_all)) },
+                                )
+                            }
+                            items(
+                                items = current.searchResult.categoryFacets,
+                                key = { facet -> facet.value },
+                            ) { facet ->
+                                val slug = CategorySlug(facet.value)
+                                val isFacetSelected = current.selectedCategorySlug == slug
+                                FilterChip(
                                     selected = isFacetSelected,
-                                    borderColor = MaterialTheme.colorScheme.outline,
-                                    selectedBorderColor = MaterialTheme.colorScheme.primary,
-                                    borderWidth = 1.dp,
-                                    selectedBorderWidth = 1.dp,
-                                ),
-                                onClick = {
-                                    viewModel.executeSearch(
-                                        query = queryInput,
-                                        categorySlug = slug,
-                                        sort = current.selectedSort,
-                                    )
-                                },
-                                label = { Text(text = "${facet.value} (${facet.count})") },
-                            )
+                                    shape = MaterialTheme.shapes.small,
+                                    colors = chipColors,
+                                    border = FilterChipDefaults.filterChipBorder(
+                                        enabled = true,
+                                        selected = isFacetSelected,
+                                        borderColor = MaterialTheme.colorScheme.outlineVariant,
+                                        selectedBorderColor = MaterialTheme.colorScheme.primary,
+                                        borderWidth = 1.dp,
+                                        selectedBorderWidth = 1.dp,
+                                    ),
+                                    onClick = {
+                                        viewModel.executeSearch(
+                                            query = queryInput,
+                                            categorySlug = slug,
+                                            sort = current.selectedSort,
+                                        )
+                                    },
+                                    label = { Text(text = "${facet.value} (${facet.count})") },
+                                )
+                            }
                         }
                     }
-                    Spacer(
-                        modifier = Modifier.height(8.dp),
-                    )
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
 
                 Text(
@@ -293,15 +322,20 @@ fun SearchScreen(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(
-                    modifier = Modifier.height(8.dp),
-                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                val pageLimit = current.pageLimit.coerceAtLeast(1)
+                val currentPage = (current.currentOffset / pageLimit) + 1
+                val totalPages = ((current.searchResult.total + pageLimit - 1) / pageLimit).coerceAtLeast(1)
 
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f),
                 ) {
-                    items(current.searchResult.hits) { hit ->
+                    items(
+                        items = current.searchResult.hits,
+                        key = { hit -> hit.sku.value },
+                    ) { hit ->
                         val formattedPrice = LocaleFormatter.formatMinorMoney(
                             amountMinor = hit.priceMinor,
                             currencyCode = hit.currency,
@@ -309,93 +343,90 @@ fun SearchScreen(
 
                         Card(
                             shape = MaterialTheme.shapes.medium,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surface,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                             ),
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onSelectProduct(hit.sku) },
                         ) {
-                            Column(
-                                modifier = Modifier.padding(14.dp),
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                if (hit.categories.isNotEmpty()) {
+                                ProductImageBox(
+                                    imageUrl = hit.imageUrl,
+                                    contentDescription = hit.title,
+                                    modifier = Modifier.size(72.dp),
+                                )
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    if (hit.categories.isNotEmpty()) {
+                                        Text(
+                                            text = hit.categories.joinToString(", ") { it.value }.uppercase(),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
                                     Text(
-                                        text = stringResource(
-                                            R.string.search_category_prefix,
-                                            hit.categories.joinToString(", ") { it.value },
-                                        ).uppercase(),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = KinetixPalette.TextMuted,
+                                        text = hit.title,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
-                                    Spacer(
-                                        modifier = Modifier.height(4.dp),
+                                    val storeName = hit.merchantStoreName
+                                    if (!storeName.isNullOrBlank()) {
+                                        Text(
+                                            text = storeName,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    Text(
+                                        text = formattedPrice,
+                                        style = MaterialTheme.typography.titleLarge.copy(
+                                            fontWeight = FontWeight.Bold,
+                                        ),
+                                        color = MaterialTheme.colorScheme.primary,
                                     )
                                 }
-                                Text(
-                                    text = hit.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                                Spacer(
-                                    modifier = Modifier.height(6.dp),
-                                )
-                                Text(
-                                    text = formattedPrice,
-                                    style = MaterialTheme.typography.titleLarge.copy(
-                                        fontWeight = FontWeight.Bold,
-                                    ),
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
                             }
                         }
                     }
-                }
-
-                Spacer(
-                    modifier = Modifier.height(8.dp),
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    OutlinedButton(
-                        shape = MaterialTheme.shapes.small,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        onClick = {
-                            viewModel.executeSearch(
-                                query = current.query,
-                                categorySlug = current.selectedCategorySlug,
-                                sort = current.selectedSort,
-                                offset = (current.currentOffset - current.pageLimit).coerceAtLeast(0),
+                    if (totalPages > 1) {
+                        item(key = "search_pagination") {
+                            PaginationControlsRow(
+                                currentPage = currentPage,
+                                totalPages = totalPages,
+                                onPrevious = {
+                                    viewModel.executeSearch(
+                                        query = current.query,
+                                        categorySlug = current.selectedCategorySlug,
+                                        sort = current.selectedSort,
+                                        offset = (current.currentOffset - pageLimit).coerceAtLeast(0),
+                                    )
+                                },
+                                onNext = {
+                                    viewModel.executeSearch(
+                                        query = current.query,
+                                        categorySlug = current.selectedCategorySlug,
+                                        sort = current.selectedSort,
+                                        offset = current.currentOffset + pageLimit,
+                                    )
+                                },
+                                modifier = Modifier.padding(top = 4.dp),
                             )
-                        },
-                        enabled = current.currentOffset > 0,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.action_prev),
-                        )
-                    }
-                    OutlinedButton(
-                        shape = MaterialTheme.shapes.small,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        onClick = {
-                            viewModel.executeSearch(
-                                query = current.query,
-                                categorySlug = current.selectedCategorySlug,
-                                sort = current.selectedSort,
-                                offset = current.currentOffset + current.pageLimit,
-                            )
-                        },
-                        enabled = current.currentOffset + current.pageLimit < current.searchResult.total,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.action_next),
-                        )
+                        }
                     }
                 }
             }

@@ -13,6 +13,8 @@ import com.kinetix.shop.models.ids.OrderId
 import com.kinetix.shop.models.ids.OrderNumber
 import com.kinetix.shop.models.ids.PrincipalId
 import com.kinetix.shop.models.tracking.CourierLocationUpdate
+import com.kinetix.shop.models.tracking.OrderDeliveryMilestone
+import com.kinetix.shop.models.tracking.OrderStatusUpdateEvent
 import com.kinetix.shop.models.tracking.TrackingConnectionStatus
 import com.kinetix.shop.services.realtime.TrackingStreamState
 import com.kinetix.shop.state.tracking.LiveTrackingActiveUiState
@@ -258,5 +260,87 @@ class LiveTrackingViewModelTest {
             assertEquals(LiveTrackingDisabledUiState, viewModel.uiState.value)
             assertEquals(0, orderRepo.getOrderCalls.size)
             assertEquals(0, trackingRepo.totalObservationCount)
+        }
+
+    @Test
+    fun recordsOrderStatusMilestonesAndReconcilesImmediatelyWhenDelivered() =
+        runTest(testDispatcher) {
+            var currentOrderStatus = OrderStatus.PROCESSING_FULFILLMENT
+            val orderRepo = FakeOrderRepository().apply {
+                getOrderHandler = { Ok(orderWithStatus(currentOrderStatus)) }
+            }
+            val trackingRepo = FakeTrackingRepository()
+            val flags = FakeFeatureFlagProvider(liveTrackingEnabled = true)
+            val clock = FakeClock(1_700_000_000L)
+
+            val viewModel = LiveTrackingViewModel(
+                orderRepository = orderRepo,
+                trackingRepository = trackingRepo,
+                featureFlagProvider = flags,
+                clock = clock,
+                savedStateHandle = SavedStateHandle(mapOf("orderId" to orderId.value)),
+            )
+
+            viewModel.onScreenStarted()
+            runCurrent()
+            assertEquals(1, orderRepo.getOrderCalls.size)
+
+            val pickedUpEvent = OrderStatusUpdateEvent(
+                eventId = "ev-1",
+                orderNumber = orderNumber,
+                awbNumber = "KNX-100",
+                milestone = OrderDeliveryMilestone.PICKED_UP,
+                courierPrincipalId = PrincipalId("courier-1"),
+                assignedAt = "2026-12-28T00:00:00Z",
+                deliveredAt = null,
+                occurredAt = "2026-12-28T00:05:00Z",
+                sequence = 2L,
+            )
+            trackingRepo.emitState(
+                orderId = orderId,
+                state = TrackingStreamState(
+                    connectionStatus = TrackingConnectionStatus.SUBSCRIBED_WAITING_POSITION,
+                    orderNumber = orderNumber,
+                    latestLocation = null,
+                    trailPoints = emptyList(),
+                    lastPositionReceivedEpochMillis = null,
+                    lastFrameReceivedEpochMillis = 1_700_000_010_000L,
+                    failure = null,
+                    latestStatusUpdate = pickedUpEvent,
+                )
+            )
+            runCurrent()
+
+            val afterPickedUp = viewModel.uiState.value as LiveTrackingActiveUiState
+            assertEquals(OrderDeliveryMilestone.PICKED_UP, afterPickedUp.latestMilestone?.milestone)
+            assertEquals(1, orderRepo.getOrderCalls.size)
+
+            currentOrderStatus = OrderStatus.DELIVERED
+            val deliveredEvent = pickedUpEvent.copy(
+                eventId = "ev-2",
+                milestone = OrderDeliveryMilestone.DELIVERED,
+                deliveredAt = "2026-12-28T00:25:00Z",
+                sequence = 3L,
+            )
+            trackingRepo.emitState(
+                orderId = orderId,
+                state = TrackingStreamState(
+                    connectionStatus = TrackingConnectionStatus.SUBSCRIBED_WAITING_POSITION,
+                    orderNumber = orderNumber,
+                    latestLocation = null,
+                    trailPoints = emptyList(),
+                    lastPositionReceivedEpochMillis = null,
+                    lastFrameReceivedEpochMillis = 1_700_000_020_000L,
+                    failure = null,
+                    latestStatusUpdate = deliveredEvent,
+                )
+            )
+            runCurrent()
+
+            assertEquals(2, orderRepo.getOrderCalls.size)
+            assertEquals(0, trackingRepo.activeObservationCount)
+            val afterDelivered = viewModel.uiState.value as LiveTrackingActiveUiState
+            assertEquals(OrderStatus.DELIVERED, afterDelivered.order.status)
+            assertEquals(TrackingConnectionStatus.SUSPENDED_ORDER_INACTIVE, afterDelivered.connectionStatus)
         }
 }

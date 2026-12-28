@@ -37,6 +37,8 @@ object OrderMapper {
                     unitPrice = unitPrice,
                     quantity = itemDto.quantity,
                     lineSubtotal = lineSubtotal,
+                    imageUrl = itemDto.imageUrl?.trim()?.takeIf { it.isNotEmpty() },
+                    merchantStoreName = itemDto.merchantStoreName?.trim()?.takeIf { it.isNotEmpty() },
                 )
             )
         }

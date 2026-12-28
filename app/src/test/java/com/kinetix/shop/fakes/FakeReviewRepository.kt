@@ -25,6 +25,7 @@ class FakeReviewRepository : ReviewRepository {
     var localOrderReviewsHandler: suspend (OrderId) -> Result<List<SubmittedReviewRecord>> = {
         Ok(emptyList())
     }
+    var syncMyOrderReviewsHandler: (suspend (OrderId) -> Result<List<SubmittedReviewRecord>>)? = null
     var confirmedReviewsResult: Result<List<SubmittedReviewRecord>> = Ok(emptyList())
     var submitProductReviewHandler: suspend (CreateProductReviewInput) -> Result<ReviewSubmissionOutcome> = {
         Err(UnavailableFailure("NOT_CONFIGURED", null))
@@ -58,6 +59,12 @@ class FakeReviewRepository : ReviewRepository {
         orderId: OrderId,
     ): Result<List<SubmittedReviewRecord>> {
         return localOrderReviewsHandler(orderId)
+    }
+
+    override suspend fun syncMyOrderReviews(
+        orderId: OrderId,
+    ): Result<List<SubmittedReviewRecord>> {
+        return syncMyOrderReviewsHandler?.invoke(orderId) ?: localOrderReviewsHandler(orderId)
     }
 
     override suspend fun listAllConfirmedReviews(): Result<List<SubmittedReviewRecord>> {

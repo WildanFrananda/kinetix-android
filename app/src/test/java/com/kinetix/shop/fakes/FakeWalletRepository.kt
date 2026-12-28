@@ -11,10 +11,12 @@ import com.kinetix.shop.models.ids.TopUpReference
 import com.kinetix.shop.models.wallet.CreateTopUpInput
 import com.kinetix.shop.models.wallet.CustomerWallet
 import com.kinetix.shop.models.wallet.TopUpAdminFeeType
+import com.kinetix.shop.models.wallet.TopUpHistoryPage
 import com.kinetix.shop.models.wallet.TopUpMethodPolicy
 import com.kinetix.shop.models.wallet.TopUpPaymentMethod
 import com.kinetix.shop.models.wallet.TopUpPolicy
 import com.kinetix.shop.models.wallet.TopUpRecord
+import com.kinetix.shop.models.wallet.TopUpStatus
 import com.kinetix.shop.models.wallet.TrackedTopUpItem
 import com.kinetix.shop.models.wallet.VirtualAccountBank
 import com.kinetix.shop.repositories.wallet.WalletRepository
@@ -62,6 +64,17 @@ class FakeWalletRepository : WalletRepository {
         )
     )
     var trackedTopUpsResult: Result<List<TrackedTopUpItem>> = Ok(emptyList())
+    var topUpHistoryHandler: suspend (Int, Int, TopUpStatus?) -> Result<TopUpHistoryPage> =
+        { page, pageSize, _ ->
+            Ok(
+                TopUpHistoryPage(
+                    items = emptyList(),
+                    page = page,
+                    pageSize = pageSize,
+                    totalCount = 0L,
+                )
+            )
+        }
     var startTopUpHandler: suspend (CreateTopUpInput) -> Result<TopUpRecord> = {
         Err(NotFoundFailure("UNCONFIGURED"))
     }
@@ -98,6 +111,14 @@ class FakeWalletRepository : WalletRepository {
 
     override suspend fun listTrackedTopUps(): Result<List<TrackedTopUpItem>> {
         return trackedTopUpsResult
+    }
+
+    override suspend fun listTopUpHistory(
+        page: Int,
+        pageSize: Int,
+        status: TopUpStatus?,
+    ): Result<TopUpHistoryPage> {
+        return topUpHistoryHandler(page, pageSize, status)
     }
 
     override suspend fun startTopUp(
