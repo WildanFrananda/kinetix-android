@@ -24,6 +24,12 @@ import com.kinetix.shop.dto.review.MerchantReviewsResponseDto
 import com.kinetix.shop.dto.review.ProductReviewsResponseDto
 import com.kinetix.shop.dto.search.SearchProductsResponseDto
 import com.kinetix.shop.dto.search.SearchSuggestionsResponseDto
+import com.kinetix.shop.dto.tracking.CourierLocationPayloadDto
+import com.kinetix.shop.dto.tracking.EventSocketInboundEnvelopeDto
+import com.kinetix.shop.dto.tracking.EventSocketPingCommandDto
+import com.kinetix.shop.dto.tracking.EventSocketSubscribeAckDataDto
+import com.kinetix.shop.dto.tracking.EventSocketSubscribeCommandDto
+import com.kinetix.shop.dto.tracking.EventSocketSubscribeDataDto
 import com.kinetix.shop.dto.wallet.TopUpPolicyResponseDto
 import com.kinetix.shop.dto.wallet.TopUpRequestDto
 import com.kinetix.shop.dto.wallet.TopUpResponseDto
@@ -32,6 +38,7 @@ import java.lang.reflect.Type
 import java.math.BigDecimal
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.decodeFromJsonElement
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
@@ -344,5 +351,91 @@ class DtoContractDecodeTest {
         assertEquals(1, orderPage.totalCount)
         assertEquals(1, orderPage.items.size)
         assertEquals("DELIVERED", orderPage.items.single().status)
+    }
+
+    @Test
+    fun decodesEdgeBuyerSocketDtosIncludingNullableVariantsThroughRetrofitConverter() {
+        val pongEnvelope = decodeViaRetrofit<EventSocketInboundEnvelopeDto>(
+            """{"event":"system.pong","eventId":"019a0000-0000-7000-8000-000000000007","requestId":"req-buyer-ping-1","schemaVersion":1,"occurredAt":"2026-11-16T03:18:00Z","sentAt":"2026-11-16T03:18:00Z","data":{}}"""
+        )
+        assertEquals("system.pong", pongEnvelope.event)
+        assertEquals("req-buyer-ping-1", pongEnvelope.requestId)
+
+        val subscribeAckEnvelope = decodeViaRetrofit<EventSocketInboundEnvelopeDto>(
+            """{"event":"command.ack","eventId":"019a0000-0000-7000-8000-000000000008","requestId":"req-sub-1","schemaVersion":1,"occurredAt":"2026-11-16T03:18:05Z","sentAt":"2026-11-16T03:18:05Z","data":{"subscribed":true,"orderId":"019a0000-0000-7000-8000-000000000101","orderNumber":"ORD-2026-4812"}}"""
+        )
+        val subscribeAckData = json.decodeFromJsonElement<EventSocketSubscribeAckDataDto>(
+            requireNotNull(subscribeAckEnvelope.data),
+        )
+        assertEquals(true, subscribeAckData.subscribed)
+        assertNull(subscribeAckData.unsubscribed)
+        assertEquals("019a0000-0000-7000-8000-000000000101", subscribeAckData.orderId)
+        assertEquals("ORD-2026-4812", subscribeAckData.orderNumber)
+
+        val unsubscribeAckEnvelope = decodeViaRetrofit<EventSocketInboundEnvelopeDto>(
+            """{"event":"command.ack","eventId":"019a0000-0000-7000-8000-000000000009","requestId":"req-unsub-1","schemaVersion":1,"occurredAt":"2026-11-16T03:43:00Z","sentAt":"2026-11-16T03:43:00Z","data":{"unsubscribed":true,"orderId":"019a0000-0000-7000-8000-000000000101"}}"""
+        )
+        val unsubscribeAckData = json.decodeFromJsonElement<EventSocketSubscribeAckDataDto>(
+            requireNotNull(unsubscribeAckEnvelope.data),
+        )
+        assertEquals(true, unsubscribeAckData.unsubscribed)
+        assertNull(unsubscribeAckData.orderNumber)
+
+        val retryableErrorEnvelope = decodeViaRetrofit<EventSocketInboundEnvelopeDto>(
+            """{"event":"command.error","requestId":"req-sub-1","schemaVersion":1,"occurredAt":"2026-11-16T02:40:00Z","error":{"code":"UPSTREAM_UNAVAILABLE","reason":"upstream_unavailable","message":"Upstream service is temporarily unavailable.","retryable":true}}"""
+        )
+        assertEquals("UPSTREAM_UNAVAILABLE", retryableErrorEnvelope.error?.code)
+        assertEquals(true, retryableErrorEnvelope.error?.retryable)
+        assertNull(retryableErrorEnvelope.eventId)
+        assertNull(retryableErrorEnvelope.sentAt)
+
+        val locationEnvelope = decodeViaRetrofit<EventSocketInboundEnvelopeDto>(
+            """{"event":"courier.location.updated","eventId":"019a0000-0000-7000-8000-000000000010","schemaVersion":1,"orderId":"ORD-2026-4812","sequence":null,"occurredAt":"2026-11-16T03:20:00Z","data":{"driverId":17,"latitude":-6.1781,"longitude":106.8235,"bearingDeg":87.5,"speedKmh":21.6,"recordedAt":"2026-11-16T03:19:59.500000Z"}}"""
+        )
+        val locationPayload = json.decodeFromJsonElement<CourierLocationPayloadDto>(
+            requireNotNull(locationEnvelope.data),
+        )
+        assertEquals("ORD-2026-4812", locationEnvelope.orderId)
+        assertNull(locationEnvelope.sequence)
+        assertEquals(17L, locationPayload.driverId)
+        assertEquals(-6.1781, locationPayload.latitude, 0.00001)
+        assertEquals(106.8235, locationPayload.longitude, 0.00001)
+        assertEquals(87.5, locationPayload.bearingDeg)
+        assertEquals(21.6, locationPayload.speedKmh)
+
+        val locationWithNullTelemetry = decodeViaRetrofit<CourierLocationPayloadDto>(
+            """{"driverId":17,"latitude":-6.1781,"longitude":106.8235,"bearingDeg":null,"speedKmh":null,"recordedAt":"2026-11-16T03:20:05Z"}"""
+        )
+        assertNull(locationWithNullTelemetry.bearingDeg)
+        assertNull(locationWithNullTelemetry.speedKmh)
+
+        val subscribeEncoded = json.encodeToString(
+            EventSocketSubscribeCommandDto.serializer(),
+            EventSocketSubscribeCommandDto(
+                event = "subscription.subscribe",
+                requestId = "req-sub-1",
+                schemaVersion = 1,
+                data = EventSocketSubscribeDataDto(
+                    orderId = "019a0000-0000-7000-8000-000000000101",
+                ),
+            ),
+        )
+        assertEquals(
+            """{"event":"subscription.subscribe","requestId":"req-sub-1","schemaVersion":1,"data":{"orderId":"019a0000-0000-7000-8000-000000000101"}}""",
+            subscribeEncoded,
+        )
+
+        val pingEncoded = json.encodeToString(
+            EventSocketPingCommandDto.serializer(),
+            EventSocketPingCommandDto(
+                event = "system.ping",
+                requestId = "req-ping-1",
+                schemaVersion = 1,
+            ),
+        )
+        assertEquals(
+            """{"event":"system.ping","requestId":"req-ping-1","schemaVersion":1,"data":{}}""",
+            pingEncoded,
+        )
     }
 }

@@ -53,8 +53,11 @@ object FailureMessageMapper {
                     "NO_SESSION",
                     "SESSION_AMBIGUOUS_DROP",
                     "SESSION_EXPIRED",
+                    "SESSION_ENDED",
                     "EXPIRED",
                     "PRINCIPAL_MISMATCH" -> R.string.error_session_expired
+
+                    "SESSION_REQUIRED" -> R.string.error_tracking_session_required
 
                     else -> if (failure.code?.startsWith("SESSION_REFUSED_") == true) {
                         R.string.error_session_expired
@@ -189,6 +192,9 @@ object FailureMessageMapper {
                     "IDENTITY_UNAVAILABLE",
                     "IDENTITY_FAILED" -> R.string.error_checkout_identity_unavailable
                     "FEATURE_DISABLED" -> R.string.error_checkout_feature_disabled
+                    "UPSTREAM_UNAVAILABLE",
+                    "SOCKET_CLOSED",
+                    "WEBSOCKET_REQUIRED" -> R.string.error_tracking_unavailable
                     else -> R.string.error_unavailable
                 }
                 FailureTextSpec(resId)

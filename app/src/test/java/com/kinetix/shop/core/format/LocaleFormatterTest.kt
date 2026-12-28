@@ -50,4 +50,20 @@ class LocaleFormatterTest {
         )
         assertEquals("2026-10-23 10:15:00", rawFallback)
     }
+
+    @Test
+    fun formatsTrackingHeadingSpeedCoordinatesAndEpochTime() {
+        assertEquals("88\u00B0 E", LocaleFormatter.formatHeadingDegrees(87.5))
+        assertEquals("0\u00B0 N", LocaleFormatter.formatHeadingDegrees(360.0))
+        assertEquals("270\u00B0 W", LocaleFormatter.formatHeadingDegrees(-90.0))
+        assertEquals("21.6 km/h", LocaleFormatter.formatSpeedKmh(21.6, Locale.US))
+        assertEquals("-6.17810, 106.82350", LocaleFormatter.formatCoordinates(-6.1781, 106.8235))
+
+        val formattedTime = LocaleFormatter.formatEpochMillisTime(
+            epochMillis = 1_700_000_000_000L,
+            locale = Locale.US,
+            zoneId = ZoneOffset.UTC,
+        )
+        assertTrue(formattedTime.isNotBlank())
+    }
 }

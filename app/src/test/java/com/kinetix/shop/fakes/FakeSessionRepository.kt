@@ -32,6 +32,9 @@ class FakeSessionRepository(
     override val currentSession: StateFlow<StoredSession?> = sessionFlow.asStateFlow()
 
     var restoreResult: Result<StoredSession?> = Ok(initialSession)
+    var renewResult: Result<StoredSession>? = null
+    var renewCalls: Int = 0
+    var lastRenewFailedToken: String? = null
     var signOutCalls: Int = 0
 
     override fun updateSession(session: StoredSession?) {
@@ -58,6 +61,29 @@ class FakeSessionRepository(
         signOutCalls += 1
         updateSession(null)
         return Ok(UnitSentinel)
+    }
+
+    override suspend fun renewSession(
+        failedAccessToken: String?,
+    ): Result<StoredSession> {
+        renewCalls += 1
+        lastRenewFailedToken = failedAccessToken
+        val configured = renewResult
+        if (configured != null) {
+            when (configured) {
+                is Ok -> updateSession(configured.value)
+                is Err -> {
+                    if (configured.failure is UnauthorizedFailure) {
+                        updateSession(null)
+                    }
+                }
+            }
+            return configured
+        }
+        val current = sessionFlow.value ?: return Err(
+            UnauthorizedFailure("NOT_SIGNED_IN")
+        )
+        return Ok(current)
     }
 
     override suspend fun <T> withValidSession(

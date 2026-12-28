@@ -467,9 +467,41 @@
     <string name="order_detail_items_section_title">Produk</string>
     <string name="order_detail_payment_section_title">Ringkasan Pembayaran</string>
     <string name="order_detail_final_total_label">Total akhir</string>
+    <string name="order_detail_track_delivery_action">Lacak Pengiriman Langsung</string>
+
+    <string name="tracking_title">Pelacakan Langsung</string>
+    <string name="tracking_loading_accessibility">Memuat pelacakan pengiriman langsung</string>
+    <string name="tracking_map_accessibility">Peta pelacakan kurir langsung</string>
+    <string name="tracking_map_waiting_overlay">Terhubung — menunggu sinyal GPS kurir</string>
+    <string name="tracking_recenter_action">Pusatkan</string>
+    <string name="tracking_synced_time_format">Tersinkron %1$s</string>
+    <string name="tracking_telemetry_section_title">Telemetri Kurir</string>
+    <string name="tracking_speed_label">Kecepatan</string>
+    <string name="tracking_heading_label">Arah</string>
+    <string name="tracking_coordinates_label">Koordinat</string>
+    <string name="tracking_last_ping_label">Sinyal GPS terakhir</string>
+    <string name="tracking_metric_unavailable">—</string>
+    <string name="tracking_waiting_position_title">Menunggu posisi kurir</string>
+    <string name="tracking_waiting_position_subtitle">Pembaruan langsung sudah berlangganan. Lokasi kurir akan muncul otomatis saat kurir yang ditugaskan mengirim sinyal GPS.</string>
+    <string name="tracking_destination_label">Tujuan pengiriman</string>
+    <string name="tracking_disabled_title">Pelacakan langsung sementara dinonaktifkan</string>
+    <string name="tracking_disabled_subtitle">Pelacakan kurir langsung sedang tidak aktif. Anda tetap dapat memantau status pesanan terbaru di Detail Pesanan.</string>
+    <string name="tracking_inactive_order_title">Pelacakan langsung tidak aktif untuk pesanan ini</string>
+    <string name="tracking_inactive_order_subtitle">Lokasi kurir langsung hanya aktif saat pesanan sudah dibayar atau sedang diproses. Koneksi telah ditutup.</string>
+    <string name="tracking_back_to_order_action">Kembali ke Detail Pesanan</string>
+    <string name="tracking_status_live">Pembaruan langsung aktif</string>
+    <string name="tracking_status_subscribed_waiting">Terhubung · menunggu GPS</string>
+    <string name="tracking_status_connecting">Menghubungkan…</string>
+    <string name="tracking_status_reconnecting">Menghubungkan ulang…</string>
+    <string name="tracking_status_inactive_order">Pelacakan selesai</string>
+    <string name="tracking_status_disabled">Pembaruan dinonaktifkan</string>
+    <string name="tracking_status_failed">Koneksi gagal</string>
+    <string name="tracking_status_disconnected">Terputus</string>
 
     <string name="error_order_not_found">Pesanan ini tidak ditemukan untuk akun Anda.</string>
     <string name="error_orders_page_out_of_range">Halaman pesanan yang diminta di luar batas.</string>
     <string name="error_orders_page_size_out_of_range">Jumlah pesanan per halaman tidak valid.</string>
     <string name="error_orders_status_unknown">Filter status pesanan tersebut tidak dikenali.</string>
+    <string name="error_tracking_session_required">Gagal mengautentikasi koneksi pelacakan langsung. Silakan masuk kembali.</string>
+    <string name="error_tracking_unavailable">Pelacakan langsung sedang tidak tersedia. Silakan coba muat ulang beberapa saat lagi.</string>
 </resources>

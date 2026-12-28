@@ -26,6 +26,8 @@ import com.kinetix.shop.repositories.review.ReviewRepository
 import com.kinetix.shop.repositories.review.ReviewRepositoryImpl
 import com.kinetix.shop.repositories.search.SearchRepository
 import com.kinetix.shop.repositories.search.SearchRepositoryImpl
+import com.kinetix.shop.repositories.tracking.TrackingRepository
+import com.kinetix.shop.repositories.tracking.TrackingRepositoryImpl
 import com.kinetix.shop.repositories.wallet.WalletRepository
 import com.kinetix.shop.repositories.wallet.WalletRepositoryImpl
 import com.kinetix.shop.services.auth.InMemoryMfaChallengeStore
@@ -48,6 +50,12 @@ import com.kinetix.shop.services.notification.PushMessageHandler
 import com.kinetix.shop.services.notification.SharedPreferencesFcmTokenStore
 import com.kinetix.shop.services.outbox.OutboxSyncScheduler
 import com.kinetix.shop.services.outbox.WorkManagerOutboxSyncScheduler
+import com.kinetix.shop.services.realtime.DefaultEdgeEventSocketClient
+import com.kinetix.shop.services.realtime.EdgeEventSocketClient
+import com.kinetix.shop.services.realtime.JitterSource
+import com.kinetix.shop.services.realtime.OkHttpWebSocketTransport
+import com.kinetix.shop.services.realtime.SystemJitterSource
+import com.kinetix.shop.services.realtime.WebSocketTransport
 import com.kinetix.shop.services.session.OkHttpRefreshWireExecutor
 import com.kinetix.shop.services.session.RefreshWireExecutor
 import com.kinetix.shop.services.session.RetrofitTokenRefreshTransport
@@ -239,4 +247,28 @@ abstract class CoreBindingsModule {
     abstract fun bindWalletRepository(
         impl: WalletRepositoryImpl,
     ): WalletRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindJitterSource(
+        impl: SystemJitterSource,
+    ): JitterSource
+
+    @Binds
+    @Singleton
+    abstract fun bindWebSocketTransport(
+        impl: OkHttpWebSocketTransport,
+    ): WebSocketTransport
+
+    @Binds
+    @Singleton
+    abstract fun bindEdgeEventSocketClient(
+        impl: DefaultEdgeEventSocketClient,
+    ): EdgeEventSocketClient
+
+    @Binds
+    @Singleton
+    abstract fun bindTrackingRepository(
+        impl: TrackingRepositoryImpl,
+    ): TrackingRepository
 }

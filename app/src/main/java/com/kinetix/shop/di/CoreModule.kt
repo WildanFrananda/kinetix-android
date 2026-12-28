@@ -8,6 +8,7 @@ import com.kinetix.shop.BuildConfig
 import com.kinetix.shop.core.concurrency.ApplicationScope
 import com.kinetix.shop.core.concurrency.DefaultDispatcher
 import com.kinetix.shop.core.concurrency.IoDispatcher
+import com.kinetix.shop.core.concurrency.WebSocketOkHttpClient
 import com.kinetix.shop.core.config.AppConfigCheckResult
 import com.kinetix.shop.core.config.AppConfigValid
 import com.kinetix.shop.core.config.AppConfigValidator
@@ -103,6 +104,19 @@ object CoreModule {
             .callTimeout(NetworkPolicy.CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .retryOnConnectionFailure(false)
             .addInterceptor(requestCorrelationInterceptor)
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    @WebSocketOkHttpClient
+    fun provideWebSocketOkHttpClient(): OkHttpClient {
+        return OkHttpClient.Builder()
+            .connectTimeout(NetworkPolicy.CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .writeTimeout(NetworkPolicy.WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(0L, TimeUnit.MILLISECONDS)
+            .callTimeout(0L, TimeUnit.MILLISECONDS)
+            .retryOnConnectionFailure(false)
             .build()
     }
 

@@ -95,6 +95,35 @@ class SessionRepositoryImpl @Inject constructor(
         }.await()
     }
 
+    override suspend fun renewSession(
+        failedAccessToken: String?,
+    ): Result<StoredSession> {
+        val baseSession = sessionFlow.value ?: when (val read = tokenStore.read()) {
+            is Ok -> read.value
+            is Err -> {
+                setUnreadable()
+                return Err(read.failure)
+            }
+        } ?: return Err(
+            UnauthorizedFailure(
+                code = "NOT_SIGNED_IN",
+            )
+        )
+
+        val tokenToRenew = failedAccessToken ?: baseSession.accessToken
+        return when (val renewed = sessionRenewer.renew(tokenToRenew)) {
+            is Ok -> {
+                setSignedIn(renewed.value)
+                Ok(renewed.value)
+            }
+
+            is Err -> {
+                syncAfterRenewFailure(baseSession.accountId)
+                Err(renewed.failure)
+            }
+        }
+    }
+
     override suspend fun <T> withValidSession(
         action: suspend (StoredSession) -> Result<T>,
     ): Result<T> {

@@ -474,9 +474,41 @@
     <string name="order_detail_items_section_title">Items</string>
     <string name="order_detail_payment_section_title">Payment Summary</string>
     <string name="order_detail_final_total_label">Final total</string>
+    <string name="order_detail_track_delivery_action">Track Delivery Live</string>
+
+    <string name="tracking_title">Live Tracking</string>
+    <string name="tracking_loading_accessibility">Loading live delivery tracking</string>
+    <string name="tracking_map_accessibility">Live courier tracking map</string>
+    <string name="tracking_map_waiting_overlay">Subscribed — waiting for courier GPS signal</string>
+    <string name="tracking_recenter_action">Recenter</string>
+    <string name="tracking_synced_time_format">Synced %1$s</string>
+    <string name="tracking_telemetry_section_title">Courier Telemetry</string>
+    <string name="tracking_speed_label">Speed</string>
+    <string name="tracking_heading_label">Heading</string>
+    <string name="tracking_coordinates_label">Coordinates</string>
+    <string name="tracking_last_ping_label">Last GPS ping</string>
+    <string name="tracking_metric_unavailable">—</string>
+    <string name="tracking_waiting_position_title">Waiting for courier position</string>
+    <string name="tracking_waiting_position_subtitle">Live updates are subscribed. Courier location will appear automatically once an assigned driver starts broadcasting GPS pings.</string>
+    <string name="tracking_destination_label">Delivery destination</string>
+    <string name="tracking_disabled_title">Live tracking is temporarily disabled</string>
+    <string name="tracking_disabled_subtitle">Live courier tracking is currently turned off. You can still check the latest order status from Order Details.</string>
+    <string name="tracking_inactive_order_title">Live tracking is not active for this order</string>
+    <string name="tracking_inactive_order_subtitle">Live courier location streams only while an order is paid or being fulfilled. The connection has been closed.</string>
+    <string name="tracking_back_to_order_action">Back to Order Details</string>
+    <string name="tracking_status_live">Live updates active</string>
+    <string name="tracking_status_subscribed_waiting">Subscribed · waiting for GPS</string>
+    <string name="tracking_status_connecting">Connecting…</string>
+    <string name="tracking_status_reconnecting">Reconnecting…</string>
+    <string name="tracking_status_inactive_order">Tracking ended</string>
+    <string name="tracking_status_disabled">Live updates disabled</string>
+    <string name="tracking_status_failed">Connection failed</string>
+    <string name="tracking_status_disconnected">Disconnected</string>
 
     <string name="error_order_not_found">This order could not be found for your account.</string>
     <string name="error_orders_page_out_of_range">The requested orders page is out of range.</string>
     <string name="error_orders_page_size_out_of_range">The requested orders page size is invalid.</string>
     <string name="error_orders_status_unknown">That order status filter is not recognized.</string>
+    <string name="error_tracking_session_required">Unable to authenticate the live tracking connection. Please sign in again.</string>
+    <string name="error_tracking_unavailable">Live tracking is temporarily unavailable. Please try refreshing shortly.</string>
 </resources>

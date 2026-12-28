@@ -76,6 +76,7 @@ import com.kinetix.shop.models.ids.OrderId
 import com.kinetix.shop.routes.CartRoute
 import com.kinetix.shop.routes.CheckoutRoute
 import com.kinetix.shop.routes.HomeRoute
+import com.kinetix.shop.routes.LiveTrackingRoute
 import com.kinetix.shop.routes.OrderDetailRoute
 import com.kinetix.shop.routes.OrdersRoute
 import com.kinetix.shop.routes.ProductDetailRoute
@@ -91,6 +92,7 @@ import com.kinetix.shop.state.common.FormChallengeExpiredUiState
 import com.kinetix.shop.state.common.FormMfaChallengeUiState
 import com.kinetix.shop.ui.components.CartSkeleton
 import com.kinetix.shop.ui.components.CheckoutSkeleton
+import com.kinetix.shop.ui.components.LiveTrackingSkeleton
 import com.kinetix.shop.ui.components.OrderDetailSkeleton
 import com.kinetix.shop.ui.components.OrdersSkeleton
 import com.kinetix.shop.ui.components.ProfileSkeleton
@@ -108,6 +110,7 @@ import com.kinetix.shop.ui.screens.order.OrderDetailScreen
 import com.kinetix.shop.ui.screens.order.OrdersScreen
 import com.kinetix.shop.ui.screens.profile.ProfileScreen
 import com.kinetix.shop.ui.screens.search.SearchScreen
+import com.kinetix.shop.ui.screens.tracking.LiveTrackingScreen
 import com.kinetix.shop.ui.screens.wallet.WalletScreen
 import com.kinetix.shop.ui.theme.KinetixPalette
 import com.kinetix.shop.viewmodels.auth.RegisterViewModel
@@ -123,6 +126,7 @@ import com.kinetix.shop.viewmodels.order.OrdersViewModel
 import com.kinetix.shop.viewmodels.profile.ProfileViewModel
 import com.kinetix.shop.viewmodels.root.AppRootViewModel
 import com.kinetix.shop.viewmodels.search.SearchViewModel
+import com.kinetix.shop.viewmodels.tracking.LiveTrackingViewModel
 import com.kinetix.shop.viewmodels.wallet.WalletViewModel
 
 @Composable
@@ -165,6 +169,7 @@ fun AppRootScreen(
     val isOnCheckout = currentDestination?.hasRoute<CheckoutRoute>() == true
     val isOnOrders = currentDestination?.hasRoute<OrdersRoute>() == true
     val isOnOrderDetail = currentDestination?.hasRoute<OrderDetailRoute>() == true
+    val isOnLiveTracking = currentDestination?.hasRoute<LiveTrackingRoute>() == true
     val isOnWallet = currentDestination?.hasRoute<WalletRoute>() == true
     val isOnProfile = currentDestination?.hasRoute<ProfileRoute>() == true
     val isOnTwoFactorSettings = currentDestination?.hasRoute<TwoFactorSettingsRoute>() == true
@@ -200,6 +205,13 @@ fun AppRootScreen(
             pendingAuthTarget = if (!detailId.isNullOrBlank()) "order_detail:$detailId" else "orders"
             navController.navigate(SignInRoute) {
                 popUpTo<OrderDetailRoute> { inclusive = true }
+                launchSingleTop = true
+            }
+        } else if (isOnLiveTracking) {
+            val trackingId = backStackEntry?.toRoute<LiveTrackingRoute>()?.orderId
+            pendingAuthTarget = if (!trackingId.isNullOrBlank()) "live_tracking:$trackingId" else "orders"
+            navController.navigate(SignInRoute) {
+                popUpTo<LiveTrackingRoute> { inclusive = true }
                 launchSingleTop = true
             }
         } else if (isOnWallet) {
@@ -275,6 +287,19 @@ fun AppRootScreen(
         }
     }
 
+    fun navigateToLiveTracking(orderId: OrderId) {
+        if (isSignedIn) {
+            navController.navigate(LiveTrackingRoute(orderId = orderId.value)) {
+                launchSingleTop = true
+            }
+        } else {
+            pendingAuthTarget = "live_tracking:${orderId.value}"
+            navController.navigate(SignInRoute) {
+                launchSingleTop = true
+            }
+        }
+    }
+
     fun handleAuthenticated() {
         val target = pendingAuthTarget
         pendingAuthTarget = null
@@ -287,6 +312,14 @@ fun AppRootScreen(
                 val orderId = target.removePrefix("order_detail:")
                 if (orderId.isNotBlank()) {
                     navController.navigate(OrderDetailRoute(orderId = orderId)) {
+                        launchSingleTop = true
+                    }
+                }
+            }
+            target != null && target.startsWith("live_tracking:") -> {
+                val orderId = target.removePrefix("live_tracking:")
+                if (orderId.isNotBlank()) {
+                    navController.navigate(LiveTrackingRoute(orderId = orderId)) {
                         launchSingleTop = true
                     }
                 }
@@ -940,6 +973,73 @@ fun AppRootScreen(
                             val orderDetailViewModel: OrderDetailViewModel = hiltViewModel()
                             OrderDetailScreen(
                                 viewModel = orderDetailViewModel,
+                                onTrackDelivery = { orderId ->
+                                    navigateToLiveTracking(orderId)
+                                },
+                            )
+                        }
+
+                        is SessionSignedOut -> Unit
+                    }
+                }
+                composable<LiveTrackingRoute> { entry ->
+                    when (sessionState) {
+                        is SessionRestoring -> {
+                            LiveTrackingSkeleton(
+                                modifier = Modifier.padding(16.dp),
+                            )
+                        }
+
+                        is SessionUnreadable -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(24.dp),
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.session_unreadable_message),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Button(
+                                    shape = MaterialTheme.shapes.small,
+                                    onClick = {
+                                        val trackingId = entry.toRoute<LiveTrackingRoute>().orderId
+                                        pendingAuthTarget = "live_tracking:$trackingId"
+                                        navController.navigate(SignInRoute) {
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                ) {
+                                    Text(text = stringResource(R.string.session_unreadable_sign_in_action))
+                                }
+                            }
+                        }
+
+                        is SessionSignedIn -> {
+                            val trackingViewModel: LiveTrackingViewModel = hiltViewModel()
+                            val trackingLifecycleOwner = LocalLifecycleOwner.current
+                            DisposableEffect(trackingLifecycleOwner, trackingViewModel) {
+                                val observer = LifecycleEventObserver { _, event ->
+                                    when (event) {
+                                        Lifecycle.Event.ON_START -> trackingViewModel.wonScreenStarted()
+                                        Lifecycle.Event.ON_STOP -> trackingViewModel.onScreenStopped()
+                                        else -> Unit
+                                    }
+                                }
+                                trackingLifecycleOwner.lifecycle.addObserver(observer)
+                                onDispose {
+                                    trackingViewModel.onScreenStopped()
+                                    trackingLifecycleOwner.lifecycle.removeObserver(observer)
+                                }
+                            }
+                            LiveTrackingScreen(
+                                viewModel = trackingViewModel,
+                                onBackToOrder = {
+                                    navController.popBackStack()
+                                },
                             )
                         }
 

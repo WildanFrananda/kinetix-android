@@ -10,6 +10,7 @@ import java.time.format.DateTimeParseException
 import java.time.format.FormatStyle
 import java.util.Currency
 import java.util.Locale
+import kotlin.math.roundToInt
 
 object LocaleFormatter {
     private val minorDivisor = BigDecimal("100")
@@ -82,5 +83,46 @@ object LocaleFormatter {
         } catch (_: DateTimeParseException) {
             isoTimestamp
         }
+    }
+
+    fun formatEpochMillisTime(
+        epochMillis: Long,
+        locale: Locale = Locale.getDefault(),
+        zoneId: ZoneId = ZoneId.systemDefault(),
+    ): String {
+        val instant = Instant.ofEpochMilli(epochMillis)
+        val formatter = DateTimeFormatter
+            .ofLocalizedTime(FormatStyle.SHORT)
+            .withLocale(locale)
+            .withZone(zoneId)
+        return formatter.format(instant)
+    }
+
+    fun formatCoordinates(
+        latitude: Double,
+        longitude: Double,
+        locale: Locale = Locale.ROOT,
+    ): String {
+        return String.format(locale, "%.5f, %.5f", latitude, longitude)
+    }
+
+    fun formatSpeedKmh(
+        speedKmh: Double,
+        locale: Locale = Locale.getDefault(),
+    ): String {
+        val numberFormatter = NumberFormat.getNumberInstance(locale)
+        numberFormatter.minimumFractionDigits = 1
+        numberFormatter.maximumFractionDigits = 1
+        return "${numberFormatter.format(speedKmh)} km/h"
+    }
+
+    fun formatHeadingDegrees(
+        bearingDeg: Double,
+    ): String {
+        val normalized = ((bearingDeg % 360.0) + 360.0) % 360.0
+        val rounded = normalized.roundToInt() % 360
+        val cardinals = arrayOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
+        val index = (((normalized + 22.5) / 45.0).toInt()) % 8
+        return "$rounded\u00B0 ${cardinals[index]}"
     }
 }

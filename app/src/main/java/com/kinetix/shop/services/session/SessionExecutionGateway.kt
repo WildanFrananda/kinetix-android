@@ -12,6 +12,10 @@ interface SessionExecutionGateway {
 
     suspend fun restoreSession(): Result<StoredSession?>
 
+    suspend fun renewSession(
+        failedAccessToken: String? = null,
+    ): Result<StoredSession>
+
     suspend fun <T> withValidSession(
         action: suspend (StoredSession) -> Result<T>,
     ): Result<T>
