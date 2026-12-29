@@ -37,4 +37,6 @@ object NetworkPolicy {
     const val MIN_REVIEW_RATING = 1
     const val MAX_REVIEW_RATING = 5
     const val MAX_REVIEW_COMMENT_LENGTH = 1_000
+    const val NOTARY_MAX_REFERENCE_UTF8_BYTES = 255
+    const val NOTARY_MAX_PROOF_BUNDLE_BYTES = 4 * 1024 * 1024
 }

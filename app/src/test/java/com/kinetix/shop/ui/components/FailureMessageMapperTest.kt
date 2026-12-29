@@ -351,5 +351,49 @@ class FailureMessageMapperTest {
             FailureTextSpec(R.string.error_review_service_unavailable),
             FailureMessageMapper.resolveSpec(UnavailableFailure("SERVICE_UNAVAILABLE", 17)),
         )
+        assertEquals(
+            FailureTextSpec(R.string.error_notary_epoch_invalid),
+            FailureMessageMapper.resolveSpec(ClientValidationFailure(ClientValidationReason.NOTARY_EPOCH_INVALID)),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_notary_order_reference_invalid),
+            FailureMessageMapper.resolveSpec(ClientValidationFailure(ClientValidationReason.NOTARY_ORDER_REFERENCE_INVALID)),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_notary_review_reference_invalid),
+            FailureMessageMapper.resolveSpec(ClientValidationFailure(ClientValidationReason.NOTARY_REVIEW_REFERENCE_INVALID)),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_notary_epoch_not_found),
+            FailureMessageMapper.resolveSpec(NotFoundFailure("EPOCH_NOT_FOUND")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_notary_no_evidence),
+            FailureMessageMapper.resolveSpec(NotFoundFailure("NO_EVIDENCE")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_notary_epoch_not_final),
+            FailureMessageMapper.resolveSpec(ConflictFailure("EPOCH_NOT_FINAL")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_notary_epoch_abandoned),
+            FailureMessageMapper.resolveSpec(ConflictFailure("EPOCH_ABANDONED")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_notary_signer_unavailable),
+            FailureMessageMapper.resolveSpec(UnavailableFailure("SIGNER_UNAVAILABLE", null)),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_notary_chain_unavailable),
+            FailureMessageMapper.resolveSpec(UnavailableFailure("CHAIN_UNAVAILABLE", null)),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_notary_unavailable),
+            FailureMessageMapper.resolveSpec(UnavailableFailure("NOTARY_UNAVAILABLE", null)),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_notary_disagreement),
+            FailureMessageMapper.resolveSpec(UnavailableFailure("NOTARY_DISAGREEMENT", null)),
+        )
     }
 }

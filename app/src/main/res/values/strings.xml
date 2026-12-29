@@ -602,4 +602,92 @@
     <string name="nav_product_detail">Product Details</string>
     <string name="nav_delivery_address">Delivery Address</string>
     <string name="nav_two_factor">Two-Factor Security</string>
+    <string name="notary_title">Notary Proofs</string>
+    <string name="notary_tab_balance">Balance</string>
+    <string name="notary_tab_orders">Orders</string>
+    <string name="notary_tab_reviews">Reviews</string>
+    <string name="notary_epoch_label">Epoch</string>
+    <string name="notary_epoch_latest_chip">Latest</string>
+    <string name="notary_epoch_placeholder">latest or epoch number</string>
+    <string name="notary_order_reference_label">Order Number</string>
+    <string name="notary_order_reference_placeholder">ORD-20261021-…</string>
+    <string name="notary_review_reference_label">Review ID</string>
+    <string name="notary_review_reference_placeholder">Enter confirmed review UUID</string>
+    <string name="notary_saved_reviews_label">Confirmed reviews on this device</string>
+    <string name="notary_saved_review_product_chip_format">Product · %1$s</string>
+    <string name="notary_saved_review_courier_chip">Courier Rating</string>
+    <string name="notary_fetch_action">Fetch</string>
+    <string name="notary_fetching_label">Fetching…</string>
+    <string name="notary_epoch_heading_format">Epoch #%1$s</string>
+    <string name="notary_status_anchored">ANCHORED</string>
+    <string name="notary_status_pending">PENDING</string>
+    <string name="notary_meta_as_of">As of</string>
+    <string name="notary_meta_chain_id">Chain ID</string>
+    <string name="notary_meta_ledger">Ledger</string>
+    <string name="notary_meta_registry">Registry</string>
+    <string name="notary_meta_digest">Digest</string>
+    <string name="notary_meta_batch_closed">Batch closed</string>
+    <string name="notary_meta_sha256">SHA-256</string>
+    <string name="notary_meta_raw_payload">Raw payload</string>
+    <string name="notary_export_json_action">Export JSON</string>
+    <string name="notary_export_bundle_action">Export Full Bundle</string>
+    <string name="notary_copy_json_action">Copy Raw JSON</string>
+    <string name="notary_dismiss_notice_action">Dismiss</string>
+    <string name="notary_liability_empty_title">No liability recorded</string>
+    <string name="notary_liability_empty_message">Kinetix owed your account nothing at this epoch.</string>
+    <string name="notary_order_idle_hint">Enter an order number or open Proofs from any order detail screen to inspect anchored lifecycle and delivery evidence.</string>
+    <string name="notary_review_idle_hint">Pick a confirmed review above or enter a review ID to inspect its anchored notary evidence.</string>
+    <string name="notary_evidence_batch_format">Batch #%1$s</string>
+    <string name="notary_verification_footer">Proof files are preserved and exported byte-for-byte as signed by the notary for independent verification.</string>
+    <string name="notary_account_customer_balance">Customer Balance</string>
+    <string name="notary_account_merchant_available">Merchant Available</string>
+    <string name="notary_account_merchant_escrow">Merchant Escrow</string>
+    <string name="notary_account_driver_available">Courier Available</string>
+    <string name="notary_account_driver_escrow">Courier Escrow</string>
+    <string name="notary_account_suspense">Platform Suspense</string>
+    <string name="notary_account_unknown">Ledger Account</string>
+    <string name="notary_stream_order_lifecycle">Order Lifecycle</string>
+    <string name="notary_stream_delivery">Delivery Proof</string>
+    <string name="notary_stream_review">Review Record</string>
+    <string name="notary_stream_unknown">Evidence Record</string>
+    <string name="profile_notary_subtitle">Inspect and export cryptographic balance, order, and review proofs</string>
+    <string name="wallet_view_balance_proof_action">View Balance Proof</string>
+    <string name="order_detail_view_proof_action">View Order Proof</string>
+    <string name="review_view_proof_action">View Review Proof</string>
+    <string name="error_notary_epoch_invalid">Enter \"latest\" or a valid epoch number without leading zeros.</string>
+    <string name="error_notary_order_reference_invalid">Enter a valid order number up to 255 bytes.</string>
+    <string name="error_notary_review_reference_invalid">Enter a valid review identifier up to 255 bytes.</string>
+    <string name="error_notary_epoch_not_found">No anchored proof was found for that epoch.</string>
+    <string name="error_notary_no_evidence">The notary holds no evidence for that reference under your account.</string>
+    <string name="error_notary_epoch_not_final">That epoch is still awaiting finality. Please check again shortly.</string>
+    <string name="error_notary_epoch_abandoned">That epoch was abandoned and never anchored on chain.</string>
+    <string name="error_notary_signer_unavailable">The notary cannot sign a statement for this epoch right now. Please try again later.</string>
+    <string name="error_notary_chain_unavailable">The notary cannot reach the blockchain right now. Please try again later.</string>
+    <string name="error_notary_unavailable">The notary service is temporarily unavailable. Please try again shortly.</string>
+    <string name="error_notary_disagreement">The notary detected an internal proof check mismatch and withheld this document. Please try again later.</string>
+
+    <plurals name="notary_leaf_siblings_format">
+        <item quantity="one">Leaf #%1$s · %2$d Merkle sibling</item>
+        <item quantity="other">Leaf #%1$s · %2$d Merkle siblings</item>
+    </plurals>
+    <plurals name="notary_pending_records_message">
+        <item quantity="one">%1$d record is not in a final batch yet. Please check again later.</item>
+        <item quantity="other">%1$d records are not in a final batch yet. Please check again later.</item>
+    </plurals>
+    <plurals name="notary_exported_bytes_banner">
+        <item quantity="one">Saved %1$d byte verbatim to the selected file.</item>
+        <item quantity="other">Saved %1$d bytes verbatim to the selected file.</item>
+    </plurals>
+    <plurals name="notary_copied_bytes_banner">
+        <item quantity="one">Copied %1$d byte of raw proof JSON to clipboard.</item>
+        <item quantity="other">Copied %1$d bytes of raw proof JSON to clipboard.</item>
+    </plurals>
+    <plurals name="notary_raw_payload_format">
+        <item quantity="one">%1$d B · Byte-exact JSON</item>
+        <item quantity="other">%1$d B · Byte-exact JSON</item>
+    </plurals>
+    <plurals name="notary_review_rating_format">
+        <item quantity="one">%1$d star</item>
+        <item quantity="other">%1$d stars</item>
+    </plurals>
 </resources>

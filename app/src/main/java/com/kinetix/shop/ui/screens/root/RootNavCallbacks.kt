@@ -18,6 +18,7 @@ data class RootNavCallbacks(
     val onNavigateToOrderDetail: (OrderId) -> Unit,
     val onNavigateToLiveTracking: (OrderId) -> Unit,
     val onNavigateToOrderReviews: (OrderId) -> Unit,
+    val onNavigateToNotaryProofs: (String, String?, String?) -> Unit,
     val onAuthenticated: () -> Unit,
     val onRefreshPendingTransactions: () -> Unit,
     val onSignOut: () -> Unit,

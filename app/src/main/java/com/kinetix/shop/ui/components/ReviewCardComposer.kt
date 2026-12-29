@@ -11,6 +11,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -49,6 +50,7 @@ fun ReviewCardComposer(
     onCommentChanged: (String) -> Unit,
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
+    onViewProof: ((String) -> Unit)? = null,
 ) {
     val extendedColors = LocalKinetixColors.current
     Card(
@@ -159,6 +161,21 @@ fun ReviewCardComposer(
                             ),
                             color = extendedColors.textMuted,
                         )
+
+                        if (onViewProof != null) {
+                            OutlinedButton(
+                                onClick = { onViewProof(reviewIdValue) },
+                                shape = MaterialTheme.shapes.extraSmall,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.review_view_proof_action),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        }
                     }
                 }
 

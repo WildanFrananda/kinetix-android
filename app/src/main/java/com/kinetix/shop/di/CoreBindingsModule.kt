@@ -14,10 +14,12 @@ import com.kinetix.shop.repositories.cart.CartRepository
 import com.kinetix.shop.repositories.cart.CartRepositoryImpl
 import com.kinetix.shop.repositories.checkout.CheckoutRepository
 import com.kinetix.shop.repositories.checkout.CheckoutRepositoryImpl
-import com.kinetix.shop.repositories.order.OrderRepository
-import com.kinetix.shop.repositories.order.OrderRepositoryImpl
 import com.kinetix.shop.repositories.catalog.CatalogRepository
 import com.kinetix.shop.repositories.catalog.CatalogRepositoryImpl
+import com.kinetix.shop.repositories.notary.NotaryRepository
+import com.kinetix.shop.repositories.notary.NotaryRepositoryImpl
+import com.kinetix.shop.repositories.order.OrderRepository
+import com.kinetix.shop.repositories.order.OrderRepositoryImpl
 import com.kinetix.shop.repositories.pricing.PricingRepository
 import com.kinetix.shop.repositories.pricing.PricingRepositoryImpl
 import com.kinetix.shop.repositories.profile.ProfileRepository
@@ -46,6 +48,8 @@ import com.kinetix.shop.services.location.AddressGeocoder
 import com.kinetix.shop.services.location.AndroidAddressGeocoder
 import com.kinetix.shop.services.location.AndroidDeviceLocationProvider
 import com.kinetix.shop.services.location.DeviceLocationProvider
+import com.kinetix.shop.services.notary.AndroidProofDocumentExporter
+import com.kinetix.shop.services.notary.ProofDocumentExporter
 import com.kinetix.shop.services.notification.DefaultPushMessageHandler
 import com.kinetix.shop.services.notification.FcmTokenStore
 import com.kinetix.shop.services.notification.PushMessageHandler
@@ -279,4 +283,16 @@ abstract class CoreBindingsModule {
     abstract fun bindTrackingRepository(
         impl: TrackingRepositoryImpl,
     ): TrackingRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindNotaryRepository(
+        impl: NotaryRepositoryImpl,
+    ): NotaryRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindProofDocumentExporter(
+        impl: AndroidProofDocumentExporter,
+    ): ProofDocumentExporter
 }

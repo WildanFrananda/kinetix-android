@@ -592,4 +592,86 @@
     <string name="nav_product_detail">Detail Produk</string>
     <string name="nav_delivery_address">Alamat Pengiriman</string>
     <string name="nav_two_factor">Keamanan Dua Faktor</string>
+    <string name="notary_title">Bukti Notaris</string>
+    <string name="notary_tab_balance">Saldo</string>
+    <string name="notary_tab_orders">Pesanan</string>
+    <string name="notary_tab_reviews">Ulasan</string>
+    <string name="notary_epoch_label">Epoch</string>
+    <string name="notary_epoch_latest_chip">Terbaru</string>
+    <string name="notary_epoch_placeholder">latest atau nomor epoch</string>
+    <string name="notary_order_reference_label">Nomor Pesanan</string>
+    <string name="notary_order_reference_placeholder">ORD-20261021-…</string>
+    <string name="notary_review_reference_label">ID Ulasan</string>
+    <string name="notary_review_reference_placeholder">Masukkan UUID ulasan terkonfirmasi</string>
+    <string name="notary_saved_reviews_label">Ulasan terkonfirmasi di perangkat ini</string>
+    <string name="notary_saved_review_product_chip_format">Produk · %1$s</string>
+    <string name="notary_saved_review_courier_chip">Rating Kurir</string>
+    <string name="notary_fetch_action">Ambil</string>
+    <string name="notary_fetching_label">Mengambil…</string>
+    <string name="notary_epoch_heading_format">Epoch #%1$s</string>
+    <string name="notary_status_anchored">TERCATAT</string>
+    <string name="notary_status_pending">TERTUNDA</string>
+    <string name="notary_meta_as_of">Per tanggal</string>
+    <string name="notary_meta_chain_id">Chain ID</string>
+    <string name="notary_meta_ledger">Ledger</string>
+    <string name="notary_meta_registry">Registry</string>
+    <string name="notary_meta_digest">Digest</string>
+    <string name="notary_meta_batch_closed">Batch ditutup</string>
+    <string name="notary_meta_sha256">SHA-256</string>
+    <string name="notary_meta_raw_payload">Payload mentah</string>
+    <string name="notary_export_json_action">Ekspor JSON</string>
+    <string name="notary_export_bundle_action">Ekspor Bundel Utuh</string>
+    <string name="notary_copy_json_action">Salin JSON Mentah</string>
+    <string name="notary_dismiss_notice_action">Tutup</string>
+    <string name="notary_liability_empty_title">Tidak ada kewajiban tercatat</string>
+    <string name="notary_liability_empty_message">Kinetix tidak memiliki kewajiban saldo kepada akun Anda pada epoch ini.</string>
+    <string name="notary_order_idle_hint">Masukkan nomor pesanan atau buka Bukti dari halaman detail pesanan untuk memeriksa bukti siklus pesanan dan pengiriman.</string>
+    <string name="notary_review_idle_hint">Pilih ulasan terkonfirmasi di atas atau masukkan ID ulasan untuk memeriksa bukti notaris yang telah tercatat.</string>
+    <string name="notary_evidence_batch_format">Batch #%1$s</string>
+    <string name="notary_verification_footer">File bukti disimpan dan diekspor persis byte-demi-byte seperti yang ditandatangani notaris untuk verifikasi mandiri.</string>
+    <string name="notary_account_customer_balance">Saldo Pelanggan</string>
+    <string name="notary_account_merchant_available">Saldo Tersedia Merchant</string>
+    <string name="notary_account_merchant_escrow">Escrow Merchant</string>
+    <string name="notary_account_driver_available">Saldo Tersedia Kurir</string>
+    <string name="notary_account_driver_escrow">Escrow Kurir</string>
+    <string name="notary_account_suspense">Suspense Platform</string>
+    <string name="notary_account_unknown">Akun Ledger</string>
+    <string name="notary_stream_order_lifecycle">Siklus Pesanan</string>
+    <string name="notary_stream_delivery">Bukti Pengiriman</string>
+    <string name="notary_stream_review">Catatan Ulasan</string>
+    <string name="notary_stream_unknown">Catatan Bukti</string>
+    <string name="profile_notary_subtitle">Periksa dan ekspor bukti kriptografi saldo, pesanan, dan ulasan</string>
+    <string name="wallet_view_balance_proof_action">Lihat Bukti Saldo</string>
+    <string name="order_detail_view_proof_action">Lihat Bukti Pesanan</string>
+    <string name="review_view_proof_action">Lihat Bukti Ulasan</string>
+    <string name="error_notary_epoch_invalid">Masukkan \"latest\" atau nomor epoch yang valid tanpa nol di awal.</string>
+    <string name="error_notary_order_reference_invalid">Masukkan nomor pesanan yang valid hingga 255 byte.</string>
+    <string name="error_notary_review_reference_invalid">Masukkan ID ulasan yang valid hingga 255 byte.</string>
+    <string name="error_notary_epoch_not_found">Bukti yang telah tercatat tidak ditemukan untuk epoch tersebut.</string>
+    <string name="error_notary_no_evidence">Notaris tidak menyimpan bukti untuk referensi tersebut pada akun Anda.</string>
+    <string name="error_notary_epoch_not_final">Epoch tersebut masih menunggu finalitas. Silakan periksa kembali sebentar lagi.</string>
+    <string name="error_notary_epoch_abandoned">Epoch tersebut dibatalkan dan tidak pernah dicatat di blockchain.</string>
+    <string name="error_notary_signer_unavailable">Notaris belum dapat menandatangani pernyataan untuk epoch ini. Silakan coba lagi nanti.</string>
+    <string name="error_notary_chain_unavailable">Notaris belum dapat menjangkau blockchain saat ini. Silakan coba lagi nanti.</string>
+    <string name="error_notary_unavailable">Layanan notaris sedang tidak tersedia. Silakan coba lagi sebentar lagi.</string>
+    <string name="error_notary_disagreement">Notaris mendeteksi ketidaksesuaian verifikasi internal dan menahan dokumen ini. Silakan coba lagi nanti.</string>
+
+    <plurals name="notary_leaf_siblings_format">
+        <item quantity="other">Daun #%1$s · %2$d simpul Merkle</item>
+    </plurals>
+    <plurals name="notary_pending_records_message">
+        <item quantity="other">%1$d catatan belum masuk batch final. Silakan periksa kembali nanti.</item>
+    </plurals>
+    <plurals name="notary_exported_bytes_banner">
+        <item quantity="other">%1$d byte disimpan persis ke file yang dipilih.</item>
+    </plurals>
+    <plurals name="notary_copied_bytes_banner">
+        <item quantity="other">%1$d byte JSON bukti mentah disalin ke papan klip.</item>
+    </plurals>
+    <plurals name="notary_raw_payload_format">
+        <item quantity="other">%1$d B · JSON persis byte</item>
+    </plurals>
+    <plurals name="notary_review_rating_format">
+        <item quantity="other">%1$d bintang</item>
+    </plurals>
 </resources>

@@ -70,6 +70,9 @@ object OrdersNavGraph {
                         viewModel = orderDetailViewModel,
                         onTrackDelivery = callbacks.onNavigateToLiveTracking,
                         onReviewOrder = callbacks.onNavigateToOrderReviews,
+                        onViewOrderProof = { orderNumber ->
+                            callbacks.onNavigateToNotaryProofs("orders", orderNumber, null)
+                        },
                     )
                 }
                 is SessionSignedOut -> Unit
@@ -89,6 +92,9 @@ object OrdersNavGraph {
                     OrderReviewsScreen(
                         viewModel = orderReviewsViewModel,
                         onBackToOrder = { navController.popBackStack() },
+                        onViewReviewProof = { reviewId ->
+                            callbacks.onNavigateToNotaryProofs("reviews", null, reviewId)
+                        },
                     )
                 }
                 is SessionSignedOut -> Unit

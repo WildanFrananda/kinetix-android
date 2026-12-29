@@ -48,6 +48,7 @@ import com.kinetix.shop.viewmodels.wallet.WalletViewModel
 @Composable
 fun WalletScreen(
     viewModel: WalletViewModel,
+    onViewBalanceProof: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
@@ -60,7 +61,7 @@ fun WalletScreen(
             val unfinishedCount = loaded.unfinishedTopUps.size
             val targetIdx = loaded.activeAndRecentTopUps.indexOfFirst { it.referenceNumber == highlightedReference }
             if (targetIdx >= 0) {
-                val baseOffset = 1 +
+                val baseOffset = 2 +
                     (if (loaded.policyUnavailableFailure != null) 1 else 0) +
                     (if (loaded.ledgerUnavailableFailure != null) 1 else 0) +
                     (if (loaded.actionFailure != null) 1 else 0) +
@@ -154,6 +155,26 @@ fun WalletScreen(
                             WalletBalanceCard(
                                 wallet = current.wallet,
                             )
+                        }
+
+                        item(
+                            key = "wallet_balance_proof",
+                            contentType = "balance_proof_action",
+                        ) {
+                            OutlinedButton(
+                                onClick = onViewBalanceProof,
+                                shape = MaterialTheme.shapes.small,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.wallet_view_balance_proof_action),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
                         }
 
                         val policyFailure = current.policyUnavailableFailure

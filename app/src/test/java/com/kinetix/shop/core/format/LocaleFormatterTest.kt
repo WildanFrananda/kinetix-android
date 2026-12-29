@@ -72,5 +72,29 @@ class LocaleFormatterTest {
             zoneId = ZoneOffset.UTC,
         )
         assertTrue(formattedTime.isNotBlank())
+
+        assertEquals(
+            "Rp 150.000",
+            LocaleFormatter.formatMinorMoney(
+                amountMinorString = "15000000",
+                currencyCode = "IDR",
+                locale = Locale.forLanguageTag("id-ID"),
+            ),
+        )
+        assertTrue(
+            LocaleFormatter.formatEpochSecondsTimestamp(
+                epochSecondsText = "1792627200",
+                locale = Locale.US,
+                zoneId = ZoneOffset.UTC,
+            ).contains("2026"),
+        )
+        assertEquals(
+            "0x2c0749…0268",
+            LocaleFormatter.formatCompactHex(
+                value = "0x2c07490320a82afe293e3576a8cca22b2cf977e216225260a25fe61101e50268",
+                prefixLength = 8,
+                suffixLength = 4,
+            ),
+        )
     }
 }

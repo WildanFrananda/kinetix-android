@@ -70,6 +70,21 @@ object LocaleFormatter {
         )
     }
 
+    fun formatMinorMoney(
+        amountMinorString: String,
+        currencyCode: String,
+        locale: Locale = Locale.getDefault(),
+    ): String {
+        val parsed = amountMinorString.trim().toBigDecimalOrNull()
+            ?: return "$currencyCode $amountMinorString"
+        val majorAmount = parsed.divide(minorDivisor, 2, RoundingMode.HALF_UP)
+        return formatMoney(
+            amount = majorAmount,
+            currencyCode = currencyCode,
+            locale = locale,
+        )
+    }
+
     fun formatIsoTimestamp(
         isoTimestamp: String,
         locale: Locale = Locale.getDefault(),
@@ -85,6 +100,36 @@ object LocaleFormatter {
         } catch (_: DateTimeParseException) {
             isoTimestamp
         }
+    }
+
+    fun formatEpochSecondsTimestamp(
+        epochSecondsText: String,
+        locale: Locale = Locale.getDefault(),
+        zoneId: ZoneId = ZoneId.systemDefault(),
+    ): String {
+        val seconds = epochSecondsText.trim().toLongOrNull() ?: return epochSecondsText
+        return try {
+            val instant = Instant.ofEpochSecond(seconds)
+            val formatter = DateTimeFormatter
+                .ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+                .withLocale(locale)
+                .withZone(zoneId)
+            formatter.format(instant)
+        } catch (_: Exception) {
+            epochSecondsText
+        }
+    }
+
+    fun formatCompactHex(
+        value: String,
+        prefixLength: Int = 8,
+        suffixLength: Int = 6,
+    ): String {
+        val trimmed = value.trim()
+        if (trimmed.length <= prefixLength + suffixLength + 1) {
+            return trimmed
+        }
+        return "${trimmed.take(prefixLength)}…${trimmed.takeLast(suffixLength)}"
     }
 
     fun formatEpochMillisTime(

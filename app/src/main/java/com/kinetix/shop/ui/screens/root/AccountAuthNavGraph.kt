@@ -10,11 +10,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import com.kinetix.shop.models.auth.SessionRestoring
 import com.kinetix.shop.models.auth.SessionSignedIn
 import com.kinetix.shop.models.auth.SessionSignedOut
 import com.kinetix.shop.models.auth.SessionUnreadable
 import com.kinetix.shop.routes.DeliveryAddressRoute
+import com.kinetix.shop.routes.NotaryProofsRoute
 import com.kinetix.shop.routes.ProfileRoute
 import com.kinetix.shop.routes.RegisterRoute
 import com.kinetix.shop.routes.SignInRoute
@@ -23,17 +25,20 @@ import com.kinetix.shop.routes.TwoFactorVerifyRoute
 import com.kinetix.shop.state.common.FormAuthenticatedUiState
 import com.kinetix.shop.state.common.FormChallengeExpiredUiState
 import com.kinetix.shop.state.common.FormMfaChallengeUiState
+import com.kinetix.shop.ui.components.NotaryProofsSkeleton
 import com.kinetix.shop.ui.components.ProfileSkeleton
 import com.kinetix.shop.ui.screens.auth.RegisterScreen
 import com.kinetix.shop.ui.screens.auth.SignInScreen
 import com.kinetix.shop.ui.screens.auth.TwoFactorSettingsScreen
 import com.kinetix.shop.ui.screens.auth.TwoFactorVerifyScreen
+import com.kinetix.shop.ui.screens.notary.NotaryProofsScreen
 import com.kinetix.shop.ui.screens.profile.DeliveryAddressScreen
 import com.kinetix.shop.ui.screens.profile.ProfileScreen
 import com.kinetix.shop.viewmodels.auth.RegisterViewModel
 import com.kinetix.shop.viewmodels.auth.SignInViewModel
 import com.kinetix.shop.viewmodels.auth.TwoFactorSettingsViewModel
 import com.kinetix.shop.viewmodels.auth.TwoFactorVerifyViewModel
+import com.kinetix.shop.viewmodels.notary.NotaryProofsViewModel
 import com.kinetix.shop.viewmodels.profile.ProfileViewModel
 
 object AccountAuthNavGraph {
@@ -125,6 +130,32 @@ object AccountAuthNavGraph {
                 is SessionSignedOut -> Unit
             }
         }
+        builder.composable<NotaryProofsRoute> { entry ->
+            when (callbacks.sessionStateProvider()) {
+                is SessionRestoring -> NotaryProofsSkeleton(modifier = Modifier.padding(16.dp))
+                is SessionUnreadable -> SessionUnreadableBlock(
+                    onSignInAgain = {
+                        val route = entry.toRoute<NotaryProofsRoute>()
+                        val ref = when (route.initialTab) {
+                            "orders" -> route.orderNumber.orEmpty()
+                            "reviews" -> route.reviewId.orEmpty()
+                            else -> ""
+                        }
+                        val target = if (ref.isNotEmpty()) {
+                            "notary_proofs:${route.initialTab}:$ref"
+                        } else {
+                            "notary_proofs:${route.initialTab}"
+                        }
+                        callbacks.onRequireSignInForTarget(target)
+                    },
+                )
+                is SessionSignedIn -> {
+                    val notaryViewModel: NotaryProofsViewModel = hiltViewModel()
+                    NotaryProofsScreen(viewModel = notaryViewModel)
+                }
+                is SessionSignedOut -> Unit
+            }
+        }
         builder.composable<ProfileRoute> {
             when (val state = callbacks.sessionStateProvider()) {
                 is SessionRestoring -> ProfileSkeleton(modifier = Modifier.padding(20.dp))
@@ -146,6 +177,9 @@ object AccountAuthNavGraph {
                             navController.navigate(TwoFactorSettingsRoute) {
                                 launchSingleTop = true
                             }
+                        },
+                        onNavigateToNotaryProofs = {
+                            callbacks.onNavigateToNotaryProofs("balance", null, null)
                         },
                         onSignOut = callbacks.onSignOut,
                     )

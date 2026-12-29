@@ -19,6 +19,10 @@ import com.kinetix.shop.dto.order.OrderPageResponseDto
 import com.kinetix.shop.dto.catalog.CategoryDto
 import com.kinetix.shop.dto.catalog.ProductDetailResponseDto
 import com.kinetix.shop.dto.catalog.ProductListResponseDto
+import com.kinetix.shop.dto.notary.EvidenceProofDocumentDto
+import com.kinetix.shop.dto.notary.EvidenceProofsEnvelopeDto
+import com.kinetix.shop.dto.notary.LiabilityProofDocumentDto
+import com.kinetix.shop.dto.notary.LiabilityProofsEnvelopeDto
 import com.kinetix.shop.dto.pricing.DiscountDto
 import com.kinetix.shop.dto.pricing.FlashSaleDto
 import com.kinetix.shop.dto.pricing.VoucherResponseDto
@@ -548,5 +552,49 @@ class DtoContractDecodeTest {
         )
         assertEquals("PICKED_UP", statusPayload.milestone)
         assertEquals(3L, statusPayload.eventSequence)
+    }
+
+    @Test
+    fun decodesNotaryLiabilityAndEvidenceProofDtosFromPublishedSamples() {
+        val liabilityEnvelope = decodeViaRetrofit<LiabilityProofsEnvelopeDto>(
+            """{"epoch":"190","asOf":"2026-10-22T00:00:00Z","digest":"0x2c07490320a82afe293e3576a8cca22b2cf977e216225260a25fe61101e50268","ledger":{"chainId":"84532","address":"0x1111111111111111111111111111111111111111"},"proofs":[{"format":"kinetix.notary.inclusion.v2","scheme":2,"chainId":"84532","ledger":"0x1111111111111111111111111111111111111111","epoch":"190","commitment":"0x428d2e2de626d9b0020271e5155f1c67ecaf791e3b4f93a97fc803d3589ee152","amount":"15000000","index":"5","siblings":[{"hash":"0x4cbf","sum":"0"}],"account":{"holder":"0f8b6c1e-5a2d-4c3b-9e7f-1a2b3c4d5e6f","kind":"customer_balance","salt":"0xc47d","secret":"0x5e5e"},"statement":{"court":"0x2222","signature":"0x5432"}}]}"""
+        )
+        assertEquals("190", liabilityEnvelope.epoch)
+        assertEquals("84532", liabilityEnvelope.ledger.chainId)
+        assertEquals(1, liabilityEnvelope.proofs.size)
+
+        val liabilityDoc = json.decodeFromJsonElement<LiabilityProofDocumentDto>(
+            liabilityEnvelope.proofs.single(),
+        )
+        assertEquals("kinetix.notary.inclusion.v2", liabilityDoc.format)
+        assertEquals("15000000", liabilityDoc.amount)
+        assertEquals("customer_balance", liabilityDoc.account?.kind)
+        assertEquals("0x2222", liabilityDoc.statement?.court)
+
+        val emptyLiabilityEnvelope = decodeViaRetrofit<LiabilityProofsEnvelopeDto>(
+            """{"epoch":"190","asOf":"2026-10-22T00:00:00Z","digest":"0x2c07","ledger":{"chainId":"84532","address":"0x1111"},"proofs":[]}"""
+        )
+        assertTrue(emptyLiabilityEnvelope.proofs.isEmpty())
+
+        val orderEvidenceEnvelope = decodeViaRetrofit<EvidenceProofsEnvelopeDto>(
+            """{"proofs":[{"format":"kinetix.notary.evidence.v1","scheme":1,"chainId":"84532","registry":"0x4444444444444444444444444444444444444444","batch":{"stream":"delivery","number":"17","previousDigest":"0xb254","root":"0xe5a6","leafCount":"3","throughTransaction":"88231","throughSequence":"0","closedAt":"1792627200","digest":"0xffd5"},"record":{"transaction":"88214","sequence":"0","delivery":{"orderNumber":"ORD-20261021-3F9A1C7B","driverPrincipalId":"b4d1f6a2","photoSha256":"0x413d","signatureSha256":"0x9477","deliveredAt":"2026-10-21T09:42:07.305118Z"}},"salt":"0xbc8c","index":"1","siblings":["0x844f","0xecbc"]}],"pending":1}"""
+        )
+        assertEquals(1, orderEvidenceEnvelope.pending)
+        val deliveryDoc = json.decodeFromJsonElement<EvidenceProofDocumentDto>(
+            orderEvidenceEnvelope.proofs.single(),
+        )
+        assertEquals("delivery", deliveryDoc.batch.stream)
+        assertEquals("ORD-20261021-3F9A1C7B", deliveryDoc.record.delivery?.orderNumber)
+
+        val reviewEvidenceEnvelope = decodeViaRetrofit<EvidenceProofsEnvelopeDto>(
+            """{"proofs":[{"format":"kinetix.notary.evidence.v1","scheme":1,"chainId":"84532","registry":"0x4444444444444444444444444444444444444444","batch":{"stream":"review","number":"9","previousDigest":"0xe2ed","root":"0xd5fa","leafCount":"5","throughTransaction":"730455","throughSequence":"12","closedAt":"1792627200","digest":"0xbd81"},"record":{"transaction":"730448","sequence":"10","review":{"reviewId":"5e8a2c4f-1b7d-4e9a-8c3f-2d6b9a0e1f47","kind":1,"orderId":"ORD-20261021-3F9A1C7B","subjectId":"1287","authorPrincipalId":"0f8b","merchantPrincipalId":"7c2e","rating":5,"commentSha256":"0x4a10","createdAt":"2026-10-21T12:03:55.420861Z"}},"salt":"0xa859","index":"2","siblings":["0x3b90"]}],"pending":0}"""
+        )
+        assertEquals(0, reviewEvidenceEnvelope.pending)
+        val reviewDoc = json.decodeFromJsonElement<EvidenceProofDocumentDto>(
+            reviewEvidenceEnvelope.proofs.single(),
+        )
+        assertEquals("review", reviewDoc.batch.stream)
+        assertEquals(5, reviewDoc.record.review?.rating)
+        assertEquals("5e8a2c4f-1b7d-4e9a-8c3f-2d6b9a0e1f47", reviewDoc.record.review?.reviewId)
     }
 }

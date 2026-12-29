@@ -46,6 +46,7 @@ import com.kinetix.shop.viewmodels.review.OrderReviewsViewModel
 fun OrderReviewsScreen(
     viewModel: OrderReviewsViewModel,
     onBackToOrder: () -> Unit,
+    onViewReviewProof: (String) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -229,6 +230,7 @@ fun OrderReviewsScreen(
                                         onSubmit = {
                                             viewModel.submitProductReview(sku)
                                         },
+                                        onViewProof = onViewReviewProof,
                                     )
                                 }
                             }
@@ -257,6 +259,7 @@ fun OrderReviewsScreen(
                                     onSubmit = {
                                         viewModel.submitDriverRating()
                                     },
+                                    onViewProof = onViewReviewProof,
                                 )
                             }
                         }

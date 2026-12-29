@@ -1,0 +1,12 @@
+package com.kinetix.shop.models.notary
+
+enum class NotaryAccountKind {
+    CUSTOMER_BALANCE,
+    MERCHANT_AVAILABLE,
+    MERCHANT_PENDING_ESCROW,
+    DRIVER_AVAILABLE,
+    DRIVER_PENDING_ESCROW,
+    SUSPENSE_AVAILABLE,
+    SUSPENSE_PENDING_ESCROW,
+    UNKNOWN,
+}

@@ -19,6 +19,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -53,6 +54,7 @@ fun OrderDetailScreen(
     viewModel: OrderDetailViewModel,
     onTrackDelivery: (OrderId) -> Unit,
     onReviewOrder: (OrderId) -> Unit,
+    onViewOrderProof: (String) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val extendedColors = LocalKinetixColors.current
@@ -286,6 +288,21 @@ fun OrderDetailScreen(
                                             style = MaterialTheme.typography.labelLarge,
                                         )
                                     }
+                                }
+
+                                OutlinedButton(
+                                    onClick = { onViewOrderProof(order.orderNumber.value) },
+                                    shape = MaterialTheme.shapes.small,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.order_detail_view_proof_action),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
                                 }
                             }
                         }

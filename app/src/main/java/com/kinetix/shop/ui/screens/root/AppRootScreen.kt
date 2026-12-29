@@ -39,6 +39,7 @@ import com.kinetix.shop.routes.CheckoutRoute
 import com.kinetix.shop.routes.DeliveryAddressRoute
 import com.kinetix.shop.routes.HomeRoute
 import com.kinetix.shop.routes.LiveTrackingRoute
+import com.kinetix.shop.routes.NotaryProofsRoute
 import com.kinetix.shop.routes.OrderDetailRoute
 import com.kinetix.shop.routes.OrderReviewsRoute
 import com.kinetix.shop.routes.OrdersRoute
@@ -101,6 +102,7 @@ fun AppRootScreen(
     val isOnProfile = currentDestination?.hasRoute<ProfileRoute>() == true
     val isOnDeliveryAddress = currentDestination?.hasRoute<DeliveryAddressRoute>() == true
     val isOnTwoFactorSettings = currentDestination?.hasRoute<TwoFactorSettingsRoute>() == true
+    val isOnNotaryProofs = currentDestination?.hasRoute<NotaryProofsRoute>() == true
     val isOnTopLevel = AppRootTransitions.isTopLevelDestination(currentDestination)
 
     val windowContainerSize = LocalWindowInfo.current.containerSize
@@ -206,6 +208,24 @@ fun AppRootScreen(
                     launchSingleTop = true
                 }
             }
+            isOnNotaryProofs -> {
+                val route = backStackEntry?.toRoute<NotaryProofsRoute>()
+                val tab = route?.initialTab ?: "balance"
+                val ref = when (tab) {
+                    "orders" -> route?.orderNumber.orEmpty()
+                    "reviews" -> route?.reviewId.orEmpty()
+                    else -> ""
+                }
+                pendingAuthTarget = if (ref.isNotEmpty()) {
+                    "notary_proofs:$tab:$ref"
+                } else {
+                    "notary_proofs:$tab"
+                }
+                navController.navigate(SignInRoute) {
+                    popUpTo<NotaryProofsRoute> { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
         }
     }
 
@@ -284,6 +304,17 @@ fun AppRootScreen(
             target == "two_factor_settings" -> navController.navigate(TwoFactorSettingsRoute) {
                 launchSingleTop = true
             }
+            target != null && target.startsWith("notary_proofs:") -> {
+                val payload = target.removePrefix("notary_proofs:")
+                val tab = payload.substringBefore(":")
+                val ref = payload.substringAfter(":", missingDelimiterValue = "").takeIf { it.isNotBlank() }
+                val route = NotaryProofsRoute(
+                    initialTab = tab.ifBlank { "balance" },
+                    orderNumber = if (tab == "orders") ref else null,
+                    reviewId = if (tab == "reviews") ref else null,
+                )
+                navController.navigate(route) { launchSingleTop = true }
+            }
             else -> Unit
         }
     }
@@ -311,6 +342,26 @@ fun AppRootScreen(
             },
             onNavigateToOrderReviews = { orderId: OrderId ->
                 navigateAuthenticated("order_reviews:${orderId.value}", OrderReviewsRoute(orderId = orderId.value))
+            },
+            onNavigateToNotaryProofs = { tab: String, orderNumber: String?, reviewId: String? ->
+                val ref = when (tab) {
+                    "orders" -> orderNumber.orEmpty()
+                    "reviews" -> reviewId.orEmpty()
+                    else -> ""
+                }
+                val authTarget = if (ref.isNotEmpty()) {
+                    "notary_proofs:$tab:$ref"
+                } else {
+                    "notary_proofs:$tab"
+                }
+                navigateAuthenticated(
+                    authTarget,
+                    NotaryProofsRoute(
+                        initialTab = tab,
+                        orderNumber = orderNumber,
+                        reviewId = reviewId,
+                    ),
+                )
             },
             onAuthenticated = { handleAuthenticated() },
             onRefreshPendingTransactions = { viewModel.refreshPendingTransactions() },

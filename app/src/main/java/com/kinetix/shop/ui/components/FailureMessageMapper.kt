@@ -84,6 +84,8 @@ object FailureMessageMapper {
                     "TOP_UP_NOT_FOUND" -> R.string.error_wallet_topup_not_found
                     "CHECKOUT_NOT_FOUND" -> R.string.error_checkout_not_found
                     "ORDER_NOT_FOUND" -> R.string.error_order_not_found
+                    "EPOCH_NOT_FOUND" -> R.string.error_notary_epoch_not_found
+                    "NO_EVIDENCE" -> R.string.error_notary_no_evidence
                     else -> R.string.error_not_found
                 }
                 FailureTextSpec(resId)
@@ -97,6 +99,8 @@ object FailureMessageMapper {
                     "MERCHANT_NOT_TRADING" -> R.string.error_checkout_merchant_not_trading
                     "CHECKOUT_ATTEMPT_PENDING" -> R.string.error_checkout_attempt_pending
                     "CHECKOUT_ALREADY_RESOLVED" -> R.string.error_checkout_already_resolved
+                    "EPOCH_NOT_FINAL" -> R.string.error_notary_epoch_not_final
+                    "EPOCH_ABANDONED" -> R.string.error_notary_epoch_abandoned
                     else -> R.string.error_conflict
                 }
                 FailureTextSpec(resId)
@@ -140,6 +144,9 @@ object FailureMessageMapper {
                     ClientValidationReason.REVIEW_COMMENT_TOO_LONG -> R.string.error_review_comment_too_long
                     ClientValidationReason.REVIEW_ORDER_ID_INVALID -> R.string.error_review_order_id_invalid
                     ClientValidationReason.REVIEW_PRODUCT_SKU_REQUIRED -> R.string.error_review_product_required
+                    ClientValidationReason.NOTARY_EPOCH_INVALID -> R.string.error_notary_epoch_invalid
+                    ClientValidationReason.NOTARY_ORDER_REFERENCE_INVALID -> R.string.error_notary_order_reference_invalid
+                    ClientValidationReason.NOTARY_REVIEW_REFERENCE_INVALID -> R.string.error_notary_review_reference_invalid
                 }
                 FailureTextSpec(resId)
             }
@@ -178,6 +185,8 @@ object FailureMessageMapper {
                     "STATUS_UNKNOWN" -> R.string.error_orders_status_unknown
                     "VALIDATION_FAILED" -> R.string.error_review_validation_failed
                     "UNPROCESSABLE_ENTITY" -> R.string.error_review_not_eligible
+                    "INVALID_EPOCH" -> R.string.error_notary_epoch_invalid
+                    "INVALID_REFERENCE" -> R.string.error_notary_order_reference_invalid
                     else -> R.string.error_validation_generic
                 }
                 FailureTextSpec(resId)
@@ -205,6 +214,11 @@ object FailureMessageMapper {
                     "SOCKET_CLOSED",
                     "WEBSOCKET_REQUIRED" -> R.string.error_tracking_unavailable
                     "SERVICE_UNAVAILABLE" -> R.string.error_review_service_unavailable
+                    "SIGNER_UNAVAILABLE" -> R.string.error_notary_signer_unavailable
+                    "CHAIN_UNAVAILABLE" -> R.string.error_notary_chain_unavailable
+                    "NOTARY_UNAVAILABLE",
+                    "NOTARY_INTERNAL" -> R.string.error_notary_unavailable
+                    "NOTARY_DISAGREEMENT" -> R.string.error_notary_disagreement
                     else -> R.string.error_unavailable
                 }
                 FailureTextSpec(resId)

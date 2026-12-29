@@ -48,7 +48,12 @@ object WalletNavGraph {
                             walletLifecycleOwner.lifecycle.removeObserver(observer)
                         }
                     }
-                    WalletScreen(viewModel = walletViewModel)
+                    WalletScreen(
+                        viewModel = walletViewModel,
+                        onViewBalanceProof = {
+                            callbacks.onNavigateToNotaryProofs("balance", null, null)
+                        },
+                    )
                 }
                 is SessionSignedOut -> Unit
             }
