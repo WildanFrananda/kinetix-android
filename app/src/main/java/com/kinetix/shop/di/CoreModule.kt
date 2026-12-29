@@ -29,6 +29,7 @@ import com.kinetix.shop.services.local.PendingTransactionDao
 import com.kinetix.shop.services.local.ProfileCacheDao
 import com.kinetix.shop.services.local.SubmittedReviewDao
 import com.kinetix.shop.services.remote.CatalogApiService
+import com.kinetix.shop.services.remote.CommunicationApiService
 import com.kinetix.shop.services.remote.IdentityApiService
 import com.kinetix.shop.services.remote.NotaryApiService
 import com.kinetix.shop.services.remote.NotificationApiService
@@ -211,6 +212,14 @@ object CoreModule {
         retrofit: Retrofit,
     ): NotificationApiService {
         return retrofit.create(NotificationApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideCommunicationApiService(
+        retrofit: Retrofit,
+    ): CommunicationApiService {
+        return retrofit.create(CommunicationApiService::class.java)
     }
 
     @Provides

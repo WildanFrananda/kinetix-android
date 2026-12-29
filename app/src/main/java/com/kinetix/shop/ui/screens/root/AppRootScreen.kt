@@ -35,6 +35,8 @@ import com.kinetix.shop.models.auth.SessionSignedIn
 import com.kinetix.shop.models.auth.SessionSignedOut
 import com.kinetix.shop.models.ids.OrderId
 import com.kinetix.shop.routes.CartRoute
+import com.kinetix.shop.routes.ChatInboxRoute
+import com.kinetix.shop.routes.ChatThreadRoute
 import com.kinetix.shop.routes.CheckoutRoute
 import com.kinetix.shop.routes.DeliveryAddressRoute
 import com.kinetix.shop.routes.HomeRoute
@@ -105,6 +107,8 @@ fun AppRootScreen(
     val isOnTwoFactorSettings = currentDestination?.hasRoute<TwoFactorSettingsRoute>() == true
     val isOnNotaryProofs = currentDestination?.hasRoute<NotaryProofsRoute>() == true
     val isOnNotificationSettings = currentDestination?.hasRoute<NotificationSettingsRoute>() == true
+    val isOnChatInbox = currentDestination?.hasRoute<ChatInboxRoute>() == true
+    val isOnChatThread = currentDestination?.hasRoute<ChatThreadRoute>() == true
     val isOnTopLevel = AppRootTransitions.isTopLevelDestination(currentDestination)
 
     val windowContainerSize = LocalWindowInfo.current.containerSize
@@ -235,6 +239,31 @@ fun AppRootScreen(
                     launchSingleTop = true
                 }
             }
+            isOnChatInbox -> {
+                pendingAuthTarget = "chat_inbox"
+                navController.navigate(SignInRoute) {
+                    popUpTo<ChatInboxRoute> { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
+            isOnChatThread -> {
+                val route = backStackEntry?.toRoute<ChatThreadRoute>()
+                val encoded = if (route != null) {
+                    listOf(
+                        route.conversationId,
+                        route.counterpartPrincipalId,
+                        route.orderNumber.orEmpty(),
+                        route.counterpartRole,
+                    ).joinToString("|")
+                } else {
+                    ""
+                }
+                pendingAuthTarget = if (encoded.isNotBlank()) "chat_thread:$encoded" else "chat_inbox"
+                navController.navigate(SignInRoute) {
+                    popUpTo<ChatThreadRoute> { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
         }
     }
 
@@ -316,6 +345,26 @@ fun AppRootScreen(
             target == "notification_settings" -> navController.navigate(NotificationSettingsRoute) {
                 launchSingleTop = true
             }
+            target == "chat_inbox" -> navController.navigate(ChatInboxRoute) {
+                launchSingleTop = true
+            }
+            target != null && target.startsWith("chat_thread:") -> {
+                val parts = target.removePrefix("chat_thread:").split("|")
+                val convId = parts.getOrNull(0).orEmpty()
+                val counterpart = parts.getOrNull(1).orEmpty()
+                val orderNumber = parts.getOrNull(2)?.takeIf { it.isNotBlank() }
+                val role = parts.getOrNull(3)?.takeIf { it.isNotBlank() } ?: "PARTICIPANT"
+                navController.navigate(
+                    ChatThreadRoute(
+                        conversationId = convId,
+                        counterpartPrincipalId = counterpart,
+                        orderNumber = orderNumber,
+                        counterpartRole = role,
+                    ),
+                ) {
+                    launchSingleTop = true
+                }
+            }
             target != null && target.startsWith("notary_proofs:") -> {
                 val payload = target.removePrefix("notary_proofs:")
                 val tab = payload.substringBefore(":")
@@ -377,6 +426,27 @@ fun AppRootScreen(
             },
             onNavigateToNotificationSettings = {
                 navigateAuthenticated("notification_settings", NotificationSettingsRoute)
+            },
+            onNavigateToChatInbox = {
+                navigateAuthenticated("chat_inbox", ChatInboxRoute)
+            },
+            onNavigateToChatThread = { convId, counterpart, orderNumber, role, online ->
+                val encoded = listOf(
+                    convId,
+                    counterpart,
+                    orderNumber.orEmpty(),
+                    role,
+                ).joinToString("|")
+                navigateAuthenticated(
+                    "chat_thread:$encoded",
+                    ChatThreadRoute(
+                        conversationId = convId,
+                        counterpartPrincipalId = counterpart,
+                        orderNumber = orderNumber,
+                        counterpartRole = role,
+                        counterpartOnline = online,
+                    ),
+                )
             },
             onAuthenticated = { handleAuthenticated() },
             onRefreshPendingTransactions = { viewModel.refreshPendingTransactions() },
@@ -478,6 +548,10 @@ fun AppRootScreen(
                     AccountAuthNavGraph.register(
                         builder = this,
                         navController = navController,
+                        callbacks = navCallbacks,
+                    )
+                    ChatNavGraph.register(
+                        builder = this,
                         callbacks = navCallbacks,
                     )
                 }

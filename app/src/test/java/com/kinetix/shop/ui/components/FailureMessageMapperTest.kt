@@ -441,5 +441,49 @@ class FailureMessageMapperTest {
             FailureTextSpec(R.string.error_push_unavailable),
             FailureMessageMapper.resolveSpec(UnavailableFailure("TOKEN_UNVERIFIABLE", null)),
         )
+        assertEquals(
+            FailureTextSpec(R.string.error_chat_message_empty),
+            FailureMessageMapper.resolveSpec(ClientValidationFailure(ClientValidationReason.CHAT_MESSAGE_EMPTY)),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_chat_message_too_long),
+            FailureMessageMapper.resolveSpec(ClientValidationFailure(ClientValidationReason.CHAT_MESSAGE_TOO_LONG)),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_chat_message_invalid_chars),
+            FailureMessageMapper.resolveSpec(ClientValidationFailure(ClientValidationReason.CHAT_MESSAGE_INVALID_CHARS)),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_chat_conversation_invalid),
+            FailureMessageMapper.resolveSpec(ClientValidationFailure(ClientValidationReason.CHAT_CONVERSATION_INVALID)),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_chat_malformed_input),
+            FailureMessageMapper.resolveSpec(ValidationFailure("CHAT_MALFORMED_INPUT")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_chat_conversation_with_self),
+            FailureMessageMapper.resolveSpec(ValidationFailure("CHAT_CONVERSATION_WITH_SELF")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_chat_conversation_not_found),
+            FailureMessageMapper.resolveSpec(NotFoundFailure("CHAT_CONVERSATION_NOT_FOUND")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_chat_unknown_principal),
+            FailureMessageMapper.resolveSpec(NotFoundFailure("CHAT_UNKNOWN_PRINCIPAL")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_chat_message_not_found),
+            FailureMessageMapper.resolveSpec(NotFoundFailure("CHAT_MESSAGE_NOT_FOUND")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_chat_forbidden),
+            FailureMessageMapper.resolveSpec(ForbiddenFailure("CHAT_FORBIDDEN")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_chat_unavailable),
+            FailureMessageMapper.resolveSpec(UnavailableFailure("CHAT_DEPENDENCY_UNAVAILABLE", null)),
+        )
     }
 }

@@ -19,6 +19,10 @@ import com.kinetix.shop.dto.order.OrderPageResponseDto
 import com.kinetix.shop.dto.catalog.CategoryDto
 import com.kinetix.shop.dto.catalog.ProductDetailResponseDto
 import com.kinetix.shop.dto.catalog.ProductListResponseDto
+import com.kinetix.shop.dto.chat.ListConversationsResponseDto
+import com.kinetix.shop.dto.chat.ListMessagesResponseDto
+import com.kinetix.shop.dto.chat.OpenConversationRequestDto
+import com.kinetix.shop.dto.chat.OpenConversationResponseDto
 import com.kinetix.shop.dto.notary.EvidenceProofDocumentDto
 import com.kinetix.shop.dto.notary.EvidenceProofsEnvelopeDto
 import com.kinetix.shop.dto.notary.LiabilityProofDocumentDto
@@ -654,5 +658,49 @@ class DtoContractDecodeTest {
         assertEquals("DEVICE_VERIFICATION_PENDING", pending202.state)
         assertEquals("2026-10-22T03:25:00.481236Z", pending202.expiresAt)
         assertNull(pending202.alreadyRegistered)
+    }
+
+    @Test
+    fun decodesCommunicationChatProtoJsonSamples() {
+        val openRequestEncoded = json.encodeToString(
+            OpenConversationRequestDto.serializer(),
+            OpenConversationRequestDto(
+                counterpart = "usr_01J9M4K2N7",
+                orderNumber = "ORD-2026-0419",
+            ),
+        )
+        assertEquals(
+            """{"counterpart":"usr_01J9M4K2N7","orderNumber":"ORD-2026-0419"}""",
+            openRequestEncoded,
+        )
+
+        val opened = decodeViaRetrofit<OpenConversationResponseDto>(
+            """{"conversation":{"id":"conv-1","counterpart":"usr_01J9M4K2N7","orderNumber":"ORD-2026-0419","startedAtMs":"1797936000000","unreadCount":"0","counterpartOnline":true}}"""
+        )
+        assertEquals("conv-1", opened.conversation.id)
+        assertEquals("1797936000000", opened.conversation.startedAtMs?.content)
+        assertEquals("0", opened.conversation.unreadCount?.content)
+        assertNull(opened.conversation.lastReadMessageId)
+        assertTrue(opened.conversation.counterpartOnline)
+
+        val listed = decodeViaRetrofit<ListConversationsResponseDto>(
+            """{"conversations":[{"id":"conv-2","counterpart":"usr_01J9C0UR1R","startedAtMs":"1797936050000","unreadCount":"3","lastReadMessageId":"msg-10","counterpartOnline":false}]}"""
+        )
+        assertEquals(1, listed.conversations.size)
+        assertNull(listed.conversations.first().orderNumber)
+        assertEquals("msg-10", listed.conversations.first().lastReadMessageId)
+
+        val messagesPage = decodeViaRetrofit<ListMessagesResponseDto>(
+            """{"messages":[{"id":"msg-11","conversationId":"conv-2","sender":"usr_01J9C0UR1R","body":"Paket hampir sampai","sentAtMs":"1797936090000","clientMsgId":"cli-11"}],"nextBefore":"msg-11"}"""
+        )
+        assertEquals(1, messagesPage.messages.size)
+        assertEquals("msg-11", messagesPage.nextBefore)
+        assertEquals("1797936090000", messagesPage.messages.first().sentAtMs?.content)
+
+        val emptyMessagesPage = decodeViaRetrofit<ListMessagesResponseDto>(
+            """{"messages":[]}"""
+        )
+        assertTrue(emptyMessagesPage.messages.isEmpty())
+        assertNull(emptyMessagesPage.nextBefore)
     }
 }

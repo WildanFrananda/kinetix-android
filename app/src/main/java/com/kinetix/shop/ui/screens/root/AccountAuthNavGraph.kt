@@ -202,6 +202,7 @@ object AccountAuthNavGraph {
                             callbacks.onNavigateToNotaryProofs("balance", null, null)
                         },
                         onNavigateToNotificationSettings = callbacks.onNavigateToNotificationSettings,
+                        onNavigateToMessages = callbacks.onNavigateToChatInbox,
                         onSignOut = callbacks.onSignOut,
                     )
                 }

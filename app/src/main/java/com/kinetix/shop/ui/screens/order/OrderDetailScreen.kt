@@ -36,6 +36,8 @@ import com.kinetix.shop.R
 import com.kinetix.shop.core.format.LocaleFormatter
 import com.kinetix.shop.models.checkout.OrderStatus
 import com.kinetix.shop.models.ids.OrderId
+import com.kinetix.shop.models.ids.OrderNumber
+import com.kinetix.shop.models.ids.PrincipalId
 import com.kinetix.shop.state.order.OrderDetailErrorUiState
 import com.kinetix.shop.state.order.OrderDetailLoadedUiState
 import com.kinetix.shop.state.order.OrderDetailLoadingUiState
@@ -55,6 +57,8 @@ fun OrderDetailScreen(
     onTrackDelivery: (OrderId) -> Unit,
     onReviewOrder: (OrderId) -> Unit,
     onViewOrderProof: (String) -> Unit = {},
+    onChatSeller: (PrincipalId, OrderNumber) -> Unit = { _, _ -> },
+    onChatCourier: (PrincipalId, OrderNumber) -> Unit = { _, _ -> },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val extendedColors = LocalKinetixColors.current
@@ -303,6 +307,52 @@ fun OrderDetailScreen(
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.onSurface,
                                     )
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            onChatSeller(order.merchantPrincipalId, order.orderNumber)
+                                        },
+                                        shape = MaterialTheme.shapes.small,
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.order_detail_chat_seller_action),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+
+                                    val driverId = order.driverPrincipalId
+                                    if (driverId != null) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                onChatCourier(driverId, order.orderNumber)
+                                            },
+                                            shape = MaterialTheme.shapes.small,
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .heightIn(min = 48.dp),
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.order_detail_chat_courier_action),
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }

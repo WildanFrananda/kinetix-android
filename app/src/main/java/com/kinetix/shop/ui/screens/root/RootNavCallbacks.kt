@@ -20,6 +20,8 @@ data class RootNavCallbacks(
     val onNavigateToOrderReviews: (OrderId) -> Unit,
     val onNavigateToNotaryProofs: (String, String?, String?) -> Unit,
     val onNavigateToNotificationSettings: () -> Unit,
+    val onNavigateToChatInbox: () -> Unit,
+    val onNavigateToChatThread: (String, String, String?, String, Boolean) -> Unit,
     val onAuthenticated: () -> Unit,
     val onRefreshPendingTransactions: () -> Unit,
     val onSignOut: () -> Unit,

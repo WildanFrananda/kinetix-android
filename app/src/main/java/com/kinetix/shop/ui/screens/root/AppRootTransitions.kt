@@ -16,6 +16,8 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import com.kinetix.shop.R
 import com.kinetix.shop.routes.CartRoute
+import com.kinetix.shop.routes.ChatInboxRoute
+import com.kinetix.shop.routes.ChatThreadRoute
 import com.kinetix.shop.routes.CheckoutRoute
 import com.kinetix.shop.routes.DeliveryAddressRoute
 import com.kinetix.shop.routes.HomeRoute
@@ -65,6 +67,8 @@ object AppRootTransitions {
             destination.hasRoute<TwoFactorSettingsRoute>() -> stringResource(R.string.nav_two_factor)
             destination.hasRoute<NotaryProofsRoute>() -> stringResource(R.string.notary_title)
             destination.hasRoute<NotificationSettingsRoute>() -> stringResource(R.string.notification_settings_title)
+            destination.hasRoute<ChatInboxRoute>() -> stringResource(R.string.chat_inbox_title)
+            destination.hasRoute<ChatThreadRoute>() -> stringResource(R.string.chat_thread_title)
             destination.hasRoute<SignInRoute>() -> stringResource(R.string.sign_in_title)
             destination.hasRoute<RegisterRoute>() -> stringResource(R.string.register_title)
             destination.hasRoute<TwoFactorVerifyRoute>() -> stringResource(R.string.two_factor_verify_title)

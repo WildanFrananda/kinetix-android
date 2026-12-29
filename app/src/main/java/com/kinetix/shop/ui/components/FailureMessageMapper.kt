@@ -53,6 +53,7 @@ object FailureMessageMapper {
                 val resId = when (failure.code) {
                     "NOT_SIGNED_IN",
                     "NO_SESSION",
+                    "NOT_AUTHENTICATED",
                     "SESSION_AMBIGUOUS_DROP",
                     "SESSION_EXPIRED",
                     "SESSION_ENDED",
@@ -74,6 +75,8 @@ object FailureMessageMapper {
                     "BOT_CHALLENGE_REQUIRED" -> R.string.error_bot_challenge_required
                     "BOT_CHALLENGE_FAILED" -> R.string.error_bot_challenge_failed
                     "CUSTOMER_ROLE_REQUIRED" -> R.string.error_wallet_buyer_only
+                    "CHAT_CALL_NOT_PERMITTED",
+                    "CHAT_FORBIDDEN" -> R.string.error_chat_forbidden
                     else -> R.string.error_forbidden
                 }
                 FailureTextSpec(resId)
@@ -86,6 +89,9 @@ object FailureMessageMapper {
                     "ORDER_NOT_FOUND" -> R.string.error_order_not_found
                     "EPOCH_NOT_FOUND" -> R.string.error_notary_epoch_not_found
                     "NO_EVIDENCE" -> R.string.error_notary_no_evidence
+                    "CHAT_CONVERSATION_NOT_FOUND" -> R.string.error_chat_conversation_not_found
+                    "CHAT_UNKNOWN_PRINCIPAL" -> R.string.error_chat_unknown_principal
+                    "CHAT_MESSAGE_NOT_FOUND" -> R.string.error_chat_message_not_found
                     else -> R.string.error_not_found
                 }
                 FailureTextSpec(resId)
@@ -154,6 +160,10 @@ object FailureMessageMapper {
                     ClientValidationReason.NOTARY_REVIEW_REFERENCE_INVALID -> R.string.error_notary_review_reference_invalid
                     ClientValidationReason.NOTIFICATION_DEVICE_TOKEN_INVALID -> R.string.error_push_device_token_invalid
                     ClientValidationReason.NOTIFICATION_NONCE_INVALID -> R.string.error_push_verification_failed
+                    ClientValidationReason.CHAT_MESSAGE_EMPTY -> R.string.error_chat_message_empty
+                    ClientValidationReason.CHAT_MESSAGE_TOO_LONG -> R.string.error_chat_message_too_long
+                    ClientValidationReason.CHAT_MESSAGE_INVALID_CHARS -> R.string.error_chat_message_invalid_chars
+                    ClientValidationReason.CHAT_CONVERSATION_INVALID -> R.string.error_chat_conversation_invalid
                 }
                 FailureTextSpec(resId)
             }
@@ -202,6 +212,8 @@ object FailureMessageMapper {
                     "INVALID_NONCE",
                     "VERIFICATION_FAILED" -> R.string.error_push_verification_failed
                     "VERIFICATION_NOT_PENDING" -> R.string.error_push_verification_not_pending
+                    "CHAT_MALFORMED_INPUT" -> R.string.error_chat_malformed_input
+                    "CHAT_CONVERSATION_WITH_SELF" -> R.string.error_chat_conversation_with_self
                     else -> R.string.error_validation_generic
                 }
                 FailureTextSpec(resId)
@@ -237,6 +249,10 @@ object FailureMessageMapper {
                     "SENDER_UNAVAILABLE",
                     "STORE_UNAVAILABLE",
                     "TOKEN_UNVERIFIABLE" -> R.string.error_push_unavailable
+                    "CHAT_DEPENDENCY_UNAVAILABLE",
+                    "CHAT_CORRUPT_RECORD",
+                    "CHAT_COMMAND_REFUSED",
+                    "CHAT_BROKER_UNCONFIGURED" -> R.string.error_chat_unavailable
                     else -> R.string.error_unavailable
                 }
                 FailureTextSpec(resId)

@@ -145,6 +145,19 @@ object LocaleFormatter {
         return formatter.format(instant)
     }
 
+    fun formatEpochMillisDateTime(
+        epochMillis: Long,
+        locale: Locale = Locale.getDefault(),
+        zoneId: ZoneId = ZoneId.systemDefault(),
+    ): String {
+        val instant = Instant.ofEpochMilli(epochMillis)
+        val formatter = DateTimeFormatter
+            .ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            .withLocale(locale)
+            .withZone(zoneId)
+        return formatter.format(instant)
+    }
+
     fun formatCoordinates(
         latitude: Double,
         longitude: Double,

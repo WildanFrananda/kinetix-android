@@ -16,6 +16,8 @@ import com.kinetix.shop.repositories.checkout.CheckoutRepository
 import com.kinetix.shop.repositories.checkout.CheckoutRepositoryImpl
 import com.kinetix.shop.repositories.catalog.CatalogRepository
 import com.kinetix.shop.repositories.catalog.CatalogRepositoryImpl
+import com.kinetix.shop.repositories.chat.ChatRepository
+import com.kinetix.shop.repositories.chat.ChatRepositoryImpl
 import com.kinetix.shop.repositories.notary.NotaryRepository
 import com.kinetix.shop.repositories.notary.NotaryRepositoryImpl
 import com.kinetix.shop.repositories.notification.PushNotificationRepository
@@ -36,6 +38,10 @@ import com.kinetix.shop.repositories.wallet.WalletRepository
 import com.kinetix.shop.repositories.wallet.WalletRepositoryImpl
 import com.kinetix.shop.services.auth.InMemoryMfaChallengeStore
 import com.kinetix.shop.services.auth.MfaChallengeStore
+import com.kinetix.shop.services.chat.ChatMqttClient
+import com.kinetix.shop.services.chat.DefaultChatMqttClient
+import com.kinetix.shop.services.chat.Mqtt5Transport
+import com.kinetix.shop.services.chat.TlsSocketMqtt5Transport
 import com.kinetix.shop.services.local.CatalogCacheStore
 import com.kinetix.shop.services.local.OutboxStore
 import com.kinetix.shop.services.local.PendingTransactionStore
@@ -343,4 +349,22 @@ abstract class CoreBindingsModule {
     abstract fun bindPushNotificationRepository(
         impl: PushNotificationRepositoryImpl,
     ): PushNotificationRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindMqtt5Transport(
+        impl: TlsSocketMqtt5Transport,
+    ): Mqtt5Transport
+
+    @Binds
+    @Singleton
+    abstract fun bindChatMqttClient(
+        impl: DefaultChatMqttClient,
+    ): ChatMqttClient
+
+    @Binds
+    @Singleton
+    abstract fun bindChatRepository(
+        impl: ChatRepositoryImpl,
+    ): ChatRepository
 }

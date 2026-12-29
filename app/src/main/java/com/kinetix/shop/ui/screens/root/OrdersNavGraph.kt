@@ -73,6 +73,24 @@ object OrdersNavGraph {
                         onViewOrderProof = { orderNumber ->
                             callbacks.onNavigateToNotaryProofs("orders", orderNumber, null)
                         },
+                        onChatSeller = { merchantPrincipalId, orderNumber ->
+                            callbacks.onNavigateToChatThread(
+                                "",
+                                merchantPrincipalId.value,
+                                orderNumber.value,
+                                "SELLER",
+                                false,
+                            )
+                        },
+                        onChatCourier = { driverPrincipalId, orderNumber ->
+                            callbacks.onNavigateToChatThread(
+                                "",
+                                driverPrincipalId.value,
+                                orderNumber.value,
+                                "COURIER",
+                                false,
+                            )
+                        },
                     )
                 }
                 is SessionSignedOut -> Unit
