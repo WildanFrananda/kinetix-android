@@ -48,3 +48,5 @@
 
 -keep class org.osmdroid.** { *; }
 -dontwarn org.osmdroid.**
+-keep class org.webrtc.** { *; }
+-dontwarn org.webrtc.**

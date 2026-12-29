@@ -38,4 +38,18 @@ object ChatMqttTopics {
     ): String {
         return "$prefix/principals/${principalId.value}/replies"
     }
+
+    fun call(
+        principalId: PrincipalId,
+        prefix: String = NetworkPolicy.COMMUNICATION_TOPIC_PREFIX,
+    ): String {
+        return "$prefix/principals/${principalId.value}/call"
+    }
+
+    fun calls(
+        principalId: PrincipalId,
+        prefix: String = NetworkPolicy.COMMUNICATION_TOPIC_PREFIX,
+    ): String {
+        return "$prefix/principals/${principalId.value}/calls"
+    }
 }

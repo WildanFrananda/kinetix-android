@@ -65,5 +65,24 @@ class MainActivity : ComponentActivity() {
     ) {
         val rawOrderId = intent?.getStringExtra(DefaultPushMessageHandler.KEY_ORDER_ID)
         pushMessageHandler.onNotificationOrderDeepLink(rawOrderId)
+
+        val callId = intent?.getStringExtra(DefaultPushMessageHandler.KEY_CALL_ID).orEmpty().trim()
+        if (callId.isNotEmpty()) {
+            val wakeup = DefaultPushMessageHandler.parseIncomingCallWakeup(
+                mapOf(
+                    DefaultPushMessageHandler.KEY_KIND to DefaultPushMessageHandler.KIND_CALL_INCOMING,
+                    DefaultPushMessageHandler.KEY_CALL_ID to callId,
+                    DefaultPushMessageHandler.KEY_CONVERSATION_ID to
+                        intent?.getStringExtra(DefaultPushMessageHandler.KEY_CONVERSATION_ID).orEmpty(),
+                    DefaultPushMessageHandler.KEY_ORDER_NUMBER to
+                        intent?.getStringExtra(DefaultPushMessageHandler.KEY_ORDER_NUMBER).orEmpty(),
+                    DefaultPushMessageHandler.KEY_CALLER_PRINCIPAL_ID to
+                        intent?.getStringExtra(DefaultPushMessageHandler.KEY_CALLER_PRINCIPAL_ID).orEmpty(),
+                    DefaultPushMessageHandler.KEY_EXPIRES_AT_MS to
+                        intent?.getStringExtra(DefaultPushMessageHandler.KEY_EXPIRES_AT_MS).orEmpty(),
+                ),
+            )
+            pushMessageHandler.onIncomingCallDeepLink(wakeup)
+        }
     }
 }

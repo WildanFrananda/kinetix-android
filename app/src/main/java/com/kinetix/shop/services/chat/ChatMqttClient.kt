@@ -1,6 +1,7 @@
 package com.kinetix.shop.services.chat
 
 import com.kinetix.shop.core.result.Result
+import com.kinetix.shop.models.call.VoiceCallCommandReply
 import com.kinetix.shop.models.chat.ChatMarkReadReply
 import com.kinetix.shop.models.chat.ChatRealtimeEvent
 import com.kinetix.shop.models.chat.ChatSendMessageReply
@@ -27,4 +28,9 @@ interface ChatMqttClient {
         lastReadMessageId: MessageId,
         clientReqId: String,
     ): Result<ChatMarkReadReply>
+
+    suspend fun sendCallCommand(
+        payload: ByteArray,
+        clientReqId: String,
+    ): Result<VoiceCallCommandReply>
 }

@@ -14,14 +14,18 @@ import com.kinetix.shop.fakes.FakeMqtt5Transport
 import com.kinetix.shop.fakes.FakeRequestIdGenerator
 import com.kinetix.shop.fakes.FakeSessionRepository
 import com.kinetix.shop.models.auth.StoredSession
+import com.kinetix.shop.models.call.VoiceCallEventKind
+import com.kinetix.shop.models.call.VoiceCallRealtimeSignalEvent
 import com.kinetix.shop.models.chat.ChatCommandStatus
 import com.kinetix.shop.models.chat.ChatConnectionStatus
 import com.kinetix.shop.models.chat.ChatRealtimeEvent
 import com.kinetix.shop.models.chat.ChatRealtimeMessageEvent
 import com.kinetix.shop.models.ids.AccountId
+import com.kinetix.shop.models.ids.CallId
 import com.kinetix.shop.models.ids.ConversationId
 import com.kinetix.shop.models.ids.MessageId
 import com.kinetix.shop.models.ids.PrincipalId
+import com.kinetix.shop.services.call.CommunicationCallProtoCodec
 import com.kinetix.shop.services.realtime.JwtExpiryExtractor
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -43,7 +47,8 @@ import org.junit.Test
 class DefaultChatMqttClientTest {
     private val json = CoreModule.provideJson()
     private val packetCodec = Mqtt5PacketCodec()
-    private val protoCodec = CommunicationProtoCodec()
+    private val callProtoCodec = CommunicationCallProtoCodec()
+    private val protoCodec = CommunicationProtoCodec(callProtoCodec)
     private val inputValidator = ChatInputValidator()
     private val errorClassifier = CommunicationErrorClassifier(ApiErrorParser(json))
     private val jwtExpiryExtractor = JwtExpiryExtractor(json)
@@ -89,6 +94,7 @@ class DefaultChatMqttClientTest {
             transport = transport,
             packetCodec = packetCodec,
             protoCodec = protoCodec,
+            callProtoCodec = callProtoCodec,
             inputValidator = inputValidator,
             errorClassifier = errorClassifier,
             jwtExpiryExtractor = jwtExpiryExtractor,
@@ -127,7 +133,7 @@ class DefaultChatMqttClientTest {
         runCurrent()
         assertEquals(1, conn.handle.sentPackets.size)
 
-        conn.listener.onPacketReceived(Mqtt5SubAckPacket(packetId = 1, reasonCodes = listOf(1, 1, 1)))
+        conn.listener.onPacketReceived(Mqtt5SubAckPacket(packetId = 1, reasonCodes = listOf(1, 1, 1, 1)))
         runCurrent()
         assertEquals(ChatConnectionStatus.LIVE, client.connectionStatus.value.connectionStatus)
 
@@ -200,6 +206,54 @@ class DefaultChatMqttClientTest {
 
         assertTrue(receivedEvents.any { it is ChatRealtimeMessageEvent && it.message.id == MessageId("msg-501") })
 
+        val callPayload = callProtoCodec.encodeCancelCallCommand("call-req-1", CallId("call-42"))
+        val callDeferred = async {
+            client.sendCallCommand(callPayload, "call-req-1")
+        }
+        runCurrent()
+
+        val callReplyBytes = buildCallAcceptedReplyBytes(
+            correlationId = "call-req-1",
+            callId = "call-42",
+        )
+        conn.listener.onPacketReceived(
+            Mqtt5PublishPacket(
+                topic = "kinetix/communication/principals/buyer-1/replies",
+                qos = 1,
+                dup = false,
+                retain = false,
+                packetId = 79,
+                correlationData = "call-req-1".toByteArray(StandardCharsets.UTF_8),
+                payload = callReplyBytes,
+            )
+        )
+        runCurrent()
+
+        val callReplyResult = callDeferred.await() as Ok
+        assertEquals(CallId("call-42"), callReplyResult.value.call?.id)
+
+        val incomingCallEventBytes = buildIncomingCallEventBytes("call-99")
+        conn.listener.onPacketReceived(
+            Mqtt5PublishPacket(
+                topic = "kinetix/communication/principals/buyer-1/calls",
+                qos = 1,
+                dup = false,
+                retain = false,
+                packetId = 80,
+                correlationData = null,
+                payload = incomingCallEventBytes,
+            )
+        )
+        runCurrent()
+
+        assertTrue(
+            receivedEvents.any {
+                it is VoiceCallRealtimeSignalEvent &&
+                    it.signal.kind == VoiceCallEventKind.INCOMING &&
+                    it.signal.call.id == CallId("call-99")
+            }
+        )
+
         acquireJob.cancel()
         eventsJob.cancel()
         runCurrent()
@@ -235,7 +289,7 @@ class DefaultChatMqttClientTest {
 
         transport.connections[1].listener.onPacketReceived(Mqtt5ConnAckPacket(false, 0x00, null))
         runCurrent()
-        transport.connections[1].listener.onPacketReceived(Mqtt5SubAckPacket(1, listOf(1, 1, 1)))
+        transport.connections[1].listener.onPacketReceived(Mqtt5SubAckPacket(1, listOf(1, 1, 1, 1)))
         runCurrent()
 
         val refusedDeferred = async {
@@ -293,7 +347,7 @@ class DefaultChatMqttClientTest {
         assertEquals(1, transport.connections.size)
         transport.connections[0].listener.onPacketReceived(Mqtt5ConnAckPacket(false, 0x00, null))
         runCurrent()
-        transport.connections[0].listener.onPacketReceived(Mqtt5SubAckPacket(1, listOf(1, 1, 1)))
+        transport.connections[0].listener.onPacketReceived(Mqtt5SubAckPacket(1, listOf(1, 1, 1, 1)))
         runCurrent()
 
         clock.currentEpochSeconds = 1_700_000_011L
@@ -360,6 +414,43 @@ class DefaultChatMqttClientTest {
         writeStringField(envelope, 1, correlationId)
         writeBytesField(envelope, 2, sub.toByteArray())
         return envelope.toByteArray()
+    }
+
+    private fun buildCallRecordBytes(
+        callId: String,
+    ): ByteArray {
+        val out = ByteArrayOutputStream()
+        writeStringField(out, 1, callId)
+        writeStringField(out, 2, "conv-1")
+        writeStringField(out, 3, "ORD-2026-0419")
+        writeStringField(out, 4, "merchant-1")
+        writeStringField(out, 5, "buyer-1")
+        writeVarintField(out, 6, 2L)
+        writeVarintField(out, 8, 1_797_936_000_000L)
+        return out.toByteArray()
+    }
+
+    private fun buildCallAcceptedReplyBytes(
+        correlationId: String,
+        callId: String,
+    ): ByteArray {
+        val sub = ByteArrayOutputStream()
+        writeVarintField(sub, 1, 1L)
+        writeBytesField(sub, 2, buildCallRecordBytes(callId))
+        val envelope = ByteArrayOutputStream()
+        writeStringField(envelope, 1, correlationId)
+        writeBytesField(envelope, 4, sub.toByteArray())
+        return envelope.toByteArray()
+    }
+
+    private fun buildIncomingCallEventBytes(
+        callId: String,
+    ): ByteArray {
+        val out = ByteArrayOutputStream()
+        writeVarintField(out, 1, 1L)
+        writeBytesField(out, 2, buildCallRecordBytes(callId))
+        writeVarintField(out, 7, 1_797_936_040_000L)
+        return out.toByteArray()
     }
 
     private fun writeStringField(

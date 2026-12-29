@@ -10,6 +10,8 @@ import com.kinetix.shop.repositories.auth.SessionRepository
 import com.kinetix.shop.repositories.auth.SessionRepositoryImpl
 import com.kinetix.shop.repositories.auth.TwoFactorRepository
 import com.kinetix.shop.repositories.auth.TwoFactorRepositoryImpl
+import com.kinetix.shop.repositories.call.VoiceCallRepository
+import com.kinetix.shop.repositories.call.VoiceCallRepositoryImpl
 import com.kinetix.shop.repositories.cart.CartRepository
 import com.kinetix.shop.repositories.cart.CartRepositoryImpl
 import com.kinetix.shop.repositories.checkout.CheckoutRepository
@@ -38,6 +40,8 @@ import com.kinetix.shop.repositories.wallet.WalletRepository
 import com.kinetix.shop.repositories.wallet.WalletRepositoryImpl
 import com.kinetix.shop.services.auth.InMemoryMfaChallengeStore
 import com.kinetix.shop.services.auth.MfaChallengeStore
+import com.kinetix.shop.services.call.VoiceCallAudioEngine
+import com.kinetix.shop.services.call.WebRtcVoiceCallAudioEngine
 import com.kinetix.shop.services.chat.ChatMqttClient
 import com.kinetix.shop.services.chat.DefaultChatMqttClient
 import com.kinetix.shop.services.chat.Mqtt5Transport
@@ -367,4 +371,16 @@ abstract class CoreBindingsModule {
     abstract fun bindChatRepository(
         impl: ChatRepositoryImpl,
     ): ChatRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindVoiceCallAudioEngine(
+        impl: WebRtcVoiceCallAudioEngine,
+    ): VoiceCallAudioEngine
+
+    @Binds
+    @Singleton
+    abstract fun bindVoiceCallRepository(
+        impl: VoiceCallRepositoryImpl,
+    ): VoiceCallRepository
 }

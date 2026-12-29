@@ -22,6 +22,9 @@ import com.kinetix.shop.models.auth.SessionSignedIn
 import com.kinetix.shop.models.auth.SessionSignedOut
 import com.kinetix.shop.models.auth.SessionUnreadable
 import com.kinetix.shop.models.auth.StoredSession
+import com.kinetix.shop.models.call.VoiceCallCommandReply
+import com.kinetix.shop.models.call.VoiceCallRealtimeCallReplyEvent
+import com.kinetix.shop.models.call.VoiceCallRealtimeSignalEvent
 import com.kinetix.shop.models.chat.ChatCommandStatus
 import com.kinetix.shop.models.chat.ChatConnectionStatus
 import com.kinetix.shop.models.chat.ChatMarkReadReply
@@ -34,6 +37,7 @@ import com.kinetix.shop.models.chat.ChatSendMessageReply
 import com.kinetix.shop.models.ids.ConversationId
 import com.kinetix.shop.models.ids.MessageId
 import com.kinetix.shop.models.ids.PrincipalId
+import com.kinetix.shop.services.call.CommunicationCallProtoCodec
 import com.kinetix.shop.services.realtime.JitterSource
 import com.kinetix.shop.services.realtime.JwtExpiryExtractor
 import com.kinetix.shop.services.session.SessionExecutionGateway
@@ -67,6 +71,7 @@ class DefaultChatMqttClient @Inject constructor(
     private val transport: Mqtt5Transport,
     private val packetCodec: Mqtt5PacketCodec,
     private val protoCodec: CommunicationProtoCodec,
+    private val callProtoCodec: CommunicationCallProtoCodec,
     private val inputValidator: ChatInputValidator,
     private val errorClassifier: CommunicationErrorClassifier,
     private val jwtExpiryExtractor: JwtExpiryExtractor,
@@ -87,6 +92,7 @@ class DefaultChatMqttClient @Inject constructor(
 
     private val pendingSendCommands = linkedMapOf<String, CompletableDeferred<Result<ChatSendMessageReply>>>()
     private val pendingReadCommands = linkedMapOf<String, CompletableDeferred<Result<ChatMarkReadReply>>>()
+    private val pendingCallCommands = linkedMapOf<String, CompletableDeferred<Result<VoiceCallCommandReply>>>()
 
     private var activeObserverCount: Int = 0
     private var connectionGeneration: Long = 0L
@@ -156,7 +162,8 @@ class DefaultChatMqttClient @Inject constructor(
                     activeObserverCount = (activeObserverCount - 1).coerceAtLeast(0)
                     if (activeObserverCount == 0 &&
                         pendingSendCommands.isEmpty() &&
-                        pendingReadCommands.isEmpty()
+                        pendingReadCommands.isEmpty() &&
+                        pendingCallCommands.isEmpty()
                     ) {
                         closeConnectionLocked(
                             sendDisconnect = true,
@@ -308,6 +315,65 @@ class DefaultChatMqttClient @Inject constructor(
             withContext(NonCancellable) {
                 stateMutex.withLock {
                     pendingReadCommands.remove(clientReqId)
+                    disconnectIfIdleLocked()
+                }
+            }
+        }
+    }
+
+    override suspend fun sendCallCommand(
+        payload: ByteArray,
+        clientReqId: String,
+    ): Result<VoiceCallCommandReply> {
+        if (payload.isEmpty() ||
+            payload.size > NetworkPolicy.COMMUNICATION_MAX_CALL_PAYLOAD_BYTES ||
+            !inputValidator.validateClientRequestId(clientReqId)
+        ) {
+            return Err(ClientValidationFailure(ClientValidationReason.CHAT_CONVERSATION_INVALID))
+        }
+
+        val readyResult = awaitConnectionReady()
+        if (readyResult is Err) {
+            return readyResult
+        }
+
+        val deferred = CompletableDeferred<Result<VoiceCallCommandReply>>()
+        val publishTarget = stateMutex.withLock {
+            val handle = activeHandle
+            val principal = connectedPrincipalId
+            if (!isSubscribed || handle == null || principal == null) {
+                return@withLock null
+            }
+            pendingCallCommands[clientReqId] = deferred
+            val packetId = allocatePacketIdLocked()
+            val topic = ChatMqttTopics.call(principal)
+            val bytes = packetCodec.encodePublish(
+                topic = topic,
+                payload = payload,
+                packetId = packetId,
+                qos = 1,
+                correlationData = clientReqId.toByteArray(StandardCharsets.UTF_8),
+            )
+            handle to bytes
+        } ?: return Err(NetworkFailure())
+
+        val sent = publishTarget.first.send(publishTarget.second)
+        if (!sent) {
+            stateMutex.withLock {
+                pendingCallCommands.remove(clientReqId)
+            }
+            return Err(NetworkFailure())
+        }
+
+        return try {
+            val replyResult = withTimeoutOrNull(NetworkPolicy.COMMUNICATION_COMMAND_TIMEOUT_MILLIS.milliseconds) {
+                deferred.await()
+            }
+            replyResult ?: Err(TimeoutFailure)
+        } finally {
+            withContext(NonCancellable) {
+                stateMutex.withLock {
+                    pendingCallCommands.remove(clientReqId)
                     disconnectIfIdleLocked()
                 }
             }
@@ -519,6 +585,7 @@ class DefaultChatMqttClient @Inject constructor(
                     ChatMqttTopics.messages(principal),
                     ChatMqttTopics.receipts(principal),
                     ChatMqttTopics.replies(principal),
+                    ChatMqttTopics.calls(principal),
                 )
                 val subscribeBytes = packetCodec.encodeSubscribe(
                     packetId = packetId,
@@ -576,7 +643,7 @@ class DefaultChatMqttClient @Inject constructor(
                 return
             }
             pendingSubscribePacketId = null
-            val allGranted = packet.reasonCodes.size == 3 && packet.reasonCodes.all { code ->
+            val allGranted = packet.reasonCodes.size == 4 && packet.reasonCodes.all { code ->
                 code in 0..2
             }
             if (!allGranted) {
@@ -642,6 +709,10 @@ class DefaultChatMqttClient @Inject constructor(
                 val decoded = protoCodec.decodeReadReceiptEvent(packet.payload) ?: return
                 eventBus.tryEmit(ChatRealtimeReceiptEvent(decoded))
             }
+            ChatMqttTopics.calls(principal) -> {
+                val decoded = callProtoCodec.decodeCallEvent(packet.payload) ?: return
+                eventBus.tryEmit(VoiceCallRealtimeSignalEvent(decoded))
+            }
             ChatMqttTopics.replies(principal) -> {
                 val decoded = protoCodec.decodeCommandReply(packet.payload) ?: return
                 val fallbackCorrelation = packet.correlationData?.let { raw ->
@@ -675,6 +746,20 @@ class DefaultChatMqttClient @Inject constructor(
                         }
                         deferred?.complete(result)
                         eventBus.tryEmit(ChatRealtimeMarkReadReplyEvent(normalizedReply))
+                    }
+                    is VoiceCallRealtimeCallReplyEvent -> {
+                        val resolvedCorrelation = decoded.reply.correlationId.ifBlank { fallbackCorrelation }
+                        val normalizedReply = decoded.reply.copy(correlationId = resolvedCorrelation)
+                        val result = if (normalizedReply.status == ChatCommandStatus.ACCEPTED) {
+                            Ok(normalizedReply)
+                        } else {
+                            Err(errorClassifier.classifyCommandError(normalizedReply.errorCode))
+                        }
+                        val deferred = stateMutex.withLock {
+                            pendingCallCommands.remove(resolvedCorrelation)
+                        }
+                        deferred?.complete(result)
+                        eventBus.tryEmit(VoiceCallRealtimeCallReplyEvent(normalizedReply))
                     }
                     else -> Unit
                 }
@@ -864,7 +949,8 @@ class DefaultChatMqttClient @Inject constructor(
     private fun disconnectIfIdleLocked() {
         if (activeObserverCount == 0 &&
             pendingSendCommands.isEmpty() &&
-            pendingReadCommands.isEmpty()
+            pendingReadCommands.isEmpty() &&
+            pendingCallCommands.isEmpty()
         ) {
             closeConnectionLocked(
                 sendDisconnect = true,
@@ -927,6 +1013,13 @@ class DefaultChatMqttClient @Inject constructor(
         val readCopy = pendingReadCommands.values.toList()
         pendingReadCommands.clear()
         readCopy.forEach { deferred ->
+            if (!deferred.isCompleted) {
+                deferred.complete(Err(failure))
+            }
+        }
+        val callCopy = pendingCallCommands.values.toList()
+        pendingCallCommands.clear()
+        callCopy.forEach { deferred ->
             if (!deferred.isCompleted) {
                 deferred.complete(Err(failure))
             }

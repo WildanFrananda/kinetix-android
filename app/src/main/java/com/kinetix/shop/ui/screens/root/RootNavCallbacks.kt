@@ -22,6 +22,7 @@ data class RootNavCallbacks(
     val onNavigateToNotificationSettings: () -> Unit,
     val onNavigateToChatInbox: () -> Unit,
     val onNavigateToChatThread: (String, String, String?, String, Boolean) -> Unit,
+    val onNavigateToVoiceCall: (String, String, String, String, String, Boolean) -> Unit,
     val onAuthenticated: () -> Unit,
     val onRefreshPendingTransactions: () -> Unit,
     val onSignOut: () -> Unit,

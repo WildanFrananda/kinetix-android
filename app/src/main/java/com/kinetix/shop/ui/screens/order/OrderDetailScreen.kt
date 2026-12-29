@@ -59,6 +59,8 @@ fun OrderDetailScreen(
     onViewOrderProof: (String) -> Unit = {},
     onChatSeller: (PrincipalId, OrderNumber) -> Unit = { _, _ -> },
     onChatCourier: (PrincipalId, OrderNumber) -> Unit = { _, _ -> },
+    onCallSeller: (PrincipalId, OrderNumber) -> Unit = { _, _ -> },
+    onCallCourier: (PrincipalId, OrderNumber) -> Unit = { _, _ -> },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val extendedColors = LocalKinetixColors.current
@@ -351,6 +353,57 @@ fun OrderDetailScreen(
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                             )
+                                        }
+                                    }
+                                }
+
+                                val callEligible = order.status == OrderStatus.PAID ||
+                                    order.status == OrderStatus.PROCESSING_FULFILLMENT ||
+                                    order.status == OrderStatus.DELIVERED
+                                if (callEligible) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                onCallSeller(order.merchantPrincipalId, order.orderNumber)
+                                            },
+                                            shape = MaterialTheme.shapes.small,
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .heightIn(min = 48.dp),
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.order_detail_call_seller_action),
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+
+                                        val callDriverId = order.driverPrincipalId
+                                        if (callDriverId != null) {
+                                            OutlinedButton(
+                                                onClick = {
+                                                    onCallCourier(callDriverId, order.orderNumber)
+                                                },
+                                                shape = MaterialTheme.shapes.small,
+                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .heightIn(min = 48.dp),
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.order_detail_call_courier_action),
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
                                         }
                                     }
                                 }

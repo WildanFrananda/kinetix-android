@@ -91,6 +91,26 @@ object OrdersNavGraph {
                                 false,
                             )
                         },
+                        onCallSeller = { merchantPrincipalId, orderNumber ->
+                            callbacks.onNavigateToVoiceCall(
+                                "",
+                                "",
+                                merchantPrincipalId.value,
+                                orderNumber.value,
+                                "SELLER",
+                                false,
+                            )
+                        },
+                        onCallCourier = { driverPrincipalId, orderNumber ->
+                            callbacks.onNavigateToVoiceCall(
+                                "",
+                                "",
+                                driverPrincipalId.value,
+                                orderNumber.value,
+                                "COURIER",
+                                false,
+                            )
+                        },
                     )
                 }
                 is SessionSignedOut -> Unit

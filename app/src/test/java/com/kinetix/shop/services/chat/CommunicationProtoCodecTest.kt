@@ -1,5 +1,6 @@
 package com.kinetix.shop.services.chat
 
+import com.kinetix.shop.models.call.VoiceCallRealtimeCallReplyEvent
 import com.kinetix.shop.models.chat.ChatCommandStatus
 import com.kinetix.shop.models.chat.ChatRealtimeMarkReadReplyEvent
 import com.kinetix.shop.models.chat.ChatRealtimeSendReplyEvent
@@ -135,7 +136,16 @@ class CommunicationProtoCodecTest {
             writeString(1, "call-req-1")
             writeBytes(4, byteArrayOf(0x08, 0x01))
         }
-        assertNull(codec.decodeCommandReply(callReplyOnly))
+        val decodedCallReply = codec.decodeCommandReply(callReplyOnly) as? VoiceCallRealtimeCallReplyEvent
+        assertNotNull(decodedCallReply)
+        assertEquals("call-req-1", decodedCallReply!!.reply.correlationId)
+        assertEquals(ChatCommandStatus.ACCEPTED, decodedCallReply.reply.status)
+
+        val unknownReplyOnly = buildProto {
+            writeString(1, "other-req-1")
+            writeBytes(9, byteArrayOf(0x08, 0x01))
+        }
+        assertNull(codec.decodeCommandReply(unknownReplyOnly))
 
         assertNull(codec.decodeChatMessage(byteArrayOf(0x0A, 0x20, 0x41)))
     }

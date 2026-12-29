@@ -498,6 +498,26 @@ fun NotificationSettingsScreen(
                         )
                     }
 
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = stringResource(R.string.notification_channel_calls_name),
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.notification_channel_calls_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = extendedColors.textMuted,
+                        )
+                    }
+
                     OutlinedButton(
                         onClick = { openSystemNotificationSettings() },
                         shape = MaterialTheme.shapes.extraSmall,

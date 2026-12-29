@@ -1,6 +1,7 @@
 package com.kinetix.shop.services.chat
 
 import com.kinetix.shop.core.config.NetworkPolicy
+import com.kinetix.shop.core.failure.ConflictFailure
 import com.kinetix.shop.core.failure.Failure
 import com.kinetix.shop.core.failure.ForbiddenFailure
 import com.kinetix.shop.core.failure.NotFoundFailure
@@ -70,6 +71,10 @@ class CommunicationErrorClassifier @Inject constructor(
             "not_a_participant" -> "CHAT_CONVERSATION_NOT_FOUND"
             "unknown_principal" -> "CHAT_UNKNOWN_PRINCIPAL"
             "message_not_found" -> "CHAT_MESSAGE_NOT_FOUND"
+            "call_not_found" -> "VOICE_CALL_NOT_FOUND"
+            "call_not_permitted" -> "CHAT_CALL_NOT_PERMITTED"
+            "callee_busy" -> "VOICE_CALL_CALLEE_BUSY"
+            "invalid_call_state" -> "VOICE_CALL_INVALID_STATE"
             "rate_limited" -> "CHAT_RATE_LIMITED"
             "corrupt_record" -> "CHAT_CORRUPT_RECORD"
             "dependency_unavailable" -> "CHAT_DEPENDENCY_UNAVAILABLE"
@@ -90,6 +95,9 @@ class CommunicationErrorClassifier @Inject constructor(
             "not_a_participant" -> NotFoundFailure(code = "CHAT_CONVERSATION_NOT_FOUND")
             "unknown_principal" -> NotFoundFailure(code = "CHAT_UNKNOWN_PRINCIPAL")
             "message_not_found" -> NotFoundFailure(code = "CHAT_MESSAGE_NOT_FOUND")
+            "call_not_found" -> NotFoundFailure(code = "VOICE_CALL_NOT_FOUND")
+            "callee_busy" -> ConflictFailure(code = "VOICE_CALL_CALLEE_BUSY")
+            "invalid_call_state" -> ConflictFailure(code = "VOICE_CALL_INVALID_STATE")
             "rate_limited" -> RateLimitedFailure(
                 retryAfterSeconds = retryAfterSeconds ?: NetworkPolicy.DEFAULT_RETRY_AFTER_SECONDS,
                 code = "CHAT_RATE_LIMITED",

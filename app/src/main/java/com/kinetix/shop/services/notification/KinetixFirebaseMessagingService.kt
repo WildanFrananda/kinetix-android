@@ -6,6 +6,7 @@ import com.kinetix.shop.core.concurrency.ApplicationScope
 import com.kinetix.shop.core.config.AppConfigCheckResult
 import com.kinetix.shop.core.config.AppConfigValid
 import com.kinetix.shop.core.config.NetworkPolicy
+import com.kinetix.shop.models.ids.CallId
 import com.kinetix.shop.models.notification.ForegroundPushNotification
 import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
@@ -71,6 +72,20 @@ class KinetixFirebaseMessagingService : FirebaseMessagingService() {
                             )
                         }
                     }
+                }
+                return
+            }
+            if (kind == DefaultPushMessageHandler.KIND_CALL_INCOMING) {
+                val wakeup = DefaultPushMessageHandler.parseIncomingCallWakeup(data)
+                if (wakeup != null) {
+                    notificationDisplayer.get().showIncomingCallNotification(wakeup)
+                }
+                return
+            }
+            if (kind == DefaultPushMessageHandler.KIND_CALL_CANCELLED) {
+                val callId = data[DefaultPushMessageHandler.KEY_CALL_ID].orEmpty().trim()
+                if (callId.isNotEmpty()) {
+                    notificationDisplayer.get().cancelIncomingCallNotification(CallId(callId))
                 }
                 return
             }

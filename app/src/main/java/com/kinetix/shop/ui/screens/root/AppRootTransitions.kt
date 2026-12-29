@@ -34,6 +34,7 @@ import com.kinetix.shop.routes.SearchRoute
 import com.kinetix.shop.routes.SignInRoute
 import com.kinetix.shop.routes.TwoFactorSettingsRoute
 import com.kinetix.shop.routes.TwoFactorVerifyRoute
+import com.kinetix.shop.routes.VoiceCallRoute
 import com.kinetix.shop.routes.WalletRoute
 
 private val RootEaseOutCurve = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
@@ -69,6 +70,7 @@ object AppRootTransitions {
             destination.hasRoute<NotificationSettingsRoute>() -> stringResource(R.string.notification_settings_title)
             destination.hasRoute<ChatInboxRoute>() -> stringResource(R.string.chat_inbox_title)
             destination.hasRoute<ChatThreadRoute>() -> stringResource(R.string.chat_thread_title)
+            destination.hasRoute<VoiceCallRoute>() -> stringResource(R.string.voice_call_title)
             destination.hasRoute<SignInRoute>() -> stringResource(R.string.sign_in_title)
             destination.hasRoute<RegisterRoute>() -> stringResource(R.string.register_title)
             destination.hasRoute<TwoFactorVerifyRoute>() -> stringResource(R.string.two_factor_verify_title)

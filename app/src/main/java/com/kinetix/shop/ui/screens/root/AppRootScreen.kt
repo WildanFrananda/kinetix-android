@@ -50,6 +50,7 @@ import com.kinetix.shop.routes.ProfileRoute
 import com.kinetix.shop.routes.SearchRoute
 import com.kinetix.shop.routes.SignInRoute
 import com.kinetix.shop.routes.TwoFactorSettingsRoute
+import com.kinetix.shop.routes.VoiceCallRoute
 import com.kinetix.shop.routes.WalletRoute
 import com.kinetix.shop.ui.screens.config.ForceUpdateScreen
 import com.kinetix.shop.viewmodels.root.AppRootViewModel
@@ -66,6 +67,7 @@ fun AppRootScreen(
     val unfinishedTopUpCount by viewModel.unfinishedTopUpCount.collectAsStateWithLifecycle()
     val unfinishedCheckoutCount by viewModel.unfinishedCheckoutCount.collectAsStateWithLifecycle()
     val pendingDeepLinkOrderId by viewModel.pendingDeepLinkOrderId.collectAsStateWithLifecycle()
+    val pendingIncomingCall by viewModel.pendingIncomingCall.collectAsStateWithLifecycle()
     var pendingAuthTarget by rememberSaveable { mutableStateOf<String?>(null) }
 
     ReportDrawnWhen {
@@ -109,6 +111,7 @@ fun AppRootScreen(
     val isOnNotificationSettings = currentDestination?.hasRoute<NotificationSettingsRoute>() == true
     val isOnChatInbox = currentDestination?.hasRoute<ChatInboxRoute>() == true
     val isOnChatThread = currentDestination?.hasRoute<ChatThreadRoute>() == true
+    val isOnVoiceCall = currentDestination?.hasRoute<VoiceCallRoute>() == true
     val isOnTopLevel = AppRootTransitions.isTopLevelDestination(currentDestination)
 
     val windowContainerSize = LocalWindowInfo.current.containerSize
@@ -129,6 +132,40 @@ fun AppRootScreen(
             }
         } else {
             pendingAuthTarget = "order_detail:${orderId.value}"
+            navController.navigate(SignInRoute) {
+                launchSingleTop = true
+            }
+        }
+    }
+
+    LaunchedEffect(pendingIncomingCall, sessionState) {
+        val incoming = pendingIncomingCall ?: return@LaunchedEffect
+        if (sessionState is SessionRestoring) {
+            return@LaunchedEffect
+        }
+        viewModel.consumePendingIncomingCall()
+        val route = VoiceCallRoute(
+            conversationId = incoming.conversationId.value,
+            callId = incoming.callId.value,
+            counterpartPrincipalId = incoming.callerPrincipalId.value,
+            orderNumber = incoming.orderNumber.value,
+            counterpartRole = "PARTICIPANT",
+            isIncoming = true,
+        )
+        if (sessionState is SessionSignedIn) {
+            navController.navigate(route) {
+                launchSingleTop = true
+            }
+        } else {
+            val encoded = listOf(
+                route.conversationId,
+                route.callId,
+                route.counterpartPrincipalId,
+                route.orderNumber,
+                route.counterpartRole,
+                "true",
+            ).joinToString("|")
+            pendingAuthTarget = "voice_call:$encoded"
             navController.navigate(SignInRoute) {
                 launchSingleTop = true
             }
@@ -264,6 +301,26 @@ fun AppRootScreen(
                     launchSingleTop = true
                 }
             }
+            isOnVoiceCall -> {
+                val route = backStackEntry?.toRoute<VoiceCallRoute>()
+                val encoded = if (route != null) {
+                    listOf(
+                        route.conversationId,
+                        route.callId,
+                        route.counterpartPrincipalId,
+                        route.orderNumber,
+                        route.counterpartRole,
+                        route.isIncoming.toString(),
+                    ).joinToString("|")
+                } else {
+                    ""
+                }
+                pendingAuthTarget = if (encoded.isNotBlank()) "voice_call:$encoded" else "chat_inbox"
+                navController.navigate(SignInRoute) {
+                    popUpTo<VoiceCallRoute> { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
         }
     }
 
@@ -365,6 +422,21 @@ fun AppRootScreen(
                     launchSingleTop = true
                 }
             }
+            target != null && target.startsWith("voice_call:") -> {
+                val parts = target.removePrefix("voice_call:").split("|")
+                navController.navigate(
+                    VoiceCallRoute(
+                        conversationId = parts.getOrNull(0).orEmpty(),
+                        callId = parts.getOrNull(1).orEmpty(),
+                        counterpartPrincipalId = parts.getOrNull(2).orEmpty(),
+                        orderNumber = parts.getOrNull(3).orEmpty(),
+                        counterpartRole = parts.getOrNull(4)?.takeIf { it.isNotBlank() } ?: "PARTICIPANT",
+                        isIncoming = parts.getOrNull(5) == "true",
+                    ),
+                ) {
+                    launchSingleTop = true
+                }
+            }
             target != null && target.startsWith("notary_proofs:") -> {
                 val payload = target.removePrefix("notary_proofs:")
                 val tab = payload.substringBefore(":")
@@ -445,6 +517,27 @@ fun AppRootScreen(
                         orderNumber = orderNumber,
                         counterpartRole = role,
                         counterpartOnline = online,
+                    ),
+                )
+            },
+            onNavigateToVoiceCall = { convId, callId, counterpart, orderNumber, role, isIncoming ->
+                val encoded = listOf(
+                    convId,
+                    callId,
+                    counterpart,
+                    orderNumber,
+                    role,
+                    isIncoming.toString(),
+                ).joinToString("|")
+                navigateAuthenticated(
+                    "voice_call:$encoded",
+                    VoiceCallRoute(
+                        conversationId = convId,
+                        callId = callId,
+                        counterpartPrincipalId = counterpart,
+                        orderNumber = orderNumber,
+                        counterpartRole = role,
+                        isIncoming = isIncoming,
                     ),
                 )
             },
@@ -552,6 +645,7 @@ fun AppRootScreen(
                     )
                     ChatNavGraph.register(
                         builder = this,
+                        navController = navController,
                         callbacks = navCallbacks,
                     )
                 }

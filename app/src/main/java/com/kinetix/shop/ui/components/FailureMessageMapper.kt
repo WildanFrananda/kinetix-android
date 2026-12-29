@@ -75,7 +75,7 @@ object FailureMessageMapper {
                     "BOT_CHALLENGE_REQUIRED" -> R.string.error_bot_challenge_required
                     "BOT_CHALLENGE_FAILED" -> R.string.error_bot_challenge_failed
                     "CUSTOMER_ROLE_REQUIRED" -> R.string.error_wallet_buyer_only
-                    "CHAT_CALL_NOT_PERMITTED",
+                    "CHAT_CALL_NOT_PERMITTED" -> R.string.error_voice_call_not_permitted
                     "CHAT_FORBIDDEN" -> R.string.error_chat_forbidden
                     else -> R.string.error_forbidden
                 }
@@ -92,6 +92,7 @@ object FailureMessageMapper {
                     "CHAT_CONVERSATION_NOT_FOUND" -> R.string.error_chat_conversation_not_found
                     "CHAT_UNKNOWN_PRINCIPAL" -> R.string.error_chat_unknown_principal
                     "CHAT_MESSAGE_NOT_FOUND" -> R.string.error_chat_message_not_found
+                    "VOICE_CALL_NOT_FOUND" -> R.string.error_voice_call_not_found
                     else -> R.string.error_not_found
                 }
                 FailureTextSpec(resId)
@@ -108,6 +109,8 @@ object FailureMessageMapper {
                     "EPOCH_NOT_FINAL" -> R.string.error_notary_epoch_not_final
                     "EPOCH_ABANDONED" -> R.string.error_notary_epoch_abandoned
                     "SENDER_REJECTED" -> R.string.error_push_sender_rejected
+                    "VOICE_CALL_CALLEE_BUSY" -> R.string.error_voice_call_callee_busy
+                    "VOICE_CALL_INVALID_STATE" -> R.string.error_voice_call_invalid_state
                     else -> R.string.error_conflict
                 }
                 FailureTextSpec(resId)
@@ -164,6 +167,10 @@ object FailureMessageMapper {
                     ClientValidationReason.CHAT_MESSAGE_TOO_LONG -> R.string.error_chat_message_too_long
                     ClientValidationReason.CHAT_MESSAGE_INVALID_CHARS -> R.string.error_chat_message_invalid_chars
                     ClientValidationReason.CHAT_CONVERSATION_INVALID -> R.string.error_chat_conversation_invalid
+                    ClientValidationReason.VOICE_CALL_INVALID_SDP -> R.string.error_voice_call_media_failed
+                    ClientValidationReason.VOICE_CALL_INVALID_ICE -> R.string.error_voice_call_media_failed
+                    ClientValidationReason.VOICE_CALL_MICROPHONE_REQUIRED -> R.string.error_voice_call_microphone_required
+                    ClientValidationReason.VOICE_CALL_ORDER_REQUIRED -> R.string.error_voice_call_not_permitted
                 }
                 FailureTextSpec(resId)
             }
@@ -253,6 +260,8 @@ object FailureMessageMapper {
                     "CHAT_CORRUPT_RECORD",
                     "CHAT_COMMAND_REFUSED",
                     "CHAT_BROKER_UNCONFIGURED" -> R.string.error_chat_unavailable
+                    "VOICE_CALL_MEDIA_INIT_FAILED",
+                    "VOICE_CALL_SDP_FAILED" -> R.string.error_voice_call_media_failed
                     else -> R.string.error_unavailable
                 }
                 FailureTextSpec(resId)

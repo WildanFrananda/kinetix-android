@@ -9,6 +9,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.kinetix.shop.models.auth.SessionRestoring
@@ -17,16 +18,20 @@ import com.kinetix.shop.models.auth.SessionSignedOut
 import com.kinetix.shop.models.auth.SessionUnreadable
 import com.kinetix.shop.routes.ChatInboxRoute
 import com.kinetix.shop.routes.ChatThreadRoute
+import com.kinetix.shop.routes.VoiceCallRoute
 import com.kinetix.shop.ui.components.ChatInboxSkeleton
 import com.kinetix.shop.ui.components.ChatThreadSkeleton
+import com.kinetix.shop.ui.screens.call.VoiceCallScreen
 import com.kinetix.shop.ui.screens.chat.ChatInboxScreen
 import com.kinetix.shop.ui.screens.chat.ChatThreadScreen
+import com.kinetix.shop.viewmodels.call.VoiceCallViewModel
 import com.kinetix.shop.viewmodels.chat.ChatInboxViewModel
 import com.kinetix.shop.viewmodels.chat.ChatThreadViewModel
 
 object ChatNavGraph {
     fun register(
         builder: NavGraphBuilder,
+        navController: NavHostController,
         callbacks: RootNavCallbacks,
     ) {
         builder.composable<ChatInboxRoute> {
@@ -101,7 +106,62 @@ object ChatNavGraph {
                             lifecycleOwner.lifecycle.removeObserver(observer)
                         }
                     }
-                    ChatThreadScreen(viewModel = threadViewModel)
+                    ChatThreadScreen(
+                        viewModel = threadViewModel,
+                        onStartVoiceCall = { convId, counterpart, orderNumber, role ->
+                            callbacks.onNavigateToVoiceCall(
+                                convId,
+                                "",
+                                counterpart,
+                                orderNumber,
+                                role,
+                                false,
+                            )
+                        },
+                    )
+                }
+                is SessionSignedOut -> Unit
+            }
+        }
+
+        builder.composable<VoiceCallRoute> { entry ->
+            when (callbacks.sessionStateProvider()) {
+                is SessionRestoring -> ChatThreadSkeleton(modifier = Modifier.padding(16.dp))
+                is SessionUnreadable -> SessionUnreadableBlock(
+                    onSignInAgain = {
+                        val route = entry.toRoute<VoiceCallRoute>()
+                        val encoded = listOf(
+                            route.conversationId,
+                            route.callId,
+                            route.counterpartPrincipalId,
+                            route.orderNumber,
+                            route.counterpartRole,
+                            route.isIncoming.toString(),
+                        ).joinToString("|")
+                        callbacks.onRequireSignInForTarget("voice_call:$encoded")
+                    },
+                )
+                is SessionSignedIn -> {
+                    val callViewModel: VoiceCallViewModel = hiltViewModel()
+                    val lifecycleOwner = LocalLifecycleOwner.current
+                    DisposableEffect(lifecycleOwner, callViewModel) {
+                        val observer = LifecycleEventObserver { _, event ->
+                            when (event) {
+                                Lifecycle.Event.ON_START -> callViewModel.onScreenStarted()
+                                Lifecycle.Event.ON_STOP -> callViewModel.onScreenStopped()
+                                else -> Unit
+                            }
+                        }
+                        lifecycleOwner.lifecycle.addObserver(observer)
+                        onDispose {
+                            callViewModel.onScreenStopped()
+                            lifecycleOwner.lifecycle.removeObserver(observer)
+                        }
+                    }
+                    VoiceCallScreen(
+                        viewModel = callViewModel,
+                        onCloseScreen = { navController.popBackStack() },
+                    )
                 }
                 is SessionSignedOut -> Unit
             }

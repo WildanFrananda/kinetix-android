@@ -7,6 +7,19 @@ import com.kinetix.shop.core.result.Err
 import com.kinetix.shop.core.result.Ok
 import com.kinetix.shop.models.auth.SessionSignedIn
 import com.kinetix.shop.models.auth.SessionState
+import com.kinetix.shop.models.call.IncomingCallWakeup
+import com.kinetix.shop.models.call.VoiceCallCommandReply
+import com.kinetix.shop.models.call.VoiceCallEndReason
+import com.kinetix.shop.models.call.VoiceCallEventKind
+import com.kinetix.shop.models.call.VoiceCallHistoryPage
+import com.kinetix.shop.models.call.VoiceCallIceCandidate
+import com.kinetix.shop.models.call.VoiceCallIceConfig
+import com.kinetix.shop.models.call.VoiceCallRealtimeSignalEvent
+import com.kinetix.shop.models.call.VoiceCallSnapshot
+import com.kinetix.shop.models.chat.ChatConnectionStatus
+import com.kinetix.shop.models.chat.ChatRealtimeEvent
+import com.kinetix.shop.models.ids.CallId
+import com.kinetix.shop.models.ids.ConversationId
 import com.kinetix.shop.models.ids.OrderId
 import com.kinetix.shop.models.ids.PrincipalId
 import com.kinetix.shop.models.notification.DeviceVerificationChallenge
@@ -14,7 +27,9 @@ import com.kinetix.shop.models.notification.PushDeviceRegistrationSnapshot
 import com.kinetix.shop.models.transaction.PendingTransactionOperationType
 import com.kinetix.shop.models.transaction.PendingTransactionState
 import com.kinetix.shop.repositories.auth.SessionRepository
+import com.kinetix.shop.repositories.call.VoiceCallRepository
 import com.kinetix.shop.repositories.notification.PushNotificationRepository
+import com.kinetix.shop.services.chat.ChatStreamSnapshot
 import com.kinetix.shop.services.config.FeatureFlagProvider
 import com.kinetix.shop.services.local.PendingTransactionStore
 import com.kinetix.shop.services.notification.PushMessageHandler
@@ -22,9 +37,11 @@ import com.kinetix.shop.services.outbox.OutboxSyncScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -35,7 +52,99 @@ class AppRootViewModel @Inject constructor(
     private val outboxSyncScheduler: OutboxSyncScheduler,
     private val pushMessageHandler: PushMessageHandler,
     private val pushNotificationRepository: PushNotificationRepository,
+    private val voiceCallRepository: VoiceCallRepository,
 ) : ViewModel() {
+    constructor(
+        sessionRepository: SessionRepository,
+        featureFlagProvider: FeatureFlagProvider,
+        pendingTransactionStore: PendingTransactionStore,
+        outboxSyncScheduler: OutboxSyncScheduler,
+        pushMessageHandler: PushMessageHandler,
+        pushNotificationRepository: PushNotificationRepository,
+    ) : this(
+        sessionRepository = sessionRepository,
+        featureFlagProvider = featureFlagProvider,
+        pendingTransactionStore = pendingTransactionStore,
+        outboxSyncScheduler = outboxSyncScheduler,
+        pushMessageHandler = pushMessageHandler,
+        pushNotificationRepository = pushNotificationRepository,
+        voiceCallRepository = object : VoiceCallRepository {
+            override val connectionStatus: StateFlow<ChatStreamSnapshot> =
+                MutableStateFlow(ChatStreamSnapshot(ChatConnectionStatus.DISCONNECTED))
+            override val realtimeEvents: Flow<ChatRealtimeEvent> = emptyFlow()
+            override fun acquireRealtimeConnection(): Flow<ChatStreamSnapshot> = emptyFlow()
+            override suspend fun mintIceServers(
+                conversationId: ConversationId,
+                callId: CallId?,
+            ): com.kinetix.shop.core.result.Result<VoiceCallIceConfig> = Err(
+                com.kinetix.shop.core.failure.UnavailableFailure("UNSUPPORTED", null),
+            )
+            override suspend fun getCall(
+                callId: CallId,
+            ): com.kinetix.shop.core.result.Result<VoiceCallSnapshot> = Err(
+                com.kinetix.shop.core.failure.UnavailableFailure("UNSUPPORTED", null),
+            )
+            override suspend fun listCalls(
+                conversationId: ConversationId,
+                before: CallId?,
+                limit: Int,
+            ): com.kinetix.shop.core.result.Result<VoiceCallHistoryPage> = Err(
+                com.kinetix.shop.core.failure.UnavailableFailure("UNSUPPORTED", null),
+            )
+            override suspend fun startCall(
+                clientReqId: String,
+                clientCallId: String,
+                conversationId: ConversationId,
+                callerSessionId: String,
+                sdpOffer: String,
+            ): com.kinetix.shop.core.result.Result<VoiceCallCommandReply> = Err(
+                com.kinetix.shop.core.failure.UnavailableFailure("UNSUPPORTED", null),
+            )
+            override suspend fun ringCall(
+                clientReqId: String,
+                callId: CallId,
+                calleeSessionId: String,
+            ): com.kinetix.shop.core.result.Result<VoiceCallCommandReply> = Err(
+                com.kinetix.shop.core.failure.UnavailableFailure("UNSUPPORTED", null),
+            )
+            override suspend fun acceptCall(
+                clientReqId: String,
+                callId: CallId,
+                calleeSessionId: String,
+                sdpAnswer: String,
+            ): com.kinetix.shop.core.result.Result<VoiceCallCommandReply> = Err(
+                com.kinetix.shop.core.failure.UnavailableFailure("UNSUPPORTED", null),
+            )
+            override suspend fun rejectCall(
+                clientReqId: String,
+                callId: CallId,
+                calleeSessionId: String,
+            ): com.kinetix.shop.core.result.Result<VoiceCallCommandReply> = Err(
+                com.kinetix.shop.core.failure.UnavailableFailure("UNSUPPORTED", null),
+            )
+            override suspend fun cancelCall(
+                clientReqId: String,
+                callId: CallId,
+            ): com.kinetix.shop.core.result.Result<VoiceCallCommandReply> = Err(
+                com.kinetix.shop.core.failure.UnavailableFailure("UNSUPPORTED", null),
+            )
+            override suspend fun endCall(
+                clientReqId: String,
+                callId: CallId,
+                reason: VoiceCallEndReason,
+            ): com.kinetix.shop.core.result.Result<VoiceCallCommandReply> = Err(
+                com.kinetix.shop.core.failure.UnavailableFailure("UNSUPPORTED", null),
+            )
+            override suspend fun sendIceCandidate(
+                clientReqId: String,
+                callId: CallId,
+                sessionId: String,
+                candidate: VoiceCallIceCandidate,
+            ): com.kinetix.shop.core.result.Result<VoiceCallCommandReply> = Err(
+                com.kinetix.shop.core.failure.UnavailableFailure("UNSUPPORTED", null),
+            )
+        },
+    )
     constructor(
         sessionRepository: SessionRepository,
         featureFlagProvider: FeatureFlagProvider,
@@ -80,11 +189,15 @@ class AppRootViewModel @Inject constructor(
                 MutableStateFlow(null)
             override val pendingDeepLinkOrderId: StateFlow<OrderId?> =
                 MutableStateFlow(null)
+            override val pendingIncomingCall: StateFlow<IncomingCallWakeup?> =
+                MutableStateFlow(null)
             override fun onNewDeviceToken(token: String) {}
             override fun onDataMessageReceived(data: Map<String, String>) {}
             override fun clearVerificationChallenge() {}
             override fun onNotificationOrderDeepLink(rawOrderId: String?) {}
             override fun consumePendingDeepLinkOrderId() {}
+            override fun onIncomingCallDeepLink(wakeup: IncomingCallWakeup?) {}
+            override fun consumePendingIncomingCall() {}
         },
     )
 
@@ -102,6 +215,7 @@ class AppRootViewModel @Inject constructor(
     )
     val sessionState: StateFlow<SessionState> = sessionRepository.sessionState
     val pendingDeepLinkOrderId: StateFlow<OrderId?> = pushMessageHandler.pendingDeepLinkOrderId
+    val pendingIncomingCall: StateFlow<IncomingCallWakeup?> = pushMessageHandler.pendingIncomingCall
 
     private val mutableForceUpdateRequired = MutableStateFlow(
         featureFlagProvider.isForceUpdateRequired(BuildConfig.VERSION_CODE)
@@ -129,6 +243,34 @@ class AppRootViewModel @Inject constructor(
                         outboxSyncScheduler.scheduleSync()
                     }
                     pushNotificationRepository.registerDeviceIfNeeded(force = false)
+                }
+            }
+        }
+        viewModelScope.launch {
+            voiceCallRepository.realtimeEvents.collect { event ->
+                val signal = (event as? VoiceCallRealtimeSignalEvent)?.signal ?: return@collect
+                when (signal.kind) {
+                    VoiceCallEventKind.INCOMING -> {
+                        if (sessionRepository.sessionState.value is SessionSignedIn) {
+                            pushMessageHandler.onIncomingCallDeepLink(
+                                IncomingCallWakeup(
+                                    kind = "CALL_INCOMING",
+                                    callId = signal.call.id,
+                                    conversationId = signal.call.conversationId,
+                                    orderNumber = signal.call.orderNumber,
+                                    callerPrincipalId = signal.call.caller,
+                                    expiresAtEpochMillis = signal.expiresAtEpochMillis,
+                                ),
+                            )
+                        }
+                    }
+                    VoiceCallEventKind.CANCELLED,
+                    VoiceCallEventKind.ANSWERED_ELSEWHERE -> {
+                        if (pushMessageHandler.pendingIncomingCall.value?.callId == signal.call.id) {
+                            pushMessageHandler.consumePendingIncomingCall()
+                        }
+                    }
+                    else -> Unit
                 }
             }
         }
@@ -163,6 +305,10 @@ class AppRootViewModel @Inject constructor(
 
     fun consumePendingDeepLinkOrderId() {
         pushMessageHandler.consumePendingDeepLinkOrderId()
+    }
+
+    fun consumePendingIncomingCall() {
+        pushMessageHandler.consumePendingIncomingCall()
     }
 
     private suspend fun syncUnfinishedTransactions(

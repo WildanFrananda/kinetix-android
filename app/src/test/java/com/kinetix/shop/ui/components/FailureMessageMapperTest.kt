@@ -485,5 +485,31 @@ class FailureMessageMapperTest {
             FailureTextSpec(R.string.error_chat_unavailable),
             FailureMessageMapper.resolveSpec(UnavailableFailure("CHAT_DEPENDENCY_UNAVAILABLE", null)),
         )
+        assertEquals(
+            FailureTextSpec(R.string.error_voice_call_not_permitted),
+            FailureMessageMapper.resolveSpec(ForbiddenFailure("CHAT_CALL_NOT_PERMITTED")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_voice_call_not_found),
+            FailureMessageMapper.resolveSpec(NotFoundFailure("VOICE_CALL_NOT_FOUND")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_voice_call_callee_busy),
+            FailureMessageMapper.resolveSpec(ConflictFailure("VOICE_CALL_CALLEE_BUSY")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_voice_call_invalid_state),
+            FailureMessageMapper.resolveSpec(ConflictFailure("VOICE_CALL_INVALID_STATE")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_voice_call_microphone_required),
+            FailureMessageMapper.resolveSpec(
+                ClientValidationFailure(ClientValidationReason.VOICE_CALL_MICROPHONE_REQUIRED),
+            ),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_voice_call_media_failed),
+            FailureMessageMapper.resolveSpec(UnavailableFailure("VOICE_CALL_SDP_FAILED", null)),
+        )
     }
 }

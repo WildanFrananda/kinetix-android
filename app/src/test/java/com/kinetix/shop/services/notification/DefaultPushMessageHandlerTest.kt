@@ -3,7 +3,11 @@ package com.kinetix.shop.services.notification
 import com.kinetix.shop.fakes.FakeAnalyticsTracker
 import com.kinetix.shop.fakes.FakeCrashReporter
 import com.kinetix.shop.fakes.FakeFcmTokenStore
+import com.kinetix.shop.models.ids.CallId
+import com.kinetix.shop.models.ids.ConversationId
 import com.kinetix.shop.models.ids.OrderId
+import com.kinetix.shop.models.ids.OrderNumber
+import com.kinetix.shop.models.ids.PrincipalId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -62,5 +66,40 @@ class DefaultPushMessageHandlerTest {
 
         handler.consumePendingDeepLinkOrderId()
         assertNull(handler.pendingDeepLinkOrderId.value)
+    }
+
+    @Test
+    fun parsesIncomingAndCancelledCallWakeupDataMessages() {
+        val handler = DefaultPushMessageHandler(
+            fcmTokenStore = FakeFcmTokenStore(),
+            crashReporter = FakeCrashReporter(),
+            analyticsTracker = FakeAnalyticsTracker(),
+        )
+
+        handler.onDataMessageReceived(
+            mapOf(
+                "kind" to "CALL_INCOMING",
+                "call_id" to "call-77",
+                "conversation_id" to "conv-77",
+                "order_number" to "ORD-2026-0419",
+                "caller_principal_id" to "courier-1",
+                "expires_at_ms" to "1797936140000",
+            )
+        )
+        val wakeup = handler.pendingIncomingCall.value
+        assertNotNull(wakeup)
+        assertEquals(CallId("call-77"), wakeup?.callId)
+        assertEquals(ConversationId("conv-77"), wakeup?.conversationId)
+        assertEquals(OrderNumber("ORD-2026-0419"), wakeup?.orderNumber)
+        assertEquals(PrincipalId("courier-1"), wakeup?.callerPrincipalId)
+        assertEquals(1_797_936_140_000L, wakeup?.expiresAtEpochMillis)
+
+        handler.onDataMessageReceived(
+            mapOf(
+                "kind" to "CALL_CANCELLED",
+                "call_id" to "call-77",
+            )
+        )
+        assertNull(handler.pendingIncomingCall.value)
     }
 }

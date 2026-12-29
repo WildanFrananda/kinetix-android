@@ -1,5 +1,9 @@
 package com.kinetix.shop.fakes
 
+import com.kinetix.shop.dto.call.GetCallResponseDto
+import com.kinetix.shop.dto.call.ListCallsResponseDto
+import com.kinetix.shop.dto.call.MintIceServersRequestDto
+import com.kinetix.shop.dto.call.MintIceServersResponseDto
 import com.kinetix.shop.dto.chat.ListConversationsResponseDto
 import com.kinetix.shop.dto.chat.ListMessagesResponseDto
 import com.kinetix.shop.dto.chat.OpenConversationRequestDto
@@ -14,6 +18,12 @@ class FakeCommunicationApiService : CommunicationApiService {
         { _, _ -> Response.success(ListConversationsResponseDto()) }
     var listMessagesResponder: (String, String, String?, Int?) -> Response<ListMessagesResponseDto> =
         { _, _, _, _ -> Response.success(ListMessagesResponseDto()) }
+    var mintIceServersResponder: (String, MintIceServersRequestDto) -> Response<MintIceServersResponseDto> =
+        { _, _ -> throw AssertionError("Unexpected mintIceServers call") }
+    var getCallResponder: (String, String) -> Response<GetCallResponseDto> =
+        { _, _ -> throw AssertionError("Unexpected getCall call") }
+    var listCallsResponder: (String, String, String?, Int?) -> Response<ListCallsResponseDto> =
+        { _, _, _, _ -> Response.success(ListCallsResponseDto()) }
 
     val openRequests = mutableListOf<OpenConversationRequestDto>()
     val listConversationLimits = mutableListOf<Int?>()
@@ -43,5 +53,28 @@ class FakeCommunicationApiService : CommunicationApiService {
     ): Response<ListMessagesResponseDto> {
         listMessagesCalls.add(Triple(conversationId, before, limit))
         return listMessagesResponder(authorization, conversationId, before, limit)
+    }
+
+    override suspend fun mintIceServers(
+        authorization: String,
+        request: MintIceServersRequestDto,
+    ): Response<MintIceServersResponseDto> {
+        return mintIceServersResponder(authorization, request)
+    }
+
+    override suspend fun getCall(
+        authorization: String,
+        callId: String,
+    ): Response<GetCallResponseDto> {
+        return getCallResponder(authorization, callId)
+    }
+
+    override suspend fun listCalls(
+        authorization: String,
+        conversationId: String,
+        before: String?,
+        limit: Int?,
+    ): Response<ListCallsResponseDto> {
+        return listCallsResponder(authorization, conversationId, before, limit)
     }
 }

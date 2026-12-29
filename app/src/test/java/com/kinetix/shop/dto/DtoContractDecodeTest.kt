@@ -9,6 +9,10 @@ import com.kinetix.shop.dto.auth.LoginResponseDto
 import com.kinetix.shop.dto.auth.SessionTokensResponseDto
 import com.kinetix.shop.dto.auth.TwoFactorSetupResponseDto
 import com.kinetix.shop.dto.auth.TwoFactorStatusResponseDto
+import com.kinetix.shop.dto.call.GetCallResponseDto
+import com.kinetix.shop.dto.call.ListCallsResponseDto
+import com.kinetix.shop.dto.call.MintIceServersRequestDto
+import com.kinetix.shop.dto.call.MintIceServersResponseDto
 import com.kinetix.shop.dto.cart.CartResponseDto
 import com.kinetix.shop.dto.checkout.CheckoutQuoteRequestDto
 import com.kinetix.shop.dto.checkout.CheckoutQuoteResponseDto
@@ -702,5 +706,44 @@ class DtoContractDecodeTest {
         )
         assertTrue(emptyMessagesPage.messages.isEmpty())
         assertNull(emptyMessagesPage.nextBefore)
+    }
+
+    @Test
+    fun decodesCommunicationVoiceCallProtoJsonSamples() {
+        val mintReq = json.encodeToString(
+            MintIceServersRequestDto.serializer(),
+            MintIceServersRequestDto(
+                conversationId = "019a0b4e-6f2d-7c3a-9b1e-4d5f6a7b8c9d",
+                callId = null,
+            ),
+        )
+        assertEquals("""{"conversationId":"019a0b4e-6f2d-7c3a-9b1e-4d5f6a7b8c9d"}""", mintReq)
+
+        val iceResp = decodeViaRetrofit<MintIceServersResponseDto>(
+            """{"ice":{"iceServers":[{"urls":["turns:turn.wildanfrananda.my.id:443?transport=tcp","turns:turn.wildanfrananda.my.id:5349?transport=tcp"],"username":"1797936900:buyer-1","credential":"hmac-pass"}],"transportPolicy":"ICE_TRANSPORT_POLICY_RELAY","expiresAtMs":"1797936900000","ttlSeconds":900}}"""
+        )
+        assertEquals("ICE_TRANSPORT_POLICY_RELAY", iceResp.ice.transportPolicy)
+        assertEquals(2, iceResp.ice.iceServers.single().urls.size)
+        assertEquals(900, iceResp.ice.ttlSeconds)
+
+        val getCallRinging = decodeViaRetrofit<GetCallResponseDto>(
+            """{"call":{"id":"call-1","conversationId":"conv-1","orderNumber":"ORD-2026-0419","caller":"usr-1","callee":"usr-2","state":"CALL_STATE_RINGING","endReason":"CALL_END_REASON_UNSPECIFIED","startedAtMs":"1797936000000","durationSeconds":0,"clientCallId":"cc-1"},"sdpOffer":"v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n","pendingIceCandidates":[{"candidate":"candidate:1 1 udp 1 1.2.3.4 9 typ relay","sdpMid":"0","sdpMlineIndex":0}],"ringExpiresAtMs":"1797936040000"}"""
+        )
+        assertEquals("CALL_STATE_RINGING", getCallRinging.call.state)
+        assertEquals(1, getCallRinging.pendingIceCandidates.size)
+        assertEquals("1797936040000", getCallRinging.ringExpiresAtMs?.content)
+
+        val getCallSettled = decodeViaRetrofit<GetCallResponseDto>(
+            """{"call":{"id":"call-2","conversationId":"conv-1","orderNumber":"ORD-2026-0419","caller":"usr-1","callee":"usr-2","state":"CALL_STATE_ENDED","endReason":"CALL_END_REASON_HANGUP","startedAtMs":"1797935000000","answeredAtMs":"1797935005000","endedAtMs":"1797935099000","durationSeconds":94}}"""
+        )
+        assertNull(getCallSettled.sdpOffer)
+        assertTrue(getCallSettled.pendingIceCandidates.isEmpty())
+        assertEquals(94, getCallSettled.call.durationSeconds)
+
+        val listCalls = decodeViaRetrofit<ListCallsResponseDto>(
+            """{"calls":[{"id":"call-2","conversationId":"conv-1","orderNumber":"ORD-2026-0419","caller":"usr-1","callee":"usr-2","state":"CALL_STATE_ENDED","endReason":"CALL_END_REASON_HANGUP","startedAtMs":"1797935000000","durationSeconds":94}],"nextBefore":"call-2"}"""
+        )
+        assertEquals(1, listCalls.calls.size)
+        assertEquals("call-2", listCalls.nextBefore)
     }
 }

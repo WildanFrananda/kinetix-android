@@ -1,5 +1,7 @@
 package com.kinetix.shop.services.chat
 
+import com.kinetix.shop.models.call.VoiceCallCommandReply
+import com.kinetix.shop.models.call.VoiceCallRealtimeCallReplyEvent
 import com.kinetix.shop.models.chat.ChatCommandStatus
 import com.kinetix.shop.models.chat.ChatMarkReadReply
 import com.kinetix.shop.models.chat.ChatMessage
@@ -12,13 +14,17 @@ import com.kinetix.shop.models.chat.ChatSendMessageReply
 import com.kinetix.shop.models.ids.ConversationId
 import com.kinetix.shop.models.ids.MessageId
 import com.kinetix.shop.models.ids.PrincipalId
+import com.kinetix.shop.services.call.CommunicationCallProtoCodec
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class CommunicationProtoCodec @Inject constructor() {
+class CommunicationProtoCodec @Inject constructor(
+    private val callProtoCodec: CommunicationCallProtoCodec,
+) {
+    constructor() : this(CommunicationCallProtoCodec())
     fun encodeSendMessageCommand(
         clientMsgId: String,
         conversationId: ConversationId,
@@ -99,6 +105,7 @@ class CommunicationProtoCodec @Inject constructor() {
         var correlationId = ""
         var sendReply: ChatSendMessageReply? = null
         var markReadReply: ChatMarkReadReply? = null
+        var callReply: VoiceCallCommandReply? = null
 
         while (cursor.hasRemaining()) {
             val tag = cursor.readVarint() ?: return null
@@ -118,6 +125,7 @@ class CommunicationProtoCodec @Inject constructor() {
                     val sub = cursor.readSubCursor() ?: return null
                     sendReply = readSendMessageReply(sub) ?: return null
                     markReadReply = null
+                    callReply = null
                 }
                 3 -> {
                     if (wireType != WIRE_LENGTH_DELIMITED) {
@@ -126,6 +134,16 @@ class CommunicationProtoCodec @Inject constructor() {
                     val sub = cursor.readSubCursor() ?: return null
                     markReadReply = readMarkReadReply(sub) ?: return null
                     sendReply = null
+                    callReply = null
+                }
+                4 -> {
+                    if (wireType != WIRE_LENGTH_DELIMITED) {
+                        return null
+                    }
+                    val subBytes = cursor.readBytes() ?: return null
+                    callReply = callProtoCodec.decodeCallCommandReply(subBytes) ?: return null
+                    sendReply = null
+                    markReadReply = null
                 }
                 else -> {
                     if (!cursor.skipField(wireType)) {
@@ -145,6 +163,12 @@ class CommunicationProtoCodec @Inject constructor() {
         if (resolvedMarkRead != null) {
             return ChatRealtimeMarkReadReplyEvent(
                 reply = resolvedMarkRead.copy(correlationId = correlationId),
+            )
+        }
+        val resolvedCall = callReply
+        if (resolvedCall != null) {
+            return VoiceCallRealtimeCallReplyEvent(
+                reply = resolvedCall.copy(correlationId = correlationId),
             )
         }
         return null
@@ -438,6 +462,17 @@ class CommunicationProtoCodec @Inject constructor() {
             val sub = ProtoCursor(bytes, pos, pos + length)
             pos += length
             return sub
+        }
+
+        fun readBytes(): ByteArray? {
+            val lengthLong = readVarint() ?: return null
+            if (lengthLong < 0L || lengthLong > (limit - pos).toLong()) {
+                return null
+            }
+            val length = lengthLong.toInt()
+            val copy = bytes.copyOfRange(pos, pos + length)
+            pos += length
+            return copy
         }
 
         fun skipField(

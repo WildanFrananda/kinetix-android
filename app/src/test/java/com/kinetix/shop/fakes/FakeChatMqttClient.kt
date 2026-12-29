@@ -2,6 +2,7 @@ package com.kinetix.shop.fakes
 
 import com.kinetix.shop.core.result.Ok
 import com.kinetix.shop.core.result.Result
+import com.kinetix.shop.models.call.VoiceCallCommandReply
 import com.kinetix.shop.models.chat.ChatCommandStatus
 import com.kinetix.shop.models.chat.ChatConnectionStatus
 import com.kinetix.shop.models.chat.ChatMarkReadReply
@@ -27,6 +28,7 @@ class FakeChatMqttClient : ChatMqttClient {
     var activeAcquisitions: Int = 0
     val sentMessages = mutableListOf<Triple<ConversationId, String, String>>()
     val markedReads = mutableListOf<Triple<ConversationId, MessageId, String>>()
+    val sentCallCommands = mutableListOf<Pair<ByteArray, String>>()
     var sendResponder: (ConversationId, String, String) -> Result<ChatSendMessageReply> =
         { _, _, clientMsgId ->
             Ok(
@@ -50,6 +52,19 @@ class FakeChatMqttClient : ChatMqttClient {
                     unreadCount = 0L,
                     advanced = true,
                     errorCode = null,
+                )
+            )
+        }
+    var sendCallCommandResponder: (ByteArray, String) -> Result<VoiceCallCommandReply> =
+        { _, clientReqId ->
+            Ok(
+                VoiceCallCommandReply(
+                    correlationId = clientReqId,
+                    status = ChatCommandStatus.ACCEPTED,
+                    call = null,
+                    errorCode = null,
+                    duplicate = false,
+                    iceConfig = null,
                 )
             )
         }
@@ -83,5 +98,13 @@ class FakeChatMqttClient : ChatMqttClient {
     ): Result<ChatMarkReadReply> {
         markedReads.add(Triple(conversationId, lastReadMessageId, clientReqId))
         return markReadResponder(conversationId, lastReadMessageId, clientReqId)
+    }
+
+    override suspend fun sendCallCommand(
+        payload: ByteArray,
+        clientReqId: String,
+    ): Result<VoiceCallCommandReply> {
+        sentCallCommands.add(payload to clientReqId)
+        return sendCallCommandResponder(payload, clientReqId)
     }
 }

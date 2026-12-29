@@ -24,7 +24,15 @@ object NotificationChannelRegistrar {
         ).apply {
             description = context.getString(R.string.notification_channel_orders_desc)
         }
+        val callsChannel = NotificationChannel(
+            NotificationChannelIds.CALLS,
+            context.getString(R.string.notification_channel_calls_name),
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            description = context.getString(R.string.notification_channel_calls_desc)
+        }
         manager.createNotificationChannel(generalChannel)
         manager.createNotificationChannel(ordersChannel)
+        manager.createNotificationChannel(callsChannel)
     }
 }
