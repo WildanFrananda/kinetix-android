@@ -18,6 +18,8 @@ import com.kinetix.shop.repositories.catalog.CatalogRepository
 import com.kinetix.shop.repositories.catalog.CatalogRepositoryImpl
 import com.kinetix.shop.repositories.notary.NotaryRepository
 import com.kinetix.shop.repositories.notary.NotaryRepositoryImpl
+import com.kinetix.shop.repositories.notification.PushNotificationRepository
+import com.kinetix.shop.repositories.notification.PushNotificationRepositoryImpl
 import com.kinetix.shop.repositories.order.OrderRepository
 import com.kinetix.shop.repositories.order.OrderRepositoryImpl
 import com.kinetix.shop.repositories.pricing.PricingRepository
@@ -50,10 +52,20 @@ import com.kinetix.shop.services.location.AndroidDeviceLocationProvider
 import com.kinetix.shop.services.location.DeviceLocationProvider
 import com.kinetix.shop.services.notary.AndroidProofDocumentExporter
 import com.kinetix.shop.services.notary.ProofDocumentExporter
+import com.kinetix.shop.services.notification.AndroidNotificationDisplayer
+import com.kinetix.shop.services.notification.DefaultPushDeviceCoordinator
+import com.kinetix.shop.services.notification.DefaultPushDeviceForgetter
 import com.kinetix.shop.services.notification.DefaultPushMessageHandler
+import com.kinetix.shop.services.notification.DeviceVerificationScheduler
+import com.kinetix.shop.services.notification.FcmTokenProvider
 import com.kinetix.shop.services.notification.FcmTokenStore
+import com.kinetix.shop.services.notification.FirebaseFcmTokenProvider
+import com.kinetix.shop.services.notification.NotificationDisplayer
+import com.kinetix.shop.services.notification.PushDeviceCoordinator
+import com.kinetix.shop.services.notification.PushDeviceForgetter
 import com.kinetix.shop.services.notification.PushMessageHandler
 import com.kinetix.shop.services.notification.SharedPreferencesFcmTokenStore
+import com.kinetix.shop.services.notification.WorkManagerDeviceVerificationScheduler
 import com.kinetix.shop.services.outbox.OutboxSyncScheduler
 import com.kinetix.shop.services.outbox.WorkManagerOutboxSyncScheduler
 import com.kinetix.shop.services.realtime.DefaultEdgeEventSocketClient
@@ -295,4 +307,40 @@ abstract class CoreBindingsModule {
     abstract fun bindProofDocumentExporter(
         impl: AndroidProofDocumentExporter,
     ): ProofDocumentExporter
+
+    @Binds
+    @Singleton
+    abstract fun bindFcmTokenProvider(
+        impl: FirebaseFcmTokenProvider,
+    ): FcmTokenProvider
+
+    @Binds
+    @Singleton
+    abstract fun bindNotificationDisplayer(
+        impl: AndroidNotificationDisplayer,
+    ): NotificationDisplayer
+
+    @Binds
+    @Singleton
+    abstract fun bindPushDeviceForgetter(
+        impl: DefaultPushDeviceForgetter,
+    ): PushDeviceForgetter
+
+    @Binds
+    @Singleton
+    abstract fun bindDeviceVerificationScheduler(
+        impl: WorkManagerDeviceVerificationScheduler,
+    ): DeviceVerificationScheduler
+
+    @Binds
+    @Singleton
+    abstract fun bindPushDeviceCoordinator(
+        impl: DefaultPushDeviceCoordinator,
+    ): PushDeviceCoordinator
+
+    @Binds
+    @Singleton
+    abstract fun bindPushNotificationRepository(
+        impl: PushNotificationRepositoryImpl,
+    ): PushNotificationRepository
 }

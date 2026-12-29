@@ -101,18 +101,23 @@ object FailureMessageMapper {
                     "CHECKOUT_ALREADY_RESOLVED" -> R.string.error_checkout_already_resolved
                     "EPOCH_NOT_FINAL" -> R.string.error_notary_epoch_not_final
                     "EPOCH_ABANDONED" -> R.string.error_notary_epoch_abandoned
+                    "SENDER_REJECTED" -> R.string.error_push_sender_rejected
                     else -> R.string.error_conflict
                 }
                 FailureTextSpec(resId)
             }
             is RateLimitedFailure -> {
-                val waitSeconds = (failure.retryAfterSeconds ?: NetworkPolicy.DEFAULT_RETRY_AFTER_SECONDS)
-                    .coerceAtLeast(1)
-                FailureTextSpec(
-                    resId = R.plurals.error_rate_limited,
-                    quantity = waitSeconds,
-                    formatArgs = persistentListOf(waitSeconds),
-                )
+                if (failure.code == "VERIFICATION_ALREADY_PENDING") {
+                    FailureTextSpec(R.string.error_push_verification_already_pending)
+                } else {
+                    val waitSeconds = (failure.retryAfterSeconds ?: NetworkPolicy.DEFAULT_RETRY_AFTER_SECONDS)
+                        .coerceAtLeast(1)
+                    FailureTextSpec(
+                        resId = R.plurals.error_rate_limited,
+                        quantity = waitSeconds,
+                        formatArgs = persistentListOf(waitSeconds),
+                    )
+                }
             }
             is ReviewAlreadySubmittedFailure -> FailureTextSpec(R.string.error_review_already_submitted)
             is SignInDelayedFailure -> {
@@ -147,6 +152,8 @@ object FailureMessageMapper {
                     ClientValidationReason.NOTARY_EPOCH_INVALID -> R.string.error_notary_epoch_invalid
                     ClientValidationReason.NOTARY_ORDER_REFERENCE_INVALID -> R.string.error_notary_order_reference_invalid
                     ClientValidationReason.NOTARY_REVIEW_REFERENCE_INVALID -> R.string.error_notary_review_reference_invalid
+                    ClientValidationReason.NOTIFICATION_DEVICE_TOKEN_INVALID -> R.string.error_push_device_token_invalid
+                    ClientValidationReason.NOTIFICATION_NONCE_INVALID -> R.string.error_push_verification_failed
                 }
                 FailureTextSpec(resId)
             }
@@ -187,6 +194,14 @@ object FailureMessageMapper {
                     "UNPROCESSABLE_ENTITY" -> R.string.error_review_not_eligible
                     "INVALID_EPOCH" -> R.string.error_notary_epoch_invalid
                     "INVALID_REFERENCE" -> R.string.error_notary_order_reference_invalid
+                    "INVALID_DEVICE_TOKEN",
+                    "INVALID_PLATFORM",
+                    "MALFORMED_BODY",
+                    "BODY_TOO_LARGE" -> R.string.error_push_device_token_invalid
+                    "ADDRESS_GONE" -> R.string.error_push_address_gone
+                    "INVALID_NONCE",
+                    "VERIFICATION_FAILED" -> R.string.error_push_verification_failed
+                    "VERIFICATION_NOT_PENDING" -> R.string.error_push_verification_not_pending
                     else -> R.string.error_validation_generic
                 }
                 FailureTextSpec(resId)
@@ -219,6 +234,9 @@ object FailureMessageMapper {
                     "NOTARY_UNAVAILABLE",
                     "NOTARY_INTERNAL" -> R.string.error_notary_unavailable
                     "NOTARY_DISAGREEMENT" -> R.string.error_notary_disagreement
+                    "SENDER_UNAVAILABLE",
+                    "STORE_UNAVAILABLE",
+                    "TOKEN_UNVERIFIABLE" -> R.string.error_push_unavailable
                     else -> R.string.error_unavailable
                 }
                 FailureTextSpec(resId)

@@ -1,7 +1,15 @@
 package com.kinetix.shop.ui.screens.notary
 
+import android.Manifest
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -35,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +55,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kinetix.shop.R
 import com.kinetix.shop.core.format.LocaleFormatter
@@ -53,23 +68,107 @@ import com.kinetix.shop.models.notary.RawProofBytes
 import com.kinetix.shop.models.review.ReviewTargetType
 import com.kinetix.shop.state.notary.NotaryExportNoticeKind
 import com.kinetix.shop.state.notary.NotaryProofTab
+import com.kinetix.shop.state.notification.NotificationPermissionStatus
 import com.kinetix.shop.ui.components.ErrorBannerBlock
 import com.kinetix.shop.ui.components.NotaryEvidenceProofCard
 import com.kinetix.shop.ui.components.NotaryLiabilityProofCard
 import com.kinetix.shop.ui.components.NotaryProofTabSwitcher
 import com.kinetix.shop.ui.components.NotaryProofsSkeleton
+import com.kinetix.shop.ui.components.NotificationPermissionBannerCard
 import com.kinetix.shop.ui.theme.LocalKinetixColors
 import com.kinetix.shop.viewmodels.notary.NotaryProofsViewModel
+import com.kinetix.shop.viewmodels.notification.NotificationSettingsViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotaryProofsScreen(
     viewModel: NotaryProofsViewModel,
     modifier: Modifier = Modifier,
+    notificationSettingsViewModel: NotificationSettingsViewModel? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val notificationState = notificationSettingsViewModel?.uiState?.collectAsStateWithLifecycle()?.value
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val extendedColors = LocalKinetixColors.current
+    val requiresRuntimePermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+    fun findHostActivity(
+        source: Context,
+    ): Activity? {
+        var current: Context? = source
+        while (current is ContextWrapper) {
+            if (current is Activity) {
+                return current
+            }
+            current = current.baseContext
+        }
+        return null
+    }
+
+    fun refreshNotificationPermission() {
+        val notifVm = notificationSettingsViewModel ?: return
+        val areEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        val isGranted = !requiresRuntimePermission || ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.POST_NOTIFICATIONS,
+        ) == PackageManager.PERMISSION_GRANTED
+        val activity = findHostActivity(context)
+        val shouldShowRationale = requiresRuntimePermission && activity != null && ActivityCompat.shouldShowRequestPermissionRationale(
+            activity,
+            Manifest.permission.POST_NOTIFICATIONS,
+        )
+        notifVm.syncPermissionStatus(
+            isRuntimePermissionRequired = requiresRuntimePermission,
+            isGranted = isGranted,
+            areSystemNotificationsEnabled = areEnabled,
+            shouldShowRationale = shouldShowRationale,
+        )
+    }
+
+    fun openSystemNotificationSettings() {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        }
+        try {
+            context.startActivity(intent)
+        } catch (_: Exception) {
+        }
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        val notifVm = notificationSettingsViewModel ?: return@rememberLauncherForActivityResult
+        val areEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        val activity = findHostActivity(context)
+        val shouldShowRationale = if (requiresRuntimePermission && activity != null) {
+            ActivityCompat.shouldShowRequestPermissionRationale(
+                activity,
+                Manifest.permission.POST_NOTIFICATIONS,
+            )
+        } else {
+            false
+        }
+        notifVm.onPermissionRequestResult(
+            granted = granted,
+            areSystemNotificationsEnabled = areEnabled,
+            shouldShowRationale = shouldShowRationale,
+        )
+    }
+
+    DisposableEffect(lifecycleOwner, notificationSettingsViewModel) {
+        refreshNotificationPermission()
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                refreshNotificationPermission()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     val createDocumentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json"),
@@ -1015,6 +1114,22 @@ fun NotaryProofsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = extendedColors.textMuted,
                         modifier = Modifier.padding(14.dp),
+                    )
+                }
+
+                if (notificationState != null &&
+                    notificationState.permissionStatus != NotificationPermissionStatus.GRANTED
+                ) {
+                    NotificationPermissionBannerCard(
+                        permissionStatus = notificationState.permissionStatus,
+                        onRequestPermission = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                openSystemNotificationSettings()
+                            }
+                        },
+                        onOpenSystemSettings = { openSystemNotificationSettings() },
                     )
                 }
             }

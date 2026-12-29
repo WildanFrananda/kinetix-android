@@ -13,6 +13,7 @@ import com.kinetix.shop.fakes.FakeClock
 import com.kinetix.shop.fakes.FakeCrashReporter
 import com.kinetix.shop.fakes.FakeIdentityApiService
 import com.kinetix.shop.fakes.FakeProfileCacheStore
+import com.kinetix.shop.fakes.FakePushDeviceForgetter
 import com.kinetix.shop.fakes.FakeSessionRenewer
 import com.kinetix.shop.fakes.FakeTokenStore
 import com.kinetix.shop.models.auth.SessionRestoring
@@ -469,6 +470,49 @@ class SessionRepositoryImplTest {
         assertEquals(1, renewer.renewCalls)
         assertTrue(repository.sessionState.value is SessionSignedIn)
         assertEquals("courier", repository.currentSession.value?.role)
+        appScope.cancel()
+    }
+
+    @Test
+    fun signOutForgetsRegisteredHandsetBeforeCallingIdentityLogout() = runTest {
+        val appScope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher(testScheduler))
+        val clock = FakeClock(currentEpochSeconds = 1_700_000_000L)
+        val activeSession = StoredSession(
+            accessToken = "acc-valid",
+            refreshToken = "ref-valid",
+            expiresAtEpochSeconds = 1_700_000_900L,
+            accountId = AccountId(10L),
+            principalId = PrincipalId("usr-10"),
+            email = "buyer@kinetix.test",
+            role = "customer",
+        )
+        val callOrder = mutableListOf<String>()
+        val forgetter = FakePushDeviceForgetter().apply {
+            onSignOutForget = { callOrder.add("forget_device") }
+        }
+        val apiService = FakeIdentityApiService().apply {
+            logoutHandler = { _, _ ->
+                callOrder.add("identity_logout")
+                Response.success(204, Unit)
+            }
+        }
+        val repository = SessionRepositoryImpl(
+            apiService = apiService,
+            safeApiCaller = safeApiCaller,
+            tokenStore = FakeTokenStore(current = activeSession),
+            sessionRenewer = FakeSessionRenewer(),
+            profileCacheStore = FakeProfileCacheStore(),
+            clock = clock,
+            crashReporter = FakeCrashReporter(),
+            pushDeviceForgetter = forgetter,
+            applicationScope = appScope,
+        )
+        repository.updateSession(activeSession)
+
+        repository.signOut()
+
+        assertEquals(listOf("forget_device", "identity_logout"), callOrder)
+        assertEquals(listOf(activeSession), forgetter.signOutSessions)
         appScope.cancel()
     }
 }

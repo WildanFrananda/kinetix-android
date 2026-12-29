@@ -395,5 +395,51 @@ class FailureMessageMapperTest {
             FailureTextSpec(R.string.error_notary_disagreement),
             FailureMessageMapper.resolveSpec(UnavailableFailure("NOTARY_DISAGREEMENT", null)),
         )
+        assertEquals(
+            FailureTextSpec(R.string.error_push_device_token_invalid),
+            FailureMessageMapper.resolveSpec(
+                ClientValidationFailure(ClientValidationReason.NOTIFICATION_DEVICE_TOKEN_INVALID),
+            ),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_push_verification_failed),
+            FailureMessageMapper.resolveSpec(
+                ClientValidationFailure(ClientValidationReason.NOTIFICATION_NONCE_INVALID),
+            ),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_push_address_gone),
+            FailureMessageMapper.resolveSpec(ValidationFailure("ADDRESS_GONE")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_push_verification_failed),
+            FailureMessageMapper.resolveSpec(ValidationFailure("VERIFICATION_FAILED")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_push_verification_not_pending),
+            FailureMessageMapper.resolveSpec(ValidationFailure("VERIFICATION_NOT_PENDING")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_push_verification_already_pending),
+            FailureMessageMapper.resolveSpec(
+                RateLimitedFailure(retryAfterSeconds = 413, code = "VERIFICATION_ALREADY_PENDING"),
+            ),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_push_sender_rejected),
+            FailureMessageMapper.resolveSpec(ConflictFailure("SENDER_REJECTED")),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_push_unavailable),
+            FailureMessageMapper.resolveSpec(UnavailableFailure("SENDER_UNAVAILABLE", 30)),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_push_unavailable),
+            FailureMessageMapper.resolveSpec(UnavailableFailure("STORE_UNAVAILABLE", null)),
+        )
+        assertEquals(
+            FailureTextSpec(R.string.error_push_unavailable),
+            FailureMessageMapper.resolveSpec(UnavailableFailure("TOKEN_UNVERIFIABLE", null)),
+        )
     }
 }

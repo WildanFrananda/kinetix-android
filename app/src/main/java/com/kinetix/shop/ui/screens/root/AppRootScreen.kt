@@ -40,6 +40,7 @@ import com.kinetix.shop.routes.DeliveryAddressRoute
 import com.kinetix.shop.routes.HomeRoute
 import com.kinetix.shop.routes.LiveTrackingRoute
 import com.kinetix.shop.routes.NotaryProofsRoute
+import com.kinetix.shop.routes.NotificationSettingsRoute
 import com.kinetix.shop.routes.OrderDetailRoute
 import com.kinetix.shop.routes.OrderReviewsRoute
 import com.kinetix.shop.routes.OrdersRoute
@@ -103,6 +104,7 @@ fun AppRootScreen(
     val isOnDeliveryAddress = currentDestination?.hasRoute<DeliveryAddressRoute>() == true
     val isOnTwoFactorSettings = currentDestination?.hasRoute<TwoFactorSettingsRoute>() == true
     val isOnNotaryProofs = currentDestination?.hasRoute<NotaryProofsRoute>() == true
+    val isOnNotificationSettings = currentDestination?.hasRoute<NotificationSettingsRoute>() == true
     val isOnTopLevel = AppRootTransitions.isTopLevelDestination(currentDestination)
 
     val windowContainerSize = LocalWindowInfo.current.containerSize
@@ -226,6 +228,13 @@ fun AppRootScreen(
                     launchSingleTop = true
                 }
             }
+            isOnNotificationSettings -> {
+                pendingAuthTarget = "notification_settings"
+                navController.navigate(SignInRoute) {
+                    popUpTo<NotificationSettingsRoute> { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
         }
     }
 
@@ -304,6 +313,9 @@ fun AppRootScreen(
             target == "two_factor_settings" -> navController.navigate(TwoFactorSettingsRoute) {
                 launchSingleTop = true
             }
+            target == "notification_settings" -> navController.navigate(NotificationSettingsRoute) {
+                launchSingleTop = true
+            }
             target != null && target.startsWith("notary_proofs:") -> {
                 val payload = target.removePrefix("notary_proofs:")
                 val tab = payload.substringBefore(":")
@@ -362,6 +374,9 @@ fun AppRootScreen(
                         reviewId = reviewId,
                     ),
                 )
+            },
+            onNavigateToNotificationSettings = {
+                navigateAuthenticated("notification_settings", NotificationSettingsRoute)
             },
             onAuthenticated = { handleAuthenticated() },
             onRefreshPendingTransactions = { viewModel.refreshPendingTransactions() },

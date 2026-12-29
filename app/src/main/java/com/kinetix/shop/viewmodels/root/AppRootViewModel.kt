@@ -10,9 +10,11 @@ import com.kinetix.shop.models.auth.SessionState
 import com.kinetix.shop.models.ids.OrderId
 import com.kinetix.shop.models.ids.PrincipalId
 import com.kinetix.shop.models.notification.DeviceVerificationChallenge
+import com.kinetix.shop.models.notification.PushDeviceRegistrationSnapshot
 import com.kinetix.shop.models.transaction.PendingTransactionOperationType
 import com.kinetix.shop.models.transaction.PendingTransactionState
 import com.kinetix.shop.repositories.auth.SessionRepository
+import com.kinetix.shop.repositories.notification.PushNotificationRepository
 import com.kinetix.shop.services.config.FeatureFlagProvider
 import com.kinetix.shop.services.local.PendingTransactionStore
 import com.kinetix.shop.services.notification.PushMessageHandler
@@ -32,7 +34,37 @@ class AppRootViewModel @Inject constructor(
     private val pendingTransactionStore: PendingTransactionStore,
     private val outboxSyncScheduler: OutboxSyncScheduler,
     private val pushMessageHandler: PushMessageHandler,
+    private val pushNotificationRepository: PushNotificationRepository,
 ) : ViewModel() {
+    constructor(
+        sessionRepository: SessionRepository,
+        featureFlagProvider: FeatureFlagProvider,
+        pendingTransactionStore: PendingTransactionStore,
+        outboxSyncScheduler: OutboxSyncScheduler,
+        pushMessageHandler: PushMessageHandler,
+    ) : this(
+        sessionRepository = sessionRepository,
+        featureFlagProvider = featureFlagProvider,
+        pendingTransactionStore = pendingTransactionStore,
+        outboxSyncScheduler = outboxSyncScheduler,
+        pushMessageHandler = pushMessageHandler,
+        pushNotificationRepository = object : PushNotificationRepository {
+            override val registrationSnapshot: StateFlow<PushDeviceRegistrationSnapshot> =
+                MutableStateFlow(PushDeviceRegistrationSnapshot())
+            override suspend fun refreshLocalSnapshot(): PushDeviceRegistrationSnapshot {
+                return PushDeviceRegistrationSnapshot()
+            }
+            override suspend fun registerDeviceIfNeeded(
+                force: Boolean,
+            ): com.kinetix.shop.core.result.Result<PushDeviceRegistrationSnapshot> {
+                return Ok(PushDeviceRegistrationSnapshot())
+            }
+            override suspend fun hasRequestedPermission(): Boolean {
+                return false
+            }
+            override suspend fun markPermissionRequested() {}
+        },
+    )
     constructor(
         sessionRepository: SessionRepository,
         featureFlagProvider: FeatureFlagProvider,
@@ -92,8 +124,11 @@ class AppRootViewModel @Inject constructor(
         viewModelScope.launch {
             sessionRepository.sessionState.collect { state ->
                 syncUnfinishedTransactions(state)
-                if (state is SessionSignedIn && featureFlagProvider.isOutboxSyncEnabled()) {
-                    outboxSyncScheduler.scheduleSync()
+                if (state is SessionSignedIn) {
+                    if (featureFlagProvider.isOutboxSyncEnabled()) {
+                        outboxSyncScheduler.scheduleSync()
+                    }
+                    pushNotificationRepository.registerDeviceIfNeeded(force = false)
                 }
             }
         }
@@ -103,10 +138,13 @@ class AppRootViewModel @Inject constructor(
     fun onAppForegrounded() {
         refreshFlags()
         refreshPendingTransactions()
-        if (sessionRepository.sessionState.value is SessionSignedIn &&
-            featureFlagProvider.isOutboxSyncEnabled()
-        ) {
-            outboxSyncScheduler.scheduleSync()
+        if (sessionRepository.sessionState.value is SessionSignedIn) {
+            if (featureFlagProvider.isOutboxSyncEnabled()) {
+                outboxSyncScheduler.scheduleSync()
+            }
+            viewModelScope.launch {
+                pushNotificationRepository.registerDeviceIfNeeded(force = false)
+            }
         }
     }
 

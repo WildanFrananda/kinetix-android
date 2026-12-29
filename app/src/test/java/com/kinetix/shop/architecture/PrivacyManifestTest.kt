@@ -40,17 +40,36 @@ class PrivacyManifestTest {
         )
 
         val metaData = mutableMapOf<String, String>()
+        val metaResources = mutableMapOf<String, String>()
         val metaNodes = doc.getElementsByTagName("meta-data")
         for (i in 0 until metaNodes.length) {
             val element = metaNodes.item(i) as Element
             val name = element.getAttributeNS("http://schemas.android.com/apk/res/android", "name")
             val value = element.getAttributeNS("http://schemas.android.com/apk/res/android", "value")
-            metaData[name] = value
+            val resource = element.getAttributeNS("http://schemas.android.com/apk/res/android", "resource")
+            if (value.isNotEmpty()) {
+                metaData[name] = value
+            }
+            if (resource.isNotEmpty()) {
+                metaResources[name] = resource
+            }
         }
 
         assertEquals(
             "false",
             metaData["google_analytics_adid_collection_enabled"],
+        )
+        assertEquals(
+            "kinetix_general",
+            metaData["com.google.firebase.messaging.default_notification_channel_id"],
+        )
+        assertEquals(
+            "@drawable/ic_kinetix_notification",
+            metaResources["com.google.firebase.messaging.default_notification_icon"],
+        )
+        assertEquals(
+            "@color/kinetix_primary",
+            metaResources["com.google.firebase.messaging.default_notification_color"],
         )
     }
 

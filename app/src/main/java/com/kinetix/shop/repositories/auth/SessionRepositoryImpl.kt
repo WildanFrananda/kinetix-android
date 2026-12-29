@@ -19,6 +19,7 @@ import com.kinetix.shop.models.auth.StoredSession
 import com.kinetix.shop.models.ids.AccountId
 import com.kinetix.shop.models.ids.PrincipalId
 import com.kinetix.shop.services.local.ProfileCacheStore
+import com.kinetix.shop.services.notification.PushDeviceForgetter
 import com.kinetix.shop.services.remote.IdentityApiService
 import com.kinetix.shop.services.session.SessionRenewer
 import com.kinetix.shop.services.storage.TokenStore
@@ -48,8 +49,40 @@ class SessionRepositoryImpl @Inject constructor(
     private val profileCacheStore: ProfileCacheStore,
     private val clock: Clock,
     private val crashReporter: CrashReporter,
+    private val pushDeviceForgetter: PushDeviceForgetter,
     @ApplicationScope private val applicationScope: CoroutineScope,
 ) : SessionRepository {
+    constructor(
+        apiService: IdentityApiService,
+        safeApiCaller: SafeApiCaller,
+        tokenStore: TokenStore,
+        sessionRenewer: SessionRenewer,
+        profileCacheStore: ProfileCacheStore,
+        clock: Clock,
+        crashReporter: CrashReporter,
+        applicationScope: CoroutineScope,
+    ) : this(
+        apiService = apiService,
+        safeApiCaller = safeApiCaller,
+        tokenStore = tokenStore,
+        sessionRenewer = sessionRenewer,
+        profileCacheStore = profileCacheStore,
+        clock = clock,
+        crashReporter = crashReporter,
+        pushDeviceForgetter = object : PushDeviceForgetter {
+            override suspend fun forgetBeforeSignOut(
+                session: StoredSession,
+            ) {}
+
+            override suspend fun forgetStaleToken(
+                session: StoredSession,
+                staleToken: String,
+            ): Result<UnitSentinel> {
+                return Ok(UnitSentinel)
+            }
+        },
+        applicationScope = applicationScope,
+    )
     private val sessionStateFlow = MutableStateFlow<SessionState>(SessionRestoring)
     private val sessionFlow = MutableStateFlow<StoredSession?>(null)
     private val restoreMutex = Mutex()
@@ -295,6 +328,8 @@ class SessionRepositoryImpl @Inject constructor(
             } else {
                 initial
             }
+
+            pushDeviceForgetter.forgetBeforeSignOut(sessionForLogout)
 
             val logoutResult = withTimeoutOrNull(NetworkPolicy.LOGOUT_TIMEOUT_MILLIS.milliseconds) {
                 executeLogoutWithSingleGatewayRetry(sessionForLogout)

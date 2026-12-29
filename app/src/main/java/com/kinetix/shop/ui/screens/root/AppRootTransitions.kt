@@ -21,6 +21,7 @@ import com.kinetix.shop.routes.DeliveryAddressRoute
 import com.kinetix.shop.routes.HomeRoute
 import com.kinetix.shop.routes.LiveTrackingRoute
 import com.kinetix.shop.routes.NotaryProofsRoute
+import com.kinetix.shop.routes.NotificationSettingsRoute
 import com.kinetix.shop.routes.OrderDetailRoute
 import com.kinetix.shop.routes.OrderReviewsRoute
 import com.kinetix.shop.routes.OrdersRoute
@@ -63,6 +64,7 @@ object AppRootTransitions {
             destination.hasRoute<DeliveryAddressRoute>() -> stringResource(R.string.nav_delivery_address)
             destination.hasRoute<TwoFactorSettingsRoute>() -> stringResource(R.string.nav_two_factor)
             destination.hasRoute<NotaryProofsRoute>() -> stringResource(R.string.notary_title)
+            destination.hasRoute<NotificationSettingsRoute>() -> stringResource(R.string.notification_settings_title)
             destination.hasRoute<SignInRoute>() -> stringResource(R.string.sign_in_title)
             destination.hasRoute<RegisterRoute>() -> stringResource(R.string.register_title)
             destination.hasRoute<TwoFactorVerifyRoute>() -> stringResource(R.string.two_factor_verify_title)

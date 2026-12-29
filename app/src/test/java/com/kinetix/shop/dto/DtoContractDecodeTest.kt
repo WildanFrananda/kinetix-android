@@ -23,6 +23,10 @@ import com.kinetix.shop.dto.notary.EvidenceProofDocumentDto
 import com.kinetix.shop.dto.notary.EvidenceProofsEnvelopeDto
 import com.kinetix.shop.dto.notary.LiabilityProofDocumentDto
 import com.kinetix.shop.dto.notary.LiabilityProofsEnvelopeDto
+import com.kinetix.shop.dto.notification.ForgetDeviceRequestDto
+import com.kinetix.shop.dto.notification.RegisterDeviceRequestDto
+import com.kinetix.shop.dto.notification.RegisterDeviceResponseDto
+import com.kinetix.shop.dto.notification.VerifyDeviceRequestDto
 import com.kinetix.shop.dto.pricing.DiscountDto
 import com.kinetix.shop.dto.pricing.FlashSaleDto
 import com.kinetix.shop.dto.pricing.VoucherResponseDto
@@ -596,5 +600,59 @@ class DtoContractDecodeTest {
         assertEquals("review", reviewDoc.batch.stream)
         assertEquals(5, reviewDoc.record.review?.rating)
         assertEquals("5e8a2c4f-1b7d-4e9a-8c3f-2d6b9a0e1f47", reviewDoc.record.review?.reviewId)
+    }
+
+    @Test
+    fun decodesAndEncodesNotificationDeviceDtosFromPublishedSamples() {
+        val registerEncoded = json.encodeToString(
+            RegisterDeviceRequestDto.serializer(),
+            RegisterDeviceRequestDto(
+                deviceToken = "f7Kq2mXr0Ts:APA91bG3example",
+                platform = "ANDROID",
+            ),
+        )
+        assertEquals(
+            """{"device_token":"f7Kq2mXr0Ts:APA91bG3example","platform":"ANDROID"}""",
+            registerEncoded,
+        )
+
+        val verifyEncoded = json.encodeToString(
+            VerifyDeviceRequestDto.serializer(),
+            VerifyDeviceRequestDto(
+                deviceToken = "f7Kq2mXr0Ts:APA91bG3example",
+                nonce = "Vq3tX8mK2pL7wR9cN4bY6hJ1sD5fG0aZ-eU_iO3kQ7w",
+            ),
+        )
+        assertEquals(
+            """{"device_token":"f7Kq2mXr0Ts:APA91bG3example","nonce":"Vq3tX8mK2pL7wR9cN4bY6hJ1sD5fG0aZ-eU_iO3kQ7w"}""",
+            verifyEncoded,
+        )
+
+        val forgetEncoded = json.encodeToString(
+            ForgetDeviceRequestDto.serializer(),
+            ForgetDeviceRequestDto(
+                deviceToken = "f7Kq2mXr0Ts:APA91bG3example",
+            ),
+        )
+        assertEquals(
+            """{"device_token":"f7Kq2mXr0Ts:APA91bG3example"}""",
+            forgetEncoded,
+        )
+
+        val added200 = decodeViaRetrofit<RegisterDeviceResponseDto>(
+            """{"registered":true,"already_registered":false}"""
+        )
+        assertTrue(added200.registered)
+        assertEquals(false, added200.alreadyRegistered)
+        assertNull(added200.state)
+        assertNull(added200.expiresAt)
+
+        val pending202 = decodeViaRetrofit<RegisterDeviceResponseDto>(
+            """{"registered":false,"state":"DEVICE_VERIFICATION_PENDING","expires_at":"2026-10-22T03:25:00.481236Z"}"""
+        )
+        assertEquals(false, pending202.registered)
+        assertEquals("DEVICE_VERIFICATION_PENDING", pending202.state)
+        assertEquals("2026-10-22T03:25:00.481236Z", pending202.expiresAt)
+        assertNull(pending202.alreadyRegistered)
     }
 }

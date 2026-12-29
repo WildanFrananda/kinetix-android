@@ -17,6 +17,7 @@ import com.kinetix.shop.models.auth.SessionSignedOut
 import com.kinetix.shop.models.auth.SessionUnreadable
 import com.kinetix.shop.routes.DeliveryAddressRoute
 import com.kinetix.shop.routes.NotaryProofsRoute
+import com.kinetix.shop.routes.NotificationSettingsRoute
 import com.kinetix.shop.routes.ProfileRoute
 import com.kinetix.shop.routes.RegisterRoute
 import com.kinetix.shop.routes.SignInRoute
@@ -32,6 +33,7 @@ import com.kinetix.shop.ui.screens.auth.SignInScreen
 import com.kinetix.shop.ui.screens.auth.TwoFactorSettingsScreen
 import com.kinetix.shop.ui.screens.auth.TwoFactorVerifyScreen
 import com.kinetix.shop.ui.screens.notary.NotaryProofsScreen
+import com.kinetix.shop.ui.screens.notification.NotificationSettingsScreen
 import com.kinetix.shop.ui.screens.profile.DeliveryAddressScreen
 import com.kinetix.shop.ui.screens.profile.ProfileScreen
 import com.kinetix.shop.viewmodels.auth.RegisterViewModel
@@ -39,6 +41,7 @@ import com.kinetix.shop.viewmodels.auth.SignInViewModel
 import com.kinetix.shop.viewmodels.auth.TwoFactorSettingsViewModel
 import com.kinetix.shop.viewmodels.auth.TwoFactorVerifyViewModel
 import com.kinetix.shop.viewmodels.notary.NotaryProofsViewModel
+import com.kinetix.shop.viewmodels.notification.NotificationSettingsViewModel
 import com.kinetix.shop.viewmodels.profile.ProfileViewModel
 
 object AccountAuthNavGraph {
@@ -151,7 +154,24 @@ object AccountAuthNavGraph {
                 )
                 is SessionSignedIn -> {
                     val notaryViewModel: NotaryProofsViewModel = hiltViewModel()
-                    NotaryProofsScreen(viewModel = notaryViewModel)
+                    val notificationSettingsViewModel: NotificationSettingsViewModel = hiltViewModel()
+                    NotaryProofsScreen(
+                        viewModel = notaryViewModel,
+                        notificationSettingsViewModel = notificationSettingsViewModel,
+                    )
+                }
+                is SessionSignedOut -> Unit
+            }
+        }
+        builder.composable<NotificationSettingsRoute> {
+            when (callbacks.sessionStateProvider()) {
+                is SessionRestoring -> ProfileSkeleton(modifier = Modifier.padding(20.dp))
+                is SessionUnreadable -> SessionUnreadableBlock(
+                    onSignInAgain = { callbacks.onRequireSignInForTarget("notification_settings") },
+                )
+                is SessionSignedIn -> {
+                    val notificationViewModel: NotificationSettingsViewModel = hiltViewModel()
+                    NotificationSettingsScreen(viewModel = notificationViewModel)
                 }
                 is SessionSignedOut -> Unit
             }
@@ -181,6 +201,7 @@ object AccountAuthNavGraph {
                         onNavigateToNotaryProofs = {
                             callbacks.onNavigateToNotaryProofs("balance", null, null)
                         },
+                        onNavigateToNotificationSettings = callbacks.onNavigateToNotificationSettings,
                         onSignOut = callbacks.onSignOut,
                     )
                 }

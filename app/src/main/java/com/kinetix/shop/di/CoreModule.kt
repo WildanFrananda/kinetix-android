@@ -31,6 +31,7 @@ import com.kinetix.shop.services.local.SubmittedReviewDao
 import com.kinetix.shop.services.remote.CatalogApiService
 import com.kinetix.shop.services.remote.IdentityApiService
 import com.kinetix.shop.services.remote.NotaryApiService
+import com.kinetix.shop.services.remote.NotificationApiService
 import com.kinetix.shop.services.remote.OrderApiService
 import com.kinetix.shop.services.remote.PaymentApiService
 import com.kinetix.shop.services.remote.PricingApiService
@@ -202,6 +203,14 @@ object CoreModule {
         retrofit: Retrofit,
     ): NotaryApiService {
         return retrofit.create(NotaryApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideNotificationApiService(
+        retrofit: Retrofit,
+    ): NotificationApiService {
+        return retrofit.create(NotificationApiService::class.java)
     }
 
     @Provides

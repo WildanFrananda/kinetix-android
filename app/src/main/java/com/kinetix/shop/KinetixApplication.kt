@@ -12,6 +12,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import com.kinetix.shop.core.concurrency.ApplicationScope
 import com.kinetix.shop.core.concurrency.IoDispatcher
 import com.kinetix.shop.core.config.NetworkPolicy
+import com.kinetix.shop.services.notification.NotificationChannelRegistrar
 import com.kinetix.shop.ui.components.OsmdroidTileProviderFactory
 import dagger.hilt.android.HiltAndroidApp
 import java.io.File
@@ -87,6 +88,7 @@ class KinetixApplication :
                     .build()
             )
         }
+        NotificationChannelRegistrar.registerChannels(this)
         applicationScope.launch(ioDispatcher) {
             ensureOsmdroidConfigured(applicationContext)
         }

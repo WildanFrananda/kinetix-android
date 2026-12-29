@@ -3,14 +3,20 @@ package com.kinetix.shop.viewmodels.root
 import com.kinetix.shop.fakes.FakeFeatureFlagProvider
 import com.kinetix.shop.fakes.FakeOutboxSyncScheduler
 import com.kinetix.shop.fakes.FakePendingTransactionStore
+import com.kinetix.shop.fakes.FakePushNotificationRepository
 import com.kinetix.shop.fakes.FakeSessionRepository
 import com.kinetix.shop.models.auth.StoredSession
 import com.kinetix.shop.models.ids.AccountId
 import com.kinetix.shop.models.ids.IdempotencyKey
+import com.kinetix.shop.models.ids.OrderId
 import com.kinetix.shop.models.ids.PrincipalId
+import com.kinetix.shop.models.notification.DeviceVerificationChallenge
 import com.kinetix.shop.models.transaction.PendingTransactionOperationType
 import com.kinetix.shop.models.transaction.PendingTransactionState
 import com.kinetix.shop.services.config.FeatureFlagProvider
+import com.kinetix.shop.services.notification.PushMessageHandler
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -187,5 +193,43 @@ class AppRootViewModelTest {
         viewModel.onAppForegrounded()
         advanceUntilIdle()
         assertEquals(2, scheduler.scheduleCount)
+    }
+
+    @Test
+    fun triggersPushDeviceRegistrationOnSignInAndForegroundReturn() = runTest(testDispatcher) {
+        val buyer = StoredSession(
+            accessToken = "acc-1",
+            refreshToken = "ref-1",
+            expiresAtEpochSeconds = 2_000_000_000L,
+            accountId = AccountId(1L),
+            principalId = PrincipalId("buyer-1"),
+            email = "one@kinetix.test",
+            role = "customer",
+        )
+        val pushRepository = FakePushNotificationRepository()
+        val noOpMessageHandler = object : PushMessageHandler {
+            override val latestVerificationChallenge: StateFlow<DeviceVerificationChallenge?> =
+                MutableStateFlow(null)
+            override val pendingDeepLinkOrderId: StateFlow<OrderId?> = MutableStateFlow(null)
+            override fun onNewDeviceToken(token: String) {}
+            override fun onDataMessageReceived(data: Map<String, String>) {}
+            override fun clearVerificationChallenge() {}
+            override fun onNotificationOrderDeepLink(rawOrderId: String?) {}
+            override fun consumePendingDeepLinkOrderId() {}
+        }
+        val viewModel = AppRootViewModel(
+            sessionRepository = FakeSessionRepository(initialSession = buyer),
+            featureFlagProvider = FakeFeatureFlagProvider(outboxSyncEnabled = true),
+            pendingTransactionStore = FakePendingTransactionStore(),
+            outboxSyncScheduler = FakeOutboxSyncScheduler(),
+            pushMessageHandler = noOpMessageHandler,
+            pushNotificationRepository = pushRepository,
+        )
+        advanceUntilIdle()
+        assertEquals(1, pushRepository.registerCalls)
+
+        viewModel.onAppForegrounded()
+        advanceUntilIdle()
+        assertEquals(2, pushRepository.registerCalls)
     }
 }

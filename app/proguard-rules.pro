@@ -42,6 +42,7 @@
 -keep interface com.kinetix.shop.services.remote.** { *; }
 
 -keep class com.kinetix.shop.services.outbox.OutboxFlushWorker { *; }
+-keep class com.kinetix.shop.services.notification.DeviceVerificationWorker { *; }
 -keep class com.kinetix.shop.services.notification.KinetixFirebaseMessagingService { *; }
 -keep class com.kinetix.shop.KinetixApplication { *; }
 
