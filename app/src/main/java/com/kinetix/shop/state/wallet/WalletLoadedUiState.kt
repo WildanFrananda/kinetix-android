@@ -7,13 +7,18 @@ import com.kinetix.shop.models.wallet.CustomerWallet
 import com.kinetix.shop.models.wallet.TopUpHistoryItem
 import com.kinetix.shop.models.wallet.TopUpPolicy
 import com.kinetix.shop.models.wallet.TrackedTopUpItem
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 
 data class WalletLoadedUiState(
     val wallet: CustomerWallet,
     val policy: TopUpPolicy? = null,
     val policyUnavailableFailure: Failure? = null,
-    val trackedTopUps: List<TrackedTopUpItem> = emptyList(),
-    val topUpHistory: List<TopUpHistoryItem> = emptyList(),
+    val trackedTopUps: ImmutableList<TrackedTopUpItem> = persistentListOf(),
+    val topUpHistory: ImmutableList<TopUpHistoryItem> = persistentListOf(),
     val historyPage: Int = 1,
     val hasMoreHistory: Boolean = false,
     val isLoadingMoreHistory: Boolean = false,
@@ -22,17 +27,19 @@ data class WalletLoadedUiState(
     val isRefreshing: Boolean = false,
     val isSubmitting: Boolean = false,
     val activeSubmissionKey: IdempotencyKey? = null,
-    val checkingStatusKeys: Set<String> = emptySet(),
-    val cancellingKeys: Set<String> = emptySet(),
+    val checkingStatusKeys: ImmutableSet<String> = persistentSetOf(),
+    val cancellingKeys: ImmutableSet<String> = persistentSetOf(),
     val ledgerUnavailableFailure: Failure? = null,
     val actionFailure: Failure? = null,
     val highlightedPendingReference: TopUpReference? = null,
 ) : WalletUiState {
-    val unfinishedTopUps: List<TrackedTopUpItem> = trackedTopUps.filter { it.needsUserResolution }
-    val activeAndRecentTopUps: List<TrackedTopUpItem> = trackedTopUps.filterNot { it.needsUserResolution }
+    val unfinishedTopUps: ImmutableList<TrackedTopUpItem> =
+        trackedTopUps.filter { it.needsUserResolution }.toImmutableList()
+    val activeAndRecentTopUps: ImmutableList<TrackedTopUpItem> =
+        trackedTopUps.filterNot { it.needsUserResolution }.toImmutableList()
     val activePendingCount: Int = trackedTopUps.count { it.isAwaitingSettlement }
-    val visibleServerHistory: List<TopUpHistoryItem> = run {
+    val visibleServerHistory: ImmutableList<TopUpHistoryItem> = run {
         val trackedRefs = activeAndRecentTopUps.mapNotNull { it.referenceNumber?.value }.toSet()
-        topUpHistory.filterNot { it.referenceNumber.value in trackedRefs }
+        topUpHistory.filterNot { it.referenceNumber.value in trackedRefs }.toImmutableList()
     }
 }

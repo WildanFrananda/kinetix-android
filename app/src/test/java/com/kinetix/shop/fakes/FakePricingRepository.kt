@@ -14,6 +14,7 @@ import com.kinetix.shop.models.pricing.PromotionDiscount
 import com.kinetix.shop.models.pricing.VoucherTerms
 import com.kinetix.shop.repositories.pricing.PricingRepository
 import java.math.BigDecimal
+import kotlinx.collections.immutable.persistentListOf
 
 class FakePricingRepository : PricingRepository {
     var flashSaleResult: Result<FlashSale?> = Ok(null)
@@ -46,7 +47,7 @@ class FakePricingRepository : PricingRepository {
                 currency = currency,
                 appliedFlashSale = null,
                 appliedDiscount = null,
-                applicableDiscounts = emptyList(),
+                applicableDiscounts = persistentListOf(),
             )
         )
     }

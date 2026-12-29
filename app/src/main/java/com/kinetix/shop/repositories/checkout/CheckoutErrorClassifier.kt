@@ -18,6 +18,7 @@ import com.kinetix.shop.core.failure.ValidationFailure
 import com.kinetix.shop.core.network.ApiErrorParser
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.collections.immutable.toImmutableList
 
 @Singleton
 class CheckoutErrorClassifier @Inject constructor(
@@ -40,7 +41,7 @@ class CheckoutErrorClassifier @Inject constructor(
                     failure = CheckoutTierRefusedFailure(
                         code = "SHIPPING_TIER_UNKNOWN",
                         requestedTier = parsed?.requestedTier?.takeIf { it.isNotBlank() },
-                        availableTiers = parsed?.availableTiers.orEmpty().filter { it.isNotBlank() },
+                        availableTiers = parsed?.availableTiers.orEmpty().filter { it.isNotBlank() }.toImmutableList(),
                     ),
                 )
             } else {
@@ -149,7 +150,7 @@ class CheckoutErrorClassifier @Inject constructor(
                         failure = CheckoutTierRefusedFailure(
                             code = "SHIPPING_TIER_NOT_ESTABLISHED",
                             requestedTier = parsed?.requestedTier?.takeIf { it.isNotBlank() },
-                            availableTiers = parsed?.availableTiers.orEmpty().filter { it.isNotBlank() },
+                            availableTiers = parsed?.availableTiers.orEmpty().filter { it.isNotBlank() }.toImmutableList(),
                         ),
                     )
                 }

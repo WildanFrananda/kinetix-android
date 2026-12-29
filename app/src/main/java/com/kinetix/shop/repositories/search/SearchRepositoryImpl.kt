@@ -13,6 +13,7 @@ import com.kinetix.shop.models.search.SearchIndexState
 import com.kinetix.shop.services.remote.SearchApiService
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.collections.immutable.toImmutableList
 
 @Singleton
 class SearchRepositoryImpl @Inject constructor(
@@ -67,7 +68,7 @@ class SearchRepositoryImpl @Inject constructor(
                         title = hit.title,
                         description = hit.description,
                         imageUrl = hit.imageUrl?.trim()?.takeIf { it.isNotEmpty() },
-                        categories = hit.categories.map { CategorySlug(it) },
+                        categories = hit.categories.map { CategorySlug(it) }.toImmutableList(),
                         priceMinor = hit.priceMinor,
                         currency = hit.currency,
                     )
@@ -76,13 +77,13 @@ class SearchRepositoryImpl @Inject constructor(
                 Ok(
                     ProductSearchResult(
                         total = dto.total,
-                        hits = hits,
+                        hits = hits.toImmutableList(),
                         categoryFacets = dto.facets?.categories.orEmpty().map { entry ->
                             SearchFacetCount(
                                 value = entry.value,
                                 count = entry.count,
                             )
-                        },
+                        }.toImmutableList(),
                         indexState = SearchIndexState(
                             indexedThroughEpochMillis = dto.index.indexedThroughMs,
                             ageSeconds = dto.index.ageSeconds,

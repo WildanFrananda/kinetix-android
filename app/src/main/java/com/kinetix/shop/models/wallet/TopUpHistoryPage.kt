@@ -1,7 +1,9 @@
 package com.kinetix.shop.models.wallet
 
+import kotlinx.collections.immutable.ImmutableList
+
 data class TopUpHistoryPage(
-    val items: List<TopUpHistoryItem>,
+    val items: ImmutableList<TopUpHistoryItem>,
     val page: Int,
     val pageSize: Int,
     val totalCount: Long,

@@ -4,9 +4,10 @@ import com.kinetix.shop.core.failure.Failure
 import com.kinetix.shop.models.catalog.Category
 import com.kinetix.shop.models.catalog.ProductPage
 import com.kinetix.shop.models.ids.CategorySlug
+import kotlinx.collections.immutable.ImmutableList
 
 data class HomeCatalogLoadedUiState(
-    val categories: List<Category>,
+    val categories: ImmutableList<Category>,
     val selectedCategorySlug: CategorySlug?,
     val productPage: ProductPage,
     val categoriesUnavailable: Boolean = false,

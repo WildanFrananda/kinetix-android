@@ -23,6 +23,7 @@ import com.kinetix.shop.services.local.CatalogCacheStore
 import com.kinetix.shop.services.remote.CatalogApiService
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
 
 @Singleton
@@ -118,7 +119,7 @@ class CatalogRepositoryImpl @Inject constructor(
                         totalCount = dto.count,
                         page = dto.page,
                         pageSize = dto.pageSize,
-                        items = items,
+                        items = items.toImmutableList(),
                         dataOrigin = DataOrigin.LIVE,
                     )
                 )
@@ -148,7 +149,7 @@ class CatalogRepositoryImpl @Inject constructor(
                                 totalCount = cached.size,
                                 page = 1,
                                 pageSize = pageSize,
-                                items = cached,
+                                items = cached.toImmutableList(),
                                 dataOrigin = DataOrigin.CACHE,
                                 cachedAtEpochSeconds = oldestTimestamp,
                             )

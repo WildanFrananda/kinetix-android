@@ -12,6 +12,7 @@ import com.kinetix.shop.models.ids.PrincipalId
 import com.kinetix.shop.models.order.OrderPage
 import com.kinetix.shop.state.order.OrdersLoadedUiState
 import java.math.BigDecimal
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -55,7 +56,7 @@ class OrdersViewModelTest {
             distanceKm = 5.0,
             shippingQuoteBasis = "DISTANCE_QUOTED",
             createdAt = "2026-10-22T03:15:07Z",
-            items = emptyList(),
+            items = persistentListOf(),
         )
     }
 
@@ -82,13 +83,13 @@ class OrdersViewModelTest {
             when (page) {
                 1 -> {
                     pageOneReads += 1
-                    val items = if (pageOneReads == 1) listOf(ord1, ord2) else listOf(ordNew, ord1)
+                    val items = if (pageOneReads == 1) persistentListOf(ord1, ord2) else persistentListOf(ordNew, ord1)
                     Ok(OrderPage(items = items, page = 1, pageSize = 2, totalCount = 3))
                 }
 
                 2 -> Ok(
                     OrderPage(
-                        items = listOf(ord2, ord3),
+                        items = persistentListOf(ord2, ord3),
                         page = 2,
                         pageSize = 2,
                         totalCount = 4,
@@ -134,11 +135,11 @@ class OrdersViewModelTest {
         val delivered = order("id-del-1", "ORD-DEL-1", OrderStatus.DELIVERED)
         repo.listMyOrdersHandler = { status, page, _ ->
             if (status == OrderStatus.DELIVERED && page == 1) {
-                Ok(OrderPage(items = listOf(delivered), page = 1, pageSize = 1, totalCount = 2))
+                Ok(OrderPage(items = persistentListOf(delivered), page = 1, pageSize = 1, totalCount = 2))
             } else if (status == OrderStatus.DELIVERED && page == 2) {
                 Err(UnavailableFailure("HTTP_503", null))
             } else {
-                Ok(OrderPage(items = emptyList(), page = 1, pageSize = 10, totalCount = 0))
+                Ok(OrderPage(items = persistentListOf(), page = 1, pageSize = 10, totalCount = 0))
             }
         }
 

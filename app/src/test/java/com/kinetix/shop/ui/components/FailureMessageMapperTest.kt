@@ -32,6 +32,7 @@ import com.kinetix.shop.core.failure.UnreadableAnswerFailure
 import com.kinetix.shop.core.failure.ValidationFailure
 import com.kinetix.shop.core.failure.WrongPasswordFailure
 import com.kinetix.shop.core.failure.WrongTwoFactorCodeFailure
+import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -94,7 +95,7 @@ class FailureMessageMapperTest {
             FailureTextSpec(
                 resId = R.plurals.error_rate_limited,
                 quantity = 12,
-                formatArgs = listOf(12),
+                formatArgs = persistentListOf(12),
             ),
             FailureMessageMapper.resolveSpec(RateLimitedFailure(12)),
         )
@@ -102,7 +103,7 @@ class FailureMessageMapperTest {
             FailureTextSpec(
                 resId = R.plurals.error_rate_limited,
                 quantity = 60,
-                formatArgs = listOf(60),
+                formatArgs = persistentListOf(60),
             ),
             FailureMessageMapper.resolveSpec(RateLimitedFailure(null)),
         )
@@ -110,7 +111,7 @@ class FailureMessageMapperTest {
             FailureTextSpec(
                 resId = R.plurals.error_rate_limited,
                 quantity = 5,
-                formatArgs = listOf(5),
+                formatArgs = persistentListOf(5),
             ),
             FailureMessageMapper.resolveSpec(SignInDelayedFailure(5)),
         )
@@ -290,7 +291,7 @@ class FailureMessageMapperTest {
                 CheckoutTierRefusedFailure(
                     code = "SHIPPING_TIER_NOT_ESTABLISHED",
                     requestedTier = "KINETIX_INSTANT",
-                    availableTiers = listOf("KINETIX_REGULAR"),
+                    availableTiers = persistentListOf("KINETIX_REGULAR"),
                 )
             ),
         )

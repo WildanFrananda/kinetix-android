@@ -22,6 +22,8 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -151,7 +153,7 @@ class PricingRepositoryImpl @Inject constructor(
                         currency = currency,
                         appliedFlashSale = flashSale,
                         appliedDiscount = null,
-                        applicableDiscounts = emptyList(),
+                        applicableDiscounts = persistentListOf(),
                     )
                 )
             }
@@ -202,7 +204,7 @@ class PricingRepositoryImpl @Inject constructor(
                 currency = currency,
                 appliedFlashSale = null,
                 appliedDiscount = bestDiscount,
-                applicableDiscounts = matchingDiscounts,
+                applicableDiscounts = matchingDiscounts.toImmutableList(),
             )
         )
     }

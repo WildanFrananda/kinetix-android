@@ -47,6 +47,7 @@ import kotlinx.coroutines.CancellationException
 import com.kinetix.shop.services.review.ReviewWriteErrorClassifier
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.json.Json
 
 @Singleton
@@ -80,7 +81,7 @@ class ReviewRepositoryImpl @Inject constructor(
                         totalReviews = dto.totalReviews,
                         currentPage = dto.currentPage,
                         lastPage = dto.lastPage,
-                        items = dto.data.map { mapReview(it) },
+                        items = dto.data.map { mapReview(it) }.toImmutableList(),
                     )
                 )
             },
@@ -105,7 +106,7 @@ class ReviewRepositoryImpl @Inject constructor(
                         totalReviews = dto.totalReviews,
                         currentPage = dto.currentPage,
                         lastPage = dto.lastPage,
-                        items = dto.data.map { mapReview(it) },
+                        items = dto.data.map { mapReview(it) }.toImmutableList(),
                     )
                 )
             },

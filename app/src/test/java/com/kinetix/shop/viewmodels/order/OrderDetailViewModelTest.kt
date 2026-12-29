@@ -14,6 +14,7 @@ import com.kinetix.shop.models.ids.PrincipalId
 import com.kinetix.shop.state.order.OrderDetailErrorUiState
 import com.kinetix.shop.state.order.OrderDetailLoadedUiState
 import java.math.BigDecimal
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -51,7 +52,7 @@ class OrderDetailViewModelTest {
         distanceKm = 7.42,
         shippingQuoteBasis = "DISTANCE_QUOTED",
         createdAt = "2026-10-22T03:15:07Z",
-        items = emptyList(),
+        items = persistentListOf(),
     )
 
     @Before

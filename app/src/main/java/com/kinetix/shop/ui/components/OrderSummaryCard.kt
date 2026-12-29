@@ -21,11 +21,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kinetix.shop.R
 import com.kinetix.shop.core.format.LocaleFormatter
+import com.kinetix.shop.models.checkout.OrderItem
+import com.kinetix.shop.models.checkout.OrderStatus
 import com.kinetix.shop.models.checkout.PlacedOrder
+import com.kinetix.shop.models.ids.OrderId
+import com.kinetix.shop.models.ids.OrderNumber
+import com.kinetix.shop.models.ids.PrincipalId
+import com.kinetix.shop.models.ids.ProductSku
+import com.kinetix.shop.ui.theme.KinetixTheme
 import com.kinetix.shop.ui.theme.LocalKinetixColors
+import java.math.BigDecimal
+import kotlinx.collections.immutable.persistentListOf
 
 @Composable
 fun OrderSummaryCard(
@@ -190,5 +200,47 @@ fun OrderSummaryCard(
                 )
             }
         }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Preview(showBackground = true, backgroundColor = 0xFF131210, fontScale = 1.5f)
+@Composable
+private fun OrderSummaryCardPreview() {
+    KinetixTheme {
+        OrderSummaryCard(
+            order = PlacedOrder(
+                id = OrderId("019a0000-0000-7000-8000-000000000001"),
+                orderNumber = OrderNumber("ORD-20261228-8AA3A287"),
+                customerPrincipalId = PrincipalId("buyer-1"),
+                merchantPrincipalId = PrincipalId("merchant-1"),
+                driverPrincipalId = null,
+                status = OrderStatus.COMPLETED,
+                subtotal = BigDecimal("50000"),
+                discountAmount = BigDecimal.ZERO,
+                appliedVoucher = null,
+                finalTotal = BigDecimal("59750"),
+                shippingAddress = "Jalan Bangka I 1A, Jakarta Selatan",
+                shippingServiceTier = "KINETIX_REGULAR",
+                baseShippingFee = BigDecimal("9750"),
+                shippingDiscount = BigDecimal.ZERO,
+                finalShippingFee = BigDecimal("9750"),
+                distanceKm = 2.05,
+                shippingQuoteBasis = "DISTANCE_QUOTED",
+                createdAt = "2026-12-28T05:00:00Z",
+                items = persistentListOf(
+                    OrderItem(
+                        id = "item-1",
+                        productId = ProductSku("ELC-KB-RGB-TKL01"),
+                        productTitle = "Mechanical Keyboard RGB TKL",
+                        unitPrice = BigDecimal("50000"),
+                        quantity = 1,
+                        lineSubtotal = BigDecimal("50000"),
+                        merchantStoreName = "Kinetix Official Store",
+                    ),
+                ),
+            ),
+            onClick = {},
+        )
     }
 }

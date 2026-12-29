@@ -13,6 +13,7 @@ import com.kinetix.shop.models.ids.OrderNumber
 import com.kinetix.shop.models.ids.PrincipalId
 import com.kinetix.shop.models.ids.ProductSku
 import java.math.BigDecimal
+import kotlinx.collections.immutable.toImmutableList
 
 object OrderMapper {
     fun toPlacedOrder(
@@ -63,7 +64,7 @@ object OrderMapper {
                 distanceKm = dto.distanceKm,
                 shippingQuoteBasis = dto.shippingQuoteBasis,
                 createdAt = dto.createdAt,
-                items = mappedItems,
+                items = mappedItems.toImmutableList(),
             )
         )
     }

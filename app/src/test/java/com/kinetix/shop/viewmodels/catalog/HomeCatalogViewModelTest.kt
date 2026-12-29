@@ -8,6 +8,7 @@ import com.kinetix.shop.models.catalog.Category
 import com.kinetix.shop.models.catalog.ProductPage
 import com.kinetix.shop.models.ids.CategorySlug
 import com.kinetix.shop.state.catalog.HomeCatalogLoadedUiState
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -53,7 +54,7 @@ class HomeCatalogViewModelTest {
                     totalCount = 0,
                     page = 1,
                     pageSize = 20,
-                    items = emptyList(),
+                    items = persistentListOf(),
                 )
             )
         }
@@ -86,7 +87,7 @@ class HomeCatalogViewModelTest {
                     totalCount = 0,
                     page = 1,
                     pageSize = 20,
-                    items = emptyList(),
+                    items = persistentListOf(),
                 )
             )
         }
@@ -108,7 +109,7 @@ class HomeCatalogViewModelTest {
                     totalCount = 0,
                     page = 1,
                     pageSize = 20,
-                    items = emptyList(),
+                    items = persistentListOf(),
                 )
             )
         }

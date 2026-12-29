@@ -26,6 +26,7 @@ import com.kinetix.shop.models.wallet.VirtualAccountBank
 import com.kinetix.shop.state.wallet.WalletBuyerOnlyUiState
 import com.kinetix.shop.state.wallet.WalletLoadedUiState
 import java.math.BigDecimal
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -459,7 +460,7 @@ class WalletViewModelTest {
                 if (page == 1) {
                     Ok(
                         TopUpHistoryPage(
-                            items = listOf(page1Item),
+                            items = persistentListOf(page1Item),
                             page = 1,
                             pageSize = pageSize,
                             totalCount = 21L,
@@ -468,7 +469,7 @@ class WalletViewModelTest {
                 } else {
                     Ok(
                         TopUpHistoryPage(
-                            items = listOf(page1Item, page2Item),
+                            items = persistentListOf(page1Item, page2Item),
                             page = 2,
                             pageSize = pageSize,
                             totalCount = 21L,

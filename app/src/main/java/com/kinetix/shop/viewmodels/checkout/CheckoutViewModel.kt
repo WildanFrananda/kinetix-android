@@ -32,6 +32,8 @@ import com.kinetix.shop.state.checkout.CheckoutReadyUiState
 import com.kinetix.shop.state.checkout.CheckoutUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -532,7 +534,7 @@ class CheckoutViewModel @Inject constructor(
                 }
 
                 val nextTiers = if (failure is CheckoutTierRefusedFailure) {
-                    failure.availableTiers.mapNotNull { ShippingServiceTier.fromWire(it) }
+                    failure.availableTiers.mapNotNull { ShippingServiceTier.fromWire(it) }.toImmutableList()
                 } else {
                     latest.availableTiersOverride
                 }
@@ -657,11 +659,7 @@ class CheckoutViewModel @Inject constructor(
                         unfinished?.voucherCode?.takeIf { it.isNotBlank() }
                             ?: existingReady?.voucherCodeInput.orEmpty()
                     }
-                    val nextVoucherExcluded = if (keepDraft) {
-                        existingReady.voucherExcluded
-                    } else {
-                        false
-                    }
+                    val nextVoucherExcluded = keepDraft && existingReady.voucherExcluded
 
                     mutableState.value = CheckoutReadyUiState(
                         cart = cart,
@@ -752,14 +750,14 @@ class CheckoutViewModel @Inject constructor(
                         selectedTier = resolvedTier,
                         isQuoting = false,
                         quoteFailure = null,
-                        availableTiersOverride = emptyList(),
+                        availableTiersOverride = persistentListOf(),
                     )
                 }
 
                 is Err -> {
                     val failure = result.failure
                     val nextTiers = if (failure is CheckoutTierRefusedFailure) {
-                        failure.availableTiers.mapNotNull { ShippingServiceTier.fromWire(it) }
+                        failure.availableTiers.mapNotNull { ShippingServiceTier.fromWire(it) }.toImmutableList()
                     } else {
                         latest.availableTiersOverride
                     }

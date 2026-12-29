@@ -4,11 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import kotlinx.coroutines.CoroutineDispatcher
-
-val LocalIoDispatcher = staticCompositionLocalOf<CoroutineDispatcher?> { null }
 
 private val KinetixDarkColorScheme = darkColorScheme(
     primary = KinetixPalette.Accent,
@@ -51,12 +47,10 @@ private val KinetixDarkColorScheme = darkColorScheme(
 
 @Composable
 fun KinetixTheme(
-    ioDispatcher: CoroutineDispatcher? = null,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
         LocalKinetixColors provides DefaultKinetixExtendedColors,
-        LocalIoDispatcher provides ioDispatcher,
     ) {
         MaterialTheme(
             colorScheme = KinetixDarkColorScheme,

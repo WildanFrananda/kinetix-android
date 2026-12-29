@@ -28,6 +28,8 @@ import com.kinetix.shop.state.review.OrderReviewsUiState
 import com.kinetix.shop.state.review.ReviewDraftState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -87,7 +89,7 @@ class OrderReviewsViewModel @Inject constructor(
             rating = clamped,
             error = null,
         )
-        mutableState.value = loaded.copy(productDraftsBySku = updatedDrafts)
+        mutableState.value = loaded.copy(productDraftsBySku = updatedDrafts.toImmutableMap())
     }
 
     fun onProductCommentChanged(
@@ -102,7 +104,7 @@ class OrderReviewsViewModel @Inject constructor(
             comment = sanitized,
             error = null,
         )
-        mutableState.value = loaded.copy(productDraftsBySku = updatedDrafts)
+        mutableState.value = loaded.copy(productDraftsBySku = updatedDrafts.toImmutableMap())
     }
 
     fun submitProductReview(
@@ -164,8 +166,8 @@ class OrderReviewsViewModel @Inject constructor(
                         error = null,
                     )
                     mutableState.value = current.copy(
-                        productRecordsBySku = updatedRecords,
-                        productDraftsBySku = updatedDrafts,
+                        productRecordsBySku = updatedRecords.toImmutableMap(),
+                        productDraftsBySku = updatedDrafts.toImmutableMap(),
                     )
                 }
 
@@ -417,9 +419,9 @@ class OrderReviewsViewModel @Inject constructor(
 
         return OrderReviewsLoadedUiState(
             order = order,
-            productItems = distinctItems,
-            productRecordsBySku = productRecords,
-            productDraftsBySku = productDrafts,
+            productItems = distinctItems.toImmutableList(),
+            productRecordsBySku = productRecords.toImmutableMap(),
+            productDraftsBySku = productDrafts.toImmutableMap(),
             driverRecord = driverRecord,
             driverDraft = resolvedDriverDraft,
             isRefreshing = false,
@@ -434,7 +436,7 @@ class OrderReviewsViewModel @Inject constructor(
         val current = mutableState.value as? OrderReviewsLoadedUiState ?: return
         val updated = current.productDraftsBySku.toMutableMap()
         updated[sku] = draft
-        mutableState.value = current.copy(productDraftsBySku = updated)
+        mutableState.value = current.copy(productDraftsBySku = updated.toImmutableMap())
     }
 
     private fun isReviewEligible(

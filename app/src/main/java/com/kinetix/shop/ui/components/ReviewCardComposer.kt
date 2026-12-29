@@ -23,12 +23,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kinetix.shop.R
 import com.kinetix.shop.core.config.NetworkPolicy
+import com.kinetix.shop.models.ids.OrderId
+import com.kinetix.shop.models.ids.PrincipalId
+import com.kinetix.shop.models.ids.ProductSku
+import com.kinetix.shop.models.ids.ReviewId
 import com.kinetix.shop.models.review.ReviewSyncStatus
+import com.kinetix.shop.models.review.ReviewTargetType
 import com.kinetix.shop.models.review.SubmittedReviewRecord
 import com.kinetix.shop.state.review.ReviewDraftState
+import com.kinetix.shop.ui.theme.KinetixTheme
 import com.kinetix.shop.ui.theme.LocalKinetixColors
 
 @Composable
@@ -279,5 +286,52 @@ fun ReviewCardComposer(
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Composable
+private fun ReviewCardComposerDraftPreview() {
+    KinetixTheme {
+        ReviewCardComposer(
+            title = "Mechanical Keyboard RGB TKL",
+            subtitle = "ELC-KB-RGB-TKL01",
+            submitButtonLabel = "Submit Product Review",
+            record = null,
+            draft = ReviewDraftState(rating = 4, comment = "Great build quality"),
+            onSelectRating = {},
+            onCommentChanged = {},
+            onSubmit = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Composable
+private fun ReviewCardComposerConfirmedPreview() {
+    KinetixTheme {
+        ReviewCardComposer(
+            title = "Delivery Courier",
+            subtitle = null,
+            submitButtonLabel = "Submit Courier Rating",
+            record = SubmittedReviewRecord(
+                targetKey = "buyer-1:DRIVER:order-1",
+                principalId = PrincipalId("buyer-1"),
+                orderId = OrderId("019a0000-0000-7000-8000-000000000001"),
+                targetType = ReviewTargetType.DRIVER_RATING,
+                productSku = ProductSku("ELC-KB-RGB-TKL01"),
+                reviewId = ReviewId("01a1be0c-6f2d-7c3a-9b1e-4d5f6a7b9f56"),
+                rating = 5,
+                comment = "Arrived on time",
+                syncStatus = ReviewSyncStatus.CONFIRMED,
+                lastErrorCode = null,
+                createdAtEpochSeconds = 1_700_000_000L,
+                updatedAtEpochSeconds = 1_700_000_000L,
+            ),
+            draft = ReviewDraftState(rating = 5),
+            onSelectRating = {},
+            onCommentChanged = {},
+            onSubmit = {},
+        )
     }
 }

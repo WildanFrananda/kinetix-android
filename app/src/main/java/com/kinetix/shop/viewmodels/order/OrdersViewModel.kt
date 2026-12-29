@@ -13,6 +13,7 @@ import com.kinetix.shop.state.order.OrdersLoadingUiState
 import com.kinetix.shop.state.order.OrdersUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -95,7 +96,7 @@ class OrdersViewModel @Inject constructor(
                     val seenIds = latest.orders.map { it.id }.toHashSet()
                     val dedupedNewItems = page.items.filter { seenIds.add(it.id) }
                     mutableState.value = latest.copy(
-                        orders = latest.orders + dedupedNewItems,
+                        orders = (latest.orders + dedupedNewItems).toImmutableList(),
                         currentPage = page.page,
                         pageSize = page.pageSize,
                         totalCount = page.totalCount,
@@ -150,7 +151,7 @@ class OrdersViewModel @Inject constructor(
                     val seenIds = HashSet<com.kinetix.shop.models.ids.OrderId>(page.items.size)
                     val uniqueItems = page.items.filter { seenIds.add(it.id) }
                     mutableState.value = OrdersLoadedUiState(
-                        orders = uniqueItems,
+                        orders = uniqueItems.toImmutableList(),
                         selectedStatus = status,
                         currentPage = page.page,
                         pageSize = page.pageSize,

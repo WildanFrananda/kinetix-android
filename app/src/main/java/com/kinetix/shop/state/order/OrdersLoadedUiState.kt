@@ -3,9 +3,10 @@ package com.kinetix.shop.state.order
 import com.kinetix.shop.core.failure.Failure
 import com.kinetix.shop.models.checkout.OrderStatus
 import com.kinetix.shop.models.checkout.PlacedOrder
+import kotlinx.collections.immutable.ImmutableList
 
 data class OrdersLoadedUiState(
-    val orders: List<PlacedOrder>,
+    val orders: ImmutableList<PlacedOrder>,
     val selectedStatus: OrderStatus?,
     val currentPage: Int,
     val pageSize: Int,

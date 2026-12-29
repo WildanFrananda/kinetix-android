@@ -4,6 +4,7 @@ import com.kinetix.shop.models.ids.OrderId
 import com.kinetix.shop.models.ids.OrderNumber
 import com.kinetix.shop.models.ids.PrincipalId
 import java.math.BigDecimal
+import kotlinx.collections.immutable.ImmutableList
 
 data class PlacedOrder(
     val id: OrderId,
@@ -24,5 +25,5 @@ data class PlacedOrder(
     val distanceKm: Double,
     val shippingQuoteBasis: String,
     val createdAt: String,
-    val items: List<OrderItem>,
+    val items: ImmutableList<OrderItem>,
 )

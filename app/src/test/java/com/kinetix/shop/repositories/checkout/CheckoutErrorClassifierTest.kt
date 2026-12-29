@@ -15,6 +15,7 @@ import com.kinetix.shop.core.failure.UnknownOutcomeFailure
 import com.kinetix.shop.core.failure.ValidationFailure
 import com.kinetix.shop.core.network.ApiErrorParser
 import com.kinetix.shop.di.CoreModule
+import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -215,7 +216,7 @@ class CheckoutErrorClassifierTest {
                     failure = CheckoutTierRefusedFailure(
                         code = "SHIPPING_TIER_UNKNOWN",
                         requestedTier = "KINETIX_EXPRESS",
-                        availableTiers = listOf("KINETIX_REGULAR"),
+                        availableTiers = persistentListOf("KINETIX_REGULAR"),
                     ),
                 ),
             ),
@@ -278,7 +279,7 @@ class CheckoutErrorClassifierTest {
                     failure = CheckoutTierRefusedFailure(
                         code = "SHIPPING_TIER_NOT_ESTABLISHED",
                         requestedTier = "KINETIX_INSTANT",
-                        availableTiers = listOf("KINETIX_SAMEDAY", "KINETIX_REGULAR"),
+                        availableTiers = persistentListOf("KINETIX_SAMEDAY", "KINETIX_REGULAR"),
                     ),
                 ),
             ),

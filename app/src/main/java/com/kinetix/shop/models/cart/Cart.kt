@@ -3,10 +3,11 @@ package com.kinetix.shop.models.cart
 import com.kinetix.shop.models.ids.PrincipalId
 import com.kinetix.shop.models.ids.VoucherCode
 import java.math.BigDecimal
+import kotlinx.collections.immutable.ImmutableList
 
 data class Cart(
     val customerPrincipalId: PrincipalId,
-    val items: List<CartItem>,
+    val items: ImmutableList<CartItem>,
     val appliedVoucherCode: VoucherCode?,
     val subtotal: BigDecimal,
     val updatedAt: String,

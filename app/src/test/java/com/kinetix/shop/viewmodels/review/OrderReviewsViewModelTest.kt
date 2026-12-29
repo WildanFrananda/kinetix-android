@@ -21,6 +21,7 @@ import com.kinetix.shop.models.review.ReviewTargetType
 import com.kinetix.shop.models.review.SubmittedReviewRecord
 import com.kinetix.shop.state.review.OrderReviewsLoadedUiState
 import java.math.BigDecimal
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -64,7 +65,7 @@ class OrderReviewsViewModelTest {
             distanceKm = 5.0,
             shippingQuoteBasis = "DISTANCE_QUOTED",
             createdAt = "2026-10-22T03:15:07Z",
-            items = listOf(
+            items = persistentListOf(
                 OrderItem(
                     id = "line-1",
                     productId = skuOne,

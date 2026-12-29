@@ -18,6 +18,7 @@ import com.kinetix.shop.state.catalog.ProductDetailLoadingUiState
 import com.kinetix.shop.state.catalog.ProductDetailUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -199,7 +200,7 @@ class ProductDetailViewModel @Inject constructor(
                     currency = product.currency,
                     appliedFlashSale = null,
                     appliedDiscount = null,
-                    applicableDiscounts = emptyList(),
+                    applicableDiscounts = persistentListOf(),
                 )
             }
 

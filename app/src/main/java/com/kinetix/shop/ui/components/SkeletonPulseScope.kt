@@ -1,6 +1,7 @@
 package com.kinetix.shop.ui.components
 
 import android.animation.ValueAnimator
+import androidx.compose.animation.core.InfiniteRepeatableSpec
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -17,10 +18,15 @@ import androidx.compose.ui.Modifier
 
 internal val LocalSkeletonPulseState = staticCompositionLocalOf<State<Float>?> { null }
 
+internal val DefaultSkeletonPulseSpec: InfiniteRepeatableSpec<Float> = infiniteRepeatable(
+    animation = tween(durationMillis = 850),
+    repeatMode = RepeatMode.Reverse,
+)
+
 @Composable
 fun SkeletonPulseScope(
     modifier: Modifier = Modifier,
-    durationMillis: Int = 850,
+    animationSpec: InfiniteRepeatableSpec<Float> = DefaultSkeletonPulseSpec,
     content: @Composable () -> Unit,
 ) {
     val animatorsEnabled = remember { ValueAnimator.areAnimatorsEnabled() }
@@ -29,10 +35,7 @@ fun SkeletonPulseScope(
         transition.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = durationMillis),
-                repeatMode = RepeatMode.Reverse,
-            ),
+            animationSpec = animationSpec,
             label = "skeleton_alpha",
         )
     } else {

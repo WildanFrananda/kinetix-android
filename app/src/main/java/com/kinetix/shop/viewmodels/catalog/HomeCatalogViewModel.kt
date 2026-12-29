@@ -13,6 +13,7 @@ import com.kinetix.shop.state.catalog.HomeCatalogLoadingUiState
 import com.kinetix.shop.state.catalog.HomeCatalogUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -126,7 +127,7 @@ class HomeCatalogViewModel @Inject constructor(
             when (val prodResult = productsDeferred.await()) {
                 is Ok -> {
                     mutableState.value = HomeCatalogLoadedUiState(
-                        categories = cachedCategories,
+                        categories = cachedCategories.toImmutableList(),
                         selectedCategorySlug = categorySlug,
                         productPage = prodResult.value,
                         categoriesUnavailable = categoriesUnavailable,

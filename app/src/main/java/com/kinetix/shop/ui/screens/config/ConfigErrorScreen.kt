@@ -23,13 +23,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kinetix.shop.R
+import com.kinetix.shop.ui.theme.KinetixTheme
 import com.kinetix.shop.ui.theme.LocalKinetixColors
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 @Composable
 fun ConfigErrorScreen(
-    reasons: List<String>,
+    reasons: ImmutableList<String>,
 ) {
     val extendedColors = LocalKinetixColors.current
     Surface(
@@ -119,5 +123,18 @@ fun ConfigErrorScreen(
                 )
             }
         }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Composable
+private fun ConfigErrorScreenPreview() {
+    KinetixTheme {
+        ConfigErrorScreen(
+            reasons = persistentListOf(
+                "API_BASE_URL is missing",
+                "WS_BASE_URL must use wss://",
+            ),
+        )
     }
 }

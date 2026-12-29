@@ -13,8 +13,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kinetix.shop.R
+import com.kinetix.shop.ui.theme.KinetixTheme
 
 @Composable
 fun SessionUnreadableBlock(
@@ -40,5 +42,13 @@ fun SessionUnreadableBlock(
         ) {
             Text(text = stringResource(R.string.session_unreadable_sign_in_action))
         }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Composable
+private fun SessionUnreadableBlockPreview() {
+    KinetixTheme {
+        SessionUnreadableBlock(onSignInAgain = {})
     }
 }

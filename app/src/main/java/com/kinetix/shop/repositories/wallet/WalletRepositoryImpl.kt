@@ -54,6 +54,8 @@ import com.kinetix.shop.services.remote.PaymentApiService
 import java.math.BigDecimal
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -637,7 +639,7 @@ class WalletRepositoryImpl @Inject constructor(
                 adminFeeAmount = adminFeeAmount,
                 adminFeeBps = methodDto.adminFeeBps,
                 expiryMinutes = methodDto.expiryMinutes,
-                supportedBanks = methodDto.supportedBanks.mapNotNull { VirtualAccountBank.fromWire(it) },
+                supportedBanks = methodDto.supportedBanks.mapNotNull { VirtualAccountBank.fromWire(it) }.toImmutableList(),
             )
         }
 
@@ -651,7 +653,7 @@ class WalletRepositoryImpl @Inject constructor(
                 activePendingReferenceNumber = dto.activePendingReferenceNumber
                     ?.takeIf { it.isNotBlank() }
                     ?.let { TopUpReference(it) },
-                methods = mappedMethods,
+                methods = mappedMethods.toImmutableMap(),
             )
         )
     }
@@ -747,7 +749,7 @@ class WalletRepositoryImpl @Inject constructor(
         }
         return Ok(
             TopUpHistoryPage(
-                items = mappedItems,
+                items = mappedItems.toImmutableList(),
                 page = dto.page.coerceAtLeast(1),
                 pageSize = dto.pageSize.coerceAtLeast(1),
                 totalCount = dto.totalCount.coerceAtLeast(0L),

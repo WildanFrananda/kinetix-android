@@ -17,9 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kinetix.shop.R
 import com.kinetix.shop.models.checkout.WaitingRoomStatus
+import com.kinetix.shop.ui.theme.KinetixTheme
 import com.kinetix.shop.ui.theme.LocalKinetixColors
 
 @Composable
@@ -117,5 +119,26 @@ fun CheckoutWaitingRoomCard(
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Composable
+private fun CheckoutWaitingRoomCardPreview() {
+    KinetixTheme {
+        CheckoutWaitingRoomCard(
+            status = WaitingRoomStatus(
+                active = true,
+                admitted = false,
+                position = 4,
+                ahead = 3,
+                totalQueued = 18,
+                pollAfterSeconds = 5,
+                expiresInSeconds = 120,
+            ),
+            countdownSeconds = 4,
+            onCheckNow = {},
+            onLeaveQueue = {},
+        )
     }
 }

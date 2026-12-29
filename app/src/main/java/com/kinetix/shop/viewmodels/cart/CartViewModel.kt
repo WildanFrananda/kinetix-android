@@ -17,6 +17,7 @@ import com.kinetix.shop.state.cart.CartLoadingUiState
 import com.kinetix.shop.state.cart.CartUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -111,7 +112,7 @@ class CartViewModel @Inject constructor(
                     mutableState.value = CartLoadedUiState(
                         cart = Cart(
                             customerPrincipalId = current.cart.customerPrincipalId,
-                            items = emptyList(),
+                            items = persistentListOf(),
                             appliedVoucherCode = null,
                             subtotal = java.math.BigDecimal.ZERO,
                             updatedAt = current.cart.updatedAt,

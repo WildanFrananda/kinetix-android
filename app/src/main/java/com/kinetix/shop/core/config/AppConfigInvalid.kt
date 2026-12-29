@@ -1,3 +1,5 @@
 package com.kinetix.shop.core.config
 
-data class AppConfigInvalid(val problems: List<String>) : AppConfigCheckResult
+import kotlinx.collections.immutable.ImmutableList
+
+data class AppConfigInvalid(val problems: ImmutableList<String>) : AppConfigCheckResult

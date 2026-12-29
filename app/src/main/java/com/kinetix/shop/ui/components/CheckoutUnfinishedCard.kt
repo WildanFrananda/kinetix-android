@@ -19,9 +19,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kinetix.shop.R
+import com.kinetix.shop.models.checkout.ShippingServiceTier
 import com.kinetix.shop.models.checkout.UnfinishedCheckoutAttempt
+import com.kinetix.shop.models.ids.IdempotencyKey
+import com.kinetix.shop.models.ids.OrderNumber
+import com.kinetix.shop.models.transaction.PendingTransactionState
+import com.kinetix.shop.ui.theme.KinetixTheme
 import com.kinetix.shop.ui.theme.LocalKinetixColors
 
 @Composable
@@ -131,5 +137,29 @@ fun CheckoutUnfinishedCard(
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Composable
+private fun CheckoutUnfinishedCardPreview() {
+    KinetixTheme {
+        CheckoutUnfinishedCard(
+            attempt = UnfinishedCheckoutAttempt(
+                idempotencyKey = IdempotencyKey("idem-checkout-1"),
+                shippingAddress = "Jalan Bangka I 1A, Jakarta Selatan",
+                recipientName = "Wildan Frananda",
+                recipientPhone = "+6281291989453",
+                shippingServiceTier = ShippingServiceTier.KINETIX_REGULAR,
+                voucherCode = null,
+                orderNumber = OrderNumber("ORD-20261228-0001"),
+                state = PendingTransactionState.UNKNOWN_OUTCOME,
+                createdAtEpochSeconds = 1_700_000_000L,
+                updatedAtEpochSeconds = 1_700_000_010L,
+            ),
+            isBusy = false,
+            onRetrySameCheckout = {},
+            onDiscard = {},
+        )
     }
 }

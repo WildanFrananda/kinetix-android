@@ -21,6 +21,9 @@ import com.kinetix.shop.models.wallet.TrackedTopUpItem
 import com.kinetix.shop.models.wallet.VirtualAccountBank
 import com.kinetix.shop.repositories.wallet.WalletRepository
 import java.math.BigDecimal
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toImmutableList
 
 class FakeWalletRepository : WalletRepository {
     var balanceResult: Result<CustomerWallet> = Ok(
@@ -41,7 +44,7 @@ class FakeWalletRepository : WalletRepository {
             maximumPendingCount = 1,
             activePendingCount = 0L,
             activePendingReferenceNumber = null,
-            methods = mapOf(
+            methods = persistentMapOf(
                 TopUpPaymentMethod.MIDTRANS_VA to TopUpMethodPolicy(
                     method = TopUpPaymentMethod.MIDTRANS_VA,
                     minimumAmount = BigDecimal("20000.00"),
@@ -49,7 +52,7 @@ class FakeWalletRepository : WalletRepository {
                     adminFeeAmount = BigDecimal("4500.00"),
                     adminFeeBps = 0,
                     expiryMinutes = 120,
-                    supportedBanks = VirtualAccountBank.entries,
+                    supportedBanks = VirtualAccountBank.entries.toImmutableList(),
                 ),
                 TopUpPaymentMethod.MIDTRANS_QRIS to TopUpMethodPolicy(
                     method = TopUpPaymentMethod.MIDTRANS_QRIS,
@@ -58,7 +61,7 @@ class FakeWalletRepository : WalletRepository {
                     adminFeeAmount = BigDecimal.ZERO,
                     adminFeeBps = 70,
                     expiryMinutes = 15,
-                    supportedBanks = emptyList(),
+                    supportedBanks = persistentListOf(),
                 ),
             ),
         )
@@ -68,7 +71,7 @@ class FakeWalletRepository : WalletRepository {
         { page, pageSize, _ ->
             Ok(
                 TopUpHistoryPage(
-                    items = emptyList(),
+                    items = persistentListOf(),
                     page = page,
                     pageSize = pageSize,
                     totalCount = 0L,

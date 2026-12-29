@@ -6,6 +6,7 @@ import com.kinetix.shop.fakes.FakeSearchRepository
 import com.kinetix.shop.models.search.ProductSearchResult
 import com.kinetix.shop.models.search.SearchIndexState
 import com.kinetix.shop.state.search.SearchLoadedUiState
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -40,8 +41,8 @@ class SearchViewModelTest {
             searchResult = Ok(
                 ProductSearchResult(
                     total = 0,
-                    hits = emptyList(),
-                    categoryFacets = emptyList(),
+                    hits = persistentListOf(),
+                    categoryFacets = persistentListOf(),
                     indexState = SearchIndexState(
                         indexedThroughEpochMillis = 1_700_000_000_000L,
                         ageSeconds = 95L,
@@ -73,8 +74,8 @@ class SearchViewModelTest {
             searchResult = Ok(
                 ProductSearchResult(
                     total = 0,
-                    hits = emptyList(),
-                    categoryFacets = emptyList(),
+                    hits = persistentListOf(),
+                    categoryFacets = persistentListOf(),
                     indexState = SearchIndexState(
                         indexedThroughEpochMillis = null,
                         ageSeconds = null,
@@ -111,8 +112,8 @@ class SearchViewModelTest {
             searchResult = Ok(
                 ProductSearchResult(
                     total = 0,
-                    hits = emptyList(),
-                    categoryFacets = emptyList(),
+                    hits = persistentListOf(),
+                    categoryFacets = persistentListOf(),
                     indexState = SearchIndexState(
                         indexedThroughEpochMillis = null,
                         ageSeconds = null,

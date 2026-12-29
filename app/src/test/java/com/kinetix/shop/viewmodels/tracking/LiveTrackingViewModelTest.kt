@@ -20,6 +20,7 @@ import com.kinetix.shop.services.realtime.TrackingStreamState
 import com.kinetix.shop.state.tracking.LiveTrackingActiveUiState
 import com.kinetix.shop.state.tracking.LiveTrackingDisabledUiState
 import java.math.BigDecimal
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -64,7 +65,7 @@ class LiveTrackingViewModelTest {
             distanceKm = 7.42,
             shippingQuoteBasis = "DISTANCE_QUOTED",
             createdAt = "2026-10-22T03:15:07Z",
-            items = emptyList(),
+            items = persistentListOf(),
         )
     }
 

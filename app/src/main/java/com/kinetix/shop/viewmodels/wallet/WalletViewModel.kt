@@ -35,6 +35,11 @@ import com.kinetix.shop.state.wallet.WalletUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
 import javax.inject.Inject
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -188,7 +193,7 @@ class WalletViewModel @Inject constructor(
         if (livePolicy != null) {
             val amountDecimal = BigDecimal.valueOf(parsedAmount)
             val methodPolicy = livePolicy.methodPolicy(paymentMethod)
-            if (methodPolicy != null && amountDecimal.compareTo(methodPolicy.minimumAmount) < 0) {
+            if (methodPolicy != null && amountDecimal < methodPolicy.minimumAmount) {
                 mutableState.value = current.copy(
                     actionFailure = TopUpLimitExceededFailure(
                         code = "TOP_UP_AMOUNT_BELOW_MINIMUM",
@@ -309,7 +314,7 @@ class WalletViewModel @Inject constructor(
 
         val generation = stateGeneration
         mutableState.value = current.copy(
-            checkingStatusKeys = current.checkingStatusKeys + trackingKey,
+            checkingStatusKeys = (current.checkingStatusKeys + trackingKey).toImmutableSet(),
             actionFailure = null,
         )
 
@@ -322,7 +327,7 @@ class WalletViewModel @Inject constructor(
                 return@launch
             }
             val latest = mutableState.value as? WalletLoadedUiState ?: return@launch
-            val nextChecking = latest.checkingStatusKeys - trackingKey
+            val nextChecking = (latest.checkingStatusKeys - trackingKey).toImmutableSet()
 
             when (result) {
                 is Ok -> {
@@ -381,7 +386,7 @@ class WalletViewModel @Inject constructor(
 
         val generation = stateGeneration
         mutableState.value = current.copy(
-            cancellingKeys = current.cancellingKeys + trackingKey,
+            cancellingKeys = (current.cancellingKeys + trackingKey).toImmutableSet(),
             actionFailure = null,
         )
 
@@ -394,7 +399,7 @@ class WalletViewModel @Inject constructor(
                 return@launch
             }
             val latest = mutableState.value as? WalletLoadedUiState ?: return@launch
-            val nextCancelling = latest.cancellingKeys - trackingKey
+            val nextCancelling = (latest.cancellingKeys - trackingKey).toImmutableSet()
 
             when (result) {
                 is Ok -> {
@@ -437,7 +442,7 @@ class WalletViewModel @Inject constructor(
                             } else {
                                 item
                             }
-                        }
+                        }.toImmutableList()
                         mutableState.value = latest.copy(
                             trackedTopUps = updatedList,
                             cancellingKeys = nextCancelling,
@@ -665,7 +670,7 @@ class WalletViewModel @Inject constructor(
                         return@launch
                     }
                     val loadedHistory = (historyResult as? Ok)?.value
-                    val historyItems = loadedHistory?.items ?: existingLoaded?.topUpHistory.orEmpty()
+                    val historyItems = loadedHistory?.items ?: existingLoaded?.topUpHistory ?: persistentListOf()
                     val historyPage = loadedHistory?.page ?: existingLoaded?.historyPage ?: 1
                     val hasMoreHistory = loadedHistory?.hasNextPage ?: existingLoaded?.hasMoreHistory ?: false
                     val historyFailure = (historyResult as? Err)?.failure
@@ -737,8 +742,8 @@ class WalletViewModel @Inject constructor(
                     isTopUpEnabled = featureFlagProvider.isWalletTopUpEnabled(),
                     isSubmitting = false,
                     activeSubmissionKey = null,
-                    checkingStatusKeys = emptySet(),
-                    cancellingKeys = emptySet(),
+                    checkingStatusKeys = persistentSetOf(),
+                    cancellingKeys = persistentSetOf(),
                     ledgerUnavailableFailure = null,
                     actionFailure = actionFailure,
                     highlightedPendingReference = highlightedPendingReference,
@@ -759,8 +764,8 @@ class WalletViewModel @Inject constructor(
                     trackedTopUps = fallbackWithDiscovered,
                     isSubmitting = false,
                     activeSubmissionKey = null,
-                    checkingStatusKeys = emptySet(),
-                    cancellingKeys = emptySet(),
+                    checkingStatusKeys = persistentSetOf(),
+                    cancellingKeys = persistentSetOf(),
                     ledgerUnavailableFailure = trackedResult.failure,
                     actionFailure = actionFailure,
                     highlightedPendingReference = highlightedPendingReference,
@@ -773,13 +778,13 @@ class WalletViewModel @Inject constructor(
         items: List<TrackedTopUpItem>,
         discoveredReference: TopUpReference?,
         existingLiveByRef: Map<TopUpReference?, TopUpRecord>,
-    ): List<TrackedTopUpItem> {
+    ): ImmutableList<TrackedTopUpItem> {
         if (discoveredReference == null) {
-            return items
+            return items.toImmutableList()
         }
         val alreadyTracked = items.any { it.referenceNumber == discoveredReference }
         if (alreadyTracked) {
-            return items
+            return items.toImmutableList()
         }
         val cachedLive = existingLiveByRef[discoveredReference]
         val discoveredItem = TrackedTopUpItem(
@@ -798,7 +803,7 @@ class WalletViewModel @Inject constructor(
             createdAtEpochSeconds = 0L,
             updatedAtEpochSeconds = 0L,
         )
-        return listOf(discoveredItem) + items
+        return (listOf(discoveredItem) + items).toImmutableList()
     }
 
     private suspend fun hydratePendingTopUpStatuses(
@@ -1043,7 +1048,7 @@ class WalletViewModel @Inject constructor(
         items: List<TrackedTopUpItem>,
         trackingKey: String,
         record: TopUpRecord,
-    ): List<TrackedTopUpItem> {
+    ): ImmutableList<TrackedTopUpItem> {
         return items.map { item ->
             if (item.trackingKey == trackingKey || item.referenceNumber == record.referenceNumber) {
                 item.copy(
@@ -1059,7 +1064,7 @@ class WalletViewModel @Inject constructor(
             } else {
                 item
             }
-        }
+        }.toImmutableList()
     }
 
     private suspend fun refreshHistoryFirstPage(
@@ -1094,7 +1099,7 @@ class WalletViewModel @Inject constructor(
     private fun mergeHistoryItems(
         primary: List<TopUpHistoryItem>,
         secondary: List<TopUpHistoryItem>,
-    ): List<TopUpHistoryItem> {
+    ): ImmutableList<TopUpHistoryItem> {
         val seen = linkedMapOf<String, TopUpHistoryItem>()
         primary.forEach { seen[it.referenceNumber.value] = it }
         secondary.forEach { item ->
@@ -1102,7 +1107,7 @@ class WalletViewModel @Inject constructor(
                 seen[item.referenceNumber.value] = item
             }
         }
-        return seen.values.toList()
+        return seen.values.toImmutableList()
     }
 
     private fun parseWholeRupiah(

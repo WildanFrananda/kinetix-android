@@ -2,6 +2,7 @@ package com.kinetix.shop.core.config
 
 import java.net.URI
 import java.net.URISyntaxException
+import kotlinx.collections.immutable.toImmutableList
 
 class AppConfigValidator {
     fun validate(
@@ -35,7 +36,7 @@ class AppConfigValidator {
         }
 
         if (problems.isNotEmpty()) {
-            return AppConfigInvalid(problems.toList())
+            return AppConfigInvalid(problems.toImmutableList())
         }
 
         return AppConfigValid(

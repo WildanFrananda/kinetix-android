@@ -6,12 +6,14 @@ import com.kinetix.shop.models.checkout.PlacedOrder
 import com.kinetix.shop.models.ids.ProductSku
 import com.kinetix.shop.models.review.ReviewSyncStatus
 import com.kinetix.shop.models.review.SubmittedReviewRecord
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 
 data class OrderReviewsLoadedUiState(
     val order: PlacedOrder,
-    val productItems: List<OrderItem>,
-    val productRecordsBySku: Map<ProductSku, SubmittedReviewRecord>,
-    val productDraftsBySku: Map<ProductSku, ReviewDraftState>,
+    val productItems: ImmutableList<OrderItem>,
+    val productRecordsBySku: ImmutableMap<ProductSku, SubmittedReviewRecord>,
+    val productDraftsBySku: ImmutableMap<ProductSku, ReviewDraftState>,
     val driverRecord: SubmittedReviewRecord?,
     val driverDraft: ReviewDraftState,
     val isRefreshing: Boolean,

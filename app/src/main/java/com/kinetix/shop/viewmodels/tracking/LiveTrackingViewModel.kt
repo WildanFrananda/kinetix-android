@@ -22,6 +22,8 @@ import com.kinetix.shop.state.tracking.LiveTrackingLoadingUiState
 import com.kinetix.shop.state.tracking.LiveTrackingUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -220,7 +222,7 @@ class LiveTrackingViewModel @Inject constructor(
                 order = order,
                 connectionStatus = TrackingConnectionStatus.SUSPENDED_ORDER_INACTIVE,
                 latestLocation = existing?.latestLocation,
-                trailPoints = existing?.trailPoints.orEmpty(),
+                trailPoints = existing?.trailPoints ?: persistentListOf(),
                 lastSyncedEpochMillis = nowMillis,
                 isRefreshingOrder = false,
                 streamFailure = null,
@@ -240,7 +242,7 @@ class LiveTrackingViewModel @Inject constructor(
             order = order,
             connectionStatus = initialStatus,
             latestLocation = existing?.latestLocation,
-            trailPoints = existing?.trailPoints.orEmpty(),
+            trailPoints = existing?.trailPoints ?: persistentListOf(),
             lastSyncedEpochMillis = nowMillis,
             isRefreshingOrder = false,
             streamFailure = if (forceRestartSocket) null else existing?.streamFailure,
@@ -287,7 +289,9 @@ class LiveTrackingViewModel @Inject constructor(
                 }
 
                 val mergedLocation = streamState.latestLocation ?: current.latestLocation
-                val mergedTrail = streamState.trailPoints.ifEmpty {
+                val mergedTrail = if (streamState.trailPoints.isNotEmpty()) {
+                    streamState.trailPoints.toImmutableList()
+                } else {
                     current.trailPoints
                 }
                 val mergedMilestone = streamState.latestStatusUpdate ?: current.latestMilestone

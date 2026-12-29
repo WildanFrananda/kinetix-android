@@ -14,10 +14,12 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.kinetix.shop.R
 import com.kinetix.shop.core.config.ImageUrlSanitizer
+import com.kinetix.shop.ui.theme.KinetixTheme
 
 @Composable
 fun ProductImageBox(
@@ -60,5 +62,18 @@ fun ProductImageBox(
                     .alpha(0.25f),
             )
         }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Composable
+private fun ProductImageBoxPreview() {
+    KinetixTheme {
+        ProductImageBox(
+            imageUrl = null,
+            contentDescription = "Product placeholder",
+            modifier = Modifier.size(96.dp),
+            showBorder = true,
+        )
     }
 }

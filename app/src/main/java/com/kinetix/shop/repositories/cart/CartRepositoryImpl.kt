@@ -21,6 +21,7 @@ import com.kinetix.shop.repositories.auth.SessionRepository
 import com.kinetix.shop.services.remote.OrderApiService
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.collections.immutable.toImmutableList
 
 @Singleton
 class CartRepositoryImpl @Inject constructor(
@@ -210,7 +211,7 @@ class CartRepositoryImpl @Inject constructor(
                     imageUrl = item.imageUrl?.trim()?.takeIf { it.isNotEmpty() },
                     merchantStoreName = item.merchantStoreName?.trim()?.takeIf { it.isNotEmpty() },
                 )
-            },
+            }.toImmutableList(),
             appliedVoucherCode = dto.appliedVoucherCode?.takeIf { it.isNotBlank() }?.let { VoucherCode(it) },
             subtotal = subtotal,
             updatedAt = dto.updatedAt,

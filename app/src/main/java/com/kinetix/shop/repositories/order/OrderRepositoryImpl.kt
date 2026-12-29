@@ -14,6 +14,7 @@ import com.kinetix.shop.repositories.auth.SessionRepository
 import com.kinetix.shop.services.remote.OrderApiService
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.collections.immutable.toImmutableList
 
 @Singleton
 class OrderRepositoryImpl @Inject constructor(
@@ -78,7 +79,7 @@ class OrderRepositoryImpl @Inject constructor(
 
         return Ok(
             OrderPage(
-                items = mappedOrders,
+                items = mappedOrders.toImmutableList(),
                 page = dto.page,
                 pageSize = dto.pageSize,
                 totalCount = dto.totalCount,

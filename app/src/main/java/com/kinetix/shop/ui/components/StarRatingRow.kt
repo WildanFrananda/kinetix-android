@@ -17,9 +17,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kinetix.shop.R
 import com.kinetix.shop.core.config.NetworkPolicy
+import com.kinetix.shop.ui.theme.KinetixTheme
 
 @Composable
 fun StarRatingRow(
@@ -133,5 +135,30 @@ fun StarRatingRow(
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Composable
+private fun StarRatingRowInteractivePreview() {
+    KinetixTheme {
+        StarRatingRow(
+            rating = 4,
+            interactive = true,
+            enabled = true,
+            onSelectRating = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Composable
+private fun StarRatingRowSummaryPreview() {
+    KinetixTheme {
+        StarRatingRow(
+            rating = 5,
+            interactive = false,
+            enabled = false,
+        )
     }
 }

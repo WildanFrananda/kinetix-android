@@ -33,15 +33,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kinetix.shop.R
 import com.kinetix.shop.core.format.LocaleFormatter
 import com.kinetix.shop.models.wallet.TopUpAdminFeeType
+import com.kinetix.shop.models.wallet.TopUpMethodPolicy
 import com.kinetix.shop.models.wallet.TopUpPaymentMethod
 import com.kinetix.shop.models.wallet.TopUpPolicy
 import com.kinetix.shop.models.wallet.VirtualAccountBank
+import com.kinetix.shop.ui.theme.KinetixTheme
 import com.kinetix.shop.ui.theme.LocalKinetixColors
 import java.math.BigDecimal
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 
 private val WalletTopUpPresets: List<Pair<Long, Int>> = listOf(
     50_000L to R.string.wallet_preset_50k,
@@ -525,5 +530,50 @@ fun WalletTopUpComposerCard(
                 )
             }
         }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Preview(showBackground = true, backgroundColor = 0xFF131210, fontScale = 1.5f)
+@Composable
+private fun WalletTopUpComposerCardPreview() {
+    KinetixTheme {
+        WalletTopUpComposerCard(
+            amountInput = "100000",
+            selectedMethod = TopUpPaymentMethod.MIDTRANS_VA,
+            selectedBank = VirtualAccountBank.BCA,
+            policy = TopUpPolicy(
+                currency = "IDR",
+                maximumAmount = BigDecimal("2000000"),
+                maximumWalletBalance = BigDecimal("2000000"),
+                maximumPendingCount = 1,
+                activePendingCount = 0L,
+                activePendingReferenceNumber = null,
+                methods = persistentMapOf(
+                    TopUpPaymentMethod.MIDTRANS_VA to TopUpMethodPolicy(
+                        method = TopUpPaymentMethod.MIDTRANS_VA,
+                        minimumAmount = BigDecimal("20000"),
+                        adminFeeType = TopUpAdminFeeType.FLAT,
+                        adminFeeAmount = BigDecimal("4500"),
+                        adminFeeBps = 0,
+                        expiryMinutes = 120,
+                        supportedBanks = persistentListOf(
+                            VirtualAccountBank.BCA,
+                            VirtualAccountBank.BNI,
+                            VirtualAccountBank.BRI,
+                        ),
+                    ),
+                ),
+            ),
+            activePendingCount = 0,
+            isTopUpEnabled = true,
+            isLedgerAvailable = true,
+            isSubmitting = false,
+            onAmountChanged = {},
+            onSelectPresetAmount = {},
+            onSelectMethod = {},
+            onSelectBank = {},
+            onSubmit = {},
+        )
     }
 }

@@ -1,12 +1,12 @@
 package com.kinetix.shop.ui.components
 
 import android.animation.ValueAnimator
-import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.InfiniteRepeatableSpec
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -18,6 +18,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.kinetix.shop.ui.theme.KinetixTheme
 
 @Composable
 fun SkeletonBox(
@@ -25,6 +28,7 @@ fun SkeletonBox(
     shape: Shape = MaterialTheme.shapes.small,
     startColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     endColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    animationSpec: InfiniteRepeatableSpec<Float> = DefaultSkeletonPulseSpec,
 ) {
     val sharedPulseState = LocalSkeletonPulseState.current
     val pulseState: State<Float> = if (sharedPulseState != null) {
@@ -36,10 +40,7 @@ fun SkeletonBox(
             transition.animateFloat(
                 initialValue = 0f,
                 targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 850),
-                    repeatMode = RepeatMode.Reverse,
-                ),
+                animationSpec = animationSpec,
                 label = "skeleton_box_alpha",
             )
         } else {
@@ -60,4 +61,16 @@ fun SkeletonBox(
                 )
             },
     )
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Composable
+private fun SkeletonBoxPreview() {
+    KinetixTheme {
+        SkeletonBox(
+            modifier = Modifier
+                .width(160.dp)
+                .height(24.dp),
+        )
+    }
 }

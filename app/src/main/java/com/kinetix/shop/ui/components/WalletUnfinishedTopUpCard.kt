@@ -18,11 +18,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kinetix.shop.R
 import com.kinetix.shop.core.format.LocaleFormatter
+import com.kinetix.shop.models.ids.IdempotencyKey
+import com.kinetix.shop.models.transaction.PendingTransactionState
 import com.kinetix.shop.models.wallet.TopUpPaymentMethod
 import com.kinetix.shop.models.wallet.TrackedTopUpItem
+import com.kinetix.shop.models.wallet.VirtualAccountBank
+import com.kinetix.shop.ui.theme.KinetixTheme
 import com.kinetix.shop.ui.theme.LocalKinetixColors
 import java.math.BigDecimal
 
@@ -138,5 +143,29 @@ fun WalletUnfinishedTopUpCard(
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Composable
+private fun WalletUnfinishedTopUpCardPreview() {
+    KinetixTheme {
+        WalletUnfinishedTopUpCard(
+            item = TrackedTopUpItem(
+                idempotencyKey = IdempotencyKey("idem-topup-2"),
+                state = PendingTransactionState.UNKNOWN_OUTCOME,
+                requestedAmountRupiah = 250_000L,
+                requestedPaymentMethod = TopUpPaymentMethod.MIDTRANS_VA,
+                requestedBank = VirtualAccountBank.BNI,
+                referenceNumber = null,
+                status = null,
+                liveRecord = null,
+                createdAtEpochSeconds = 1_700_000_000L,
+                updatedAtEpochSeconds = 1_700_000_000L,
+            ),
+            isBusy = false,
+            onFinish = {},
+            onDismiss = {},
+        )
     }
 }

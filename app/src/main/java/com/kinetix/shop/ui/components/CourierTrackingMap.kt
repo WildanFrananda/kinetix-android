@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kinetix.shop.R
 import com.kinetix.shop.models.tracking.CourierLocationUpdate
+import kotlinx.collections.immutable.ImmutableList
 import org.osmdroid.events.MapListener
 import org.osmdroid.events.ScrollEvent
 import org.osmdroid.events.ZoomEvent
@@ -51,7 +52,7 @@ import org.osmdroid.views.overlay.Polyline
 @Composable
 fun CourierTrackingMap(
     latestLocation: CourierLocationUpdate?,
-    trailPoints: List<CourierLocationUpdate>,
+    trailPoints: ImmutableList<CourierLocationUpdate>,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current.density

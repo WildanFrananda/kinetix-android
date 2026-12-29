@@ -38,6 +38,7 @@ import com.kinetix.shop.core.failure.ValidationFailure
 import com.kinetix.shop.core.failure.WrongPasswordFailure
 import com.kinetix.shop.core.failure.WrongTwoFactorCodeFailure
 import com.kinetix.shop.core.format.LocaleFormatter
+import kotlinx.collections.immutable.persistentListOf
 
 object FailureMessageMapper {
     fun resolveSpec(
@@ -106,7 +107,7 @@ object FailureMessageMapper {
                 FailureTextSpec(
                     resId = R.plurals.error_rate_limited,
                     quantity = waitSeconds,
-                    formatArgs = listOf(waitSeconds),
+                    formatArgs = persistentListOf(waitSeconds),
                 )
             }
             is ReviewAlreadySubmittedFailure -> FailureTextSpec(R.string.error_review_already_submitted)
@@ -115,7 +116,7 @@ object FailureMessageMapper {
                 FailureTextSpec(
                     resId = R.plurals.error_rate_limited,
                     quantity = waitSeconds,
-                    formatArgs = listOf(waitSeconds),
+                    formatArgs = persistentListOf(waitSeconds),
                 )
             }
             is ClientValidationFailure -> {
@@ -229,7 +230,7 @@ object FailureMessageMapper {
                     "TOP_UP_AMOUNT_BELOW_MINIMUM" -> if (formattedLimit != null) {
                         FailureTextSpec(
                             resId = R.string.error_wallet_amount_below_minimum_format,
-                            formatArgs = listOf(formattedLimit),
+                            formatArgs = persistentListOf(formattedLimit),
                         )
                     } else {
                         FailureTextSpec(R.string.error_wallet_amount_below_minimum)
@@ -238,7 +239,7 @@ object FailureMessageMapper {
                     "TOP_UP_AMOUNT_ABOVE_LIMIT" -> if (formattedLimit != null) {
                         FailureTextSpec(
                             resId = R.string.error_wallet_amount_above_limit_format,
-                            formatArgs = listOf(formattedLimit),
+                            formatArgs = persistentListOf(formattedLimit),
                         )
                     } else {
                         FailureTextSpec(R.string.error_wallet_amount_above_limit)
@@ -247,7 +248,7 @@ object FailureMessageMapper {
                     "WALLET_BALANCE_LIMIT_EXCEEDED" -> if (formattedLimit != null) {
                         FailureTextSpec(
                             resId = R.string.error_wallet_balance_limit_exceeded_format,
-                            formatArgs = listOf(formattedLimit),
+                            formatArgs = persistentListOf(formattedLimit),
                         )
                     } else {
                         FailureTextSpec(R.string.error_wallet_balance_limit_exceeded)

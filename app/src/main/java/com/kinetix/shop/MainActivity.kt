@@ -8,7 +8,6 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.kinetix.shop.core.concurrency.IoDispatcher
 import com.kinetix.shop.core.config.AppConfigCheckResult
 import com.kinetix.shop.core.config.AppConfigInvalid
 import com.kinetix.shop.core.config.AppConfigValid
@@ -20,16 +19,11 @@ import com.kinetix.shop.ui.theme.KinetixTheme
 import com.kinetix.shop.viewmodels.root.AppRootViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
-import kotlinx.coroutines.CoroutineDispatcher
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject
     lateinit var configCheckResult: AppConfigCheckResult
-
-    @Inject
-    @IoDispatcher
-    lateinit var ioDispatcher: CoroutineDispatcher
 
     @Inject
     lateinit var pushMessageHandler: PushMessageHandler
@@ -42,7 +36,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         setContent {
-            KinetixTheme(ioDispatcher = ioDispatcher) {
+            KinetixTheme {
                 when (val result = configCheckResult) {
                     is AppConfigInvalid -> {
                         ConfigErrorScreen(

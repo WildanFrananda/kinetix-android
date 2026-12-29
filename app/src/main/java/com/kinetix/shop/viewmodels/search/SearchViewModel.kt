@@ -16,6 +16,7 @@ import com.kinetix.shop.state.search.SearchLoadingUiState
 import com.kinetix.shop.state.search.SearchUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -86,7 +87,7 @@ class SearchViewModel @Inject constructor(
             if (loaded != null) {
                 mutableState.value = loaded.copy(
                     query = currentQuery,
-                    suggestions = suggestions,
+                    suggestions = suggestions.toImmutableList(),
                 )
             }
         }
@@ -122,7 +123,7 @@ class SearchViewModel @Inject constructor(
                         query = currentQuery,
                         selectedCategorySlug = currentCategory,
                         selectedSort = currentSort,
-                        suggestions = currentSuggestions,
+                        suggestions = currentSuggestions.toImmutableList(),
                         searchResult = result.value,
                         currentOffset = offset.coerceAtLeast(0),
                         pageLimit = pageLimit,

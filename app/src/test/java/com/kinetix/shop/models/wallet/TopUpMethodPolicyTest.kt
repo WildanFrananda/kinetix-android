@@ -2,6 +2,8 @@ package com.kinetix.shop.models.wallet
 
 import com.kinetix.shop.models.ids.TopUpReference
 import java.math.BigDecimal
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -18,7 +20,7 @@ class TopUpMethodPolicyTest {
             adminFeeAmount = BigDecimal("4500"),
             adminFeeBps = 0,
             expiryMinutes = 120,
-            supportedBanks = listOf(VirtualAccountBank.BCA),
+            supportedBanks = persistentListOf(VirtualAccountBank.BCA),
         )
         assertEquals(BigDecimal("4500"), vaPolicy.estimateAdminFee(BigDecimal("20000")))
         assertEquals(BigDecimal("4500"), vaPolicy.estimateAdminFee(BigDecimal("500000")))
@@ -32,7 +34,7 @@ class TopUpMethodPolicyTest {
             adminFeeAmount = BigDecimal.ZERO,
             adminFeeBps = 70,
             expiryMinutes = 15,
-            supportedBanks = emptyList(),
+            supportedBanks = persistentListOf(),
         )
         assertEquals(BigDecimal("7"), qrisPolicy.estimateAdminFee(BigDecimal("1000")))
         assertEquals(BigDecimal("11"), qrisPolicy.estimateAdminFee(BigDecimal("1500")))
@@ -54,7 +56,7 @@ class TopUpMethodPolicyTest {
             maximumPendingCount = 1,
             activePendingCount = 0,
             activePendingReferenceNumber = null,
-            methods = emptyMap(),
+            methods = persistentMapOf(),
         )
         assertFalse(openPolicy.isPendingSlotFull)
 

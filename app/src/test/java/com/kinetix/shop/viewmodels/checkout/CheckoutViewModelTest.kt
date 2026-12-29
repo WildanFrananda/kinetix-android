@@ -35,6 +35,7 @@ import com.kinetix.shop.models.transaction.PendingTransactionState
 import com.kinetix.shop.state.checkout.CheckoutCompletedUiState
 import com.kinetix.shop.state.checkout.CheckoutReadyUiState
 import java.math.BigDecimal
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -59,7 +60,7 @@ class CheckoutViewModelTest {
 
     private val sampleCart = Cart(
         customerPrincipalId = PrincipalId("buyer-1"),
-        items = listOf(
+        items = persistentListOf(
             CartItem(
                 productId = ProductSku("KOPI-ARABIKA-250"),
                 productTitle = "Kopi Arabika Gayo 250 g",
@@ -77,7 +78,7 @@ class CheckoutViewModelTest {
 
     private val remainingCartAfterOrder = Cart(
         customerPrincipalId = PrincipalId("buyer-1"),
-        items = listOf(
+        items = persistentListOf(
             CartItem(
                 productId = ProductSku("TEH-MELATI-100"),
                 productTitle = "Teh Melati 100 g",
@@ -112,7 +113,7 @@ class CheckoutViewModelTest {
         distanceKm = 7.42,
         shippingQuoteBasis = "DISTANCE_QUOTED",
         createdAt = "2026-10-22T03:15:07Z",
-        items = listOf(
+        items = persistentListOf(
             OrderItem(
                 id = "item-1",
                 productId = ProductSku("KOPI-ARABIKA-250"),
@@ -277,7 +278,7 @@ class CheckoutViewModelTest {
                     CheckoutTierRefusedFailure(
                         code = "SHIPPING_TIER_NOT_ESTABLISHED",
                         requestedTier = "KINETIX_INSTANT",
-                        availableTiers = listOf("KINETIX_SAMEDAY", "KINETIX_REGULAR"),
+                        availableTiers = persistentListOf("KINETIX_SAMEDAY", "KINETIX_REGULAR"),
                     )
                 )
 
@@ -386,7 +387,7 @@ class CheckoutViewModelTest {
     fun quotesLiveShippingAndTotalFromHoistedFormAndEvaluatesWalletSufficiency() = runTest(testDispatcher) {
         val sampleCart = Cart(
             customerPrincipalId = PrincipalId("buyer-1"),
-            items = listOf(
+            items = persistentListOf(
                 CartItem(
                     productId = ProductSku("SKU-1"),
                     productTitle = "Kopi Arabika",
@@ -445,7 +446,7 @@ class CheckoutViewModelTest {
                         finalTotal = finalTotal,
                         distanceKm = 5.0,
                         parcelWeightGrams = 1000,
-                        tiers = listOf(
+                        tiers = persistentListOf(
                             ShippingTierQuote(
                                 serviceTier = ShippingServiceTier.KINETIX_REGULAR,
                                 serviceName = "Regular",

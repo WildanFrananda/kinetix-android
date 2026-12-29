@@ -15,7 +15,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kinetix.shop.ui.theme.KinetixTheme
 
 @Composable
 fun CartSkeleton(
@@ -85,5 +87,13 @@ fun CartSkeleton(
                 .height(52.dp),
         )
         }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Composable
+private fun CartSkeletonPreview() {
+    KinetixTheme {
+        CartSkeleton(modifier = Modifier.padding(16.dp))
     }
 }

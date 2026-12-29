@@ -1,9 +1,10 @@
 package com.kinetix.shop.models.order
 
 import com.kinetix.shop.models.checkout.PlacedOrder
+import kotlinx.collections.immutable.ImmutableList
 
 data class OrderPage(
-    val items: List<PlacedOrder>,
+    val items: ImmutableList<PlacedOrder>,
     val page: Int,
     val pageSize: Int,
     val totalCount: Int,

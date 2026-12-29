@@ -46,6 +46,7 @@ import com.kinetix.shop.services.local.PendingTransactionStore
 import com.kinetix.shop.services.remote.OrderApiService
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -560,7 +561,7 @@ class CheckoutRepositoryImpl @Inject constructor(
                 finalTotal = finalTotal,
                 distanceKm = dto.distanceKm,
                 parcelWeightGrams = dto.parcelWeightGrams,
-                tiers = tiers,
+                tiers = tiers.toImmutableList(),
             )
         )
     }

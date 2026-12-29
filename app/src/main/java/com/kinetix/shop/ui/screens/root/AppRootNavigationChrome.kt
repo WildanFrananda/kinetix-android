@@ -30,8 +30,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kinetix.shop.R
+import com.kinetix.shop.ui.theme.KinetixTheme
 
 @Composable
 fun AppRootNavigationChrome(
@@ -240,5 +242,43 @@ fun AppRootNavigationChrome(
                 )
             }
         }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Composable
+private fun AppRootNavigationBarPreview() {
+    KinetixTheme {
+        AppRootNavigationChrome(
+            isRail = false,
+            isSignedIn = true,
+            isOnHome = true,
+            isOnSearch = false,
+            isOnCart = false,
+            isOnProfile = false,
+            onSelectHome = {},
+            onSelectSearch = {},
+            onSelectCart = {},
+            onSelectProfile = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210, heightDp = 360)
+@Composable
+private fun AppRootNavigationRailPreview() {
+    KinetixTheme {
+        AppRootNavigationChrome(
+            isRail = true,
+            isSignedIn = true,
+            isOnHome = true,
+            isOnSearch = false,
+            isOnCart = false,
+            isOnProfile = false,
+            onSelectHome = {},
+            onSelectSearch = {},
+            onSelectCart = {},
+            onSelectProfile = {},
+        )
     }
 }

@@ -8,6 +8,8 @@ import com.kinetix.shop.models.checkout.UnfinishedCheckoutAttempt
 import com.kinetix.shop.models.checkout.WaitingRoomStatus
 import com.kinetix.shop.models.profile.DeliveryProfile
 import com.kinetix.shop.models.wallet.CustomerWallet
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 data class CheckoutReadyUiState(
     val cart: Cart,
@@ -31,7 +33,7 @@ data class CheckoutReadyUiState(
     val isRefreshing: Boolean = false,
     val actionFailure: Failure? = null,
     val ledgerUnavailableFailure: Failure? = null,
-    val availableTiersOverride: List<ShippingServiceTier> = emptyList(),
+    val availableTiersOverride: ImmutableList<ShippingServiceTier> = persistentListOf(),
     val botChallengeUrl: String? = null,
     val waitingRoomStatus: WaitingRoomStatus? = null,
     val waitingRoomCountdownSeconds: Int? = null,

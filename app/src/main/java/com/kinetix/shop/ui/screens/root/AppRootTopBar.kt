@@ -34,9 +34,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kinetix.shop.R
+import com.kinetix.shop.ui.theme.KinetixTheme
 import com.kinetix.shop.ui.theme.LocalKinetixColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -213,5 +215,39 @@ fun AppRootTopBar(
                 )
             }
         }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Composable
+private fun AppRootTopBarTopLevelPreview() {
+    KinetixTheme {
+        AppRootTopBar(
+            isTopLevelTab = true,
+            subScreenTitle = null,
+            canNavigateBack = false,
+            showUnfinishedTopUpBanner = false,
+            showUnfinishedCheckoutBanner = false,
+            onNavigateBack = {},
+            onNavigateToWallet = {},
+            onNavigateToCheckout = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Composable
+private fun AppRootTopBarSubScreenPreview() {
+    KinetixTheme {
+        AppRootTopBar(
+            isTopLevelTab = false,
+            subScreenTitle = "Checkout",
+            canNavigateBack = true,
+            showUnfinishedTopUpBanner = true,
+            showUnfinishedCheckoutBanner = false,
+            onNavigateBack = {},
+            onNavigateToWallet = {},
+            onNavigateToCheckout = {},
+        )
     }
 }

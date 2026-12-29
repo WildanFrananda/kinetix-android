@@ -3,6 +3,7 @@ package com.kinetix.shop.models.checkout
 import com.kinetix.shop.models.ids.PrincipalId
 import com.kinetix.shop.models.ids.VoucherCode
 import java.math.BigDecimal
+import kotlinx.collections.immutable.ImmutableList
 
 data class CheckoutQuote(
     val merchantPrincipalId: PrincipalId?,
@@ -17,5 +18,5 @@ data class CheckoutQuote(
     val finalTotal: BigDecimal,
     val distanceKm: Double,
     val parcelWeightGrams: Int,
-    val tiers: List<ShippingTierQuote>,
+    val tiers: ImmutableList<ShippingTierQuote>,
 )

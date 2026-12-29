@@ -14,6 +14,7 @@ import com.kinetix.shop.models.pricing.DiscountType
 import com.kinetix.shop.models.pricing.VoucherTerms
 import com.kinetix.shop.state.cart.CartLoadedUiState
 import java.math.BigDecimal
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -47,7 +48,7 @@ class CartViewModelTest {
     fun refreshesCartAutomaticallyAfterUnknownOutcomeWriteFailureAndAppliesVoucherWithPreview() = runTest(testDispatcher) {
         val initialCart = Cart(
             customerPrincipalId = PrincipalId("buyer-1"),
-            items = listOf(
+            items = persistentListOf(
                 CartItem(
                     productId = ProductSku("SKU-1"),
                     productTitle = "Kopi Arabika",
@@ -63,7 +64,7 @@ class CartViewModelTest {
             updatedAt = "2026-10-22T03:15:07Z",
         )
         val refreshedCart = initialCart.copy(
-            items = listOf(initialCart.items.first().copy(quantity = 3, lineTotal = BigDecimal("255000"))),
+            items = persistentListOf(initialCart.items.first().copy(quantity = 3, lineTotal = BigDecimal("255000"))),
             subtotal = BigDecimal("255000"),
         )
         var getCalls = 0
@@ -129,7 +130,7 @@ class CartViewModelTest {
     fun detectsMultipleMerchantsOnCart() {
         val multiMerchantCart = Cart(
             customerPrincipalId = PrincipalId("buyer-1"),
-            items = listOf(
+            items = persistentListOf(
                 CartItem(
                     productId = ProductSku("SKU-1"),
                     productTitle = "Item A",

@@ -2,6 +2,7 @@ package com.kinetix.shop.models.wallet
 
 import java.math.BigDecimal
 import java.math.RoundingMode
+import kotlinx.collections.immutable.ImmutableList
 
 data class TopUpMethodPolicy(
     val method: TopUpPaymentMethod,
@@ -10,7 +11,7 @@ data class TopUpMethodPolicy(
     val adminFeeAmount: BigDecimal,
     val adminFeeBps: Int,
     val expiryMinutes: Int,
-    val supportedBanks: List<VirtualAccountBank>,
+    val supportedBanks: ImmutableList<VirtualAccountBank>,
 ) {
     fun estimateAdminFee(
         amountRupiah: BigDecimal,

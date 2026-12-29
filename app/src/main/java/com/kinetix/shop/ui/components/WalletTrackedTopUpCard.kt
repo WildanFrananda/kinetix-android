@@ -32,14 +32,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.kinetix.shop.R
 import com.kinetix.shop.core.config.ImageUrlSanitizer
 import com.kinetix.shop.core.format.LocaleFormatter
+import com.kinetix.shop.models.ids.IdempotencyKey
+import com.kinetix.shop.models.ids.TopUpReference
+import com.kinetix.shop.models.transaction.PendingTransactionState
+import com.kinetix.shop.models.wallet.TopUpInstructions
 import com.kinetix.shop.models.wallet.TopUpPaymentMethod
+import com.kinetix.shop.models.wallet.TopUpRecord
 import com.kinetix.shop.models.wallet.TopUpStatus
 import com.kinetix.shop.models.wallet.TrackedTopUpItem
+import com.kinetix.shop.models.wallet.VirtualAccountBank
+import com.kinetix.shop.ui.theme.KinetixTheme
 import com.kinetix.shop.ui.theme.LocalKinetixColors
 import java.math.BigDecimal
 
@@ -450,5 +458,44 @@ fun WalletTrackedTopUpCard(
                 )
             }
         }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF131210)
+@Composable
+private fun WalletTrackedTopUpCardPreview() {
+    KinetixTheme {
+        WalletTrackedTopUpCard(
+            item = TrackedTopUpItem(
+                idempotencyKey = IdempotencyKey("idem-topup-1"),
+                state = PendingTransactionState.AWAITING_SETTLEMENT,
+                requestedAmountRupiah = 100_000L,
+                requestedPaymentMethod = TopUpPaymentMethod.MIDTRANS_VA,
+                requestedBank = VirtualAccountBank.BCA,
+                referenceNumber = TopUpReference("TOPUP-20261228-0001"),
+                status = TopUpStatus.PENDING,
+                liveRecord = TopUpRecord(
+                    referenceNumber = TopUpReference("TOPUP-20261228-0001"),
+                    status = TopUpStatus.PENDING,
+                    amount = BigDecimal("100000"),
+                    adminFee = BigDecimal("4500"),
+                    totalAmount = BigDecimal("104500"),
+                    paymentMethod = TopUpPaymentMethod.MIDTRANS_VA,
+                    instructions = TopUpInstructions(
+                        bank = "BCA",
+                        virtualAccountNumber = "70012845561937",
+                        qrCodeUrl = null,
+                        expiresAt = "2026-12-28T10:00:00Z",
+                    ),
+                ),
+                createdAtEpochSeconds = 1_700_000_000L,
+                updatedAtEpochSeconds = 1_700_000_000L,
+            ),
+            isHighlighted = true,
+            isCheckingStatus = false,
+            isCancelling = false,
+            onCheckStatus = {},
+            onCancelTopUp = {},
+        )
     }
 }
