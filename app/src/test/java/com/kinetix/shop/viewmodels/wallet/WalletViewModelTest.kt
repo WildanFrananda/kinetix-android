@@ -1,6 +1,9 @@
 package com.kinetix.shop.viewmodels.wallet
 
+import androidx.lifecycle.SavedStateHandle
 import com.kinetix.shop.core.config.NetworkPolicy
+import com.kinetix.shop.core.failure.ClientValidationFailure
+import com.kinetix.shop.core.failure.ClientValidationReason
 import com.kinetix.shop.core.failure.ForbiddenFailure
 import com.kinetix.shop.core.failure.StorageFailure
 import com.kinetix.shop.core.failure.StorageFailureReason
@@ -15,10 +18,13 @@ import com.kinetix.shop.models.ids.PrincipalId
 import com.kinetix.shop.models.ids.TopUpReference
 import com.kinetix.shop.models.transaction.PendingTransactionState
 import com.kinetix.shop.models.wallet.CustomerWallet
+import com.kinetix.shop.models.wallet.TopUpAdminFeeType
 import com.kinetix.shop.models.wallet.TopUpHistoryItem
 import com.kinetix.shop.models.wallet.TopUpHistoryPage
 import com.kinetix.shop.models.wallet.TopUpInstructions
+import com.kinetix.shop.models.wallet.TopUpMethodPolicy
 import com.kinetix.shop.models.wallet.TopUpPaymentMethod
+import com.kinetix.shop.models.wallet.TopUpPolicy
 import com.kinetix.shop.models.wallet.TopUpRecord
 import com.kinetix.shop.models.wallet.TopUpStatus
 import com.kinetix.shop.models.wallet.TrackedTopUpItem
@@ -27,6 +33,7 @@ import com.kinetix.shop.state.wallet.WalletBuyerOnlyUiState
 import com.kinetix.shop.state.wallet.WalletLoadedUiState
 import java.math.BigDecimal
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -494,5 +501,107 @@ class WalletViewModelTest {
         val loadedPage2 = viewModel.uiState.value as WalletLoadedUiState
         assertEquals(listOf(page1Item, page2Item), loadedPage2.topUpHistory)
         assertFalse(loadedPage2.hasMoreHistory)
+    }
+
+    @Test
+    fun hoistsComposerDraftsFromRoutePrefillPreservesAcrossRefreshClampsBankAndSubmits() = runTest(testDispatcher) {
+        val repo = FakeWalletRepository().apply {
+            policyResult = Ok(
+                TopUpPolicy(
+                    currency = "IDR",
+                    maximumAmount = BigDecimal("2000000"),
+                    maximumWalletBalance = BigDecimal("2000000"),
+                    maximumPendingCount = 1,
+                    activePendingCount = 0L,
+                    activePendingReferenceNumber = null,
+                    methods = persistentMapOf(
+                        TopUpPaymentMethod.MIDTRANS_VA to TopUpMethodPolicy(
+                            method = TopUpPaymentMethod.MIDTRANS_VA,
+                            minimumAmount = BigDecimal("20000"),
+                            adminFeeType = TopUpAdminFeeType.FLAT,
+                            adminFeeAmount = BigDecimal("4500"),
+                            adminFeeBps = 0,
+                            expiryMinutes = 120,
+                            supportedBanks = persistentListOf(
+                                VirtualAccountBank.BNI,
+                                VirtualAccountBank.BRI,
+                            ),
+                        ),
+                        TopUpPaymentMethod.MIDTRANS_QRIS to TopUpMethodPolicy(
+                            method = TopUpPaymentMethod.MIDTRANS_QRIS,
+                            minimumAmount = BigDecimal("10000"),
+                            adminFeeType = TopUpAdminFeeType.PERCENTAGE_BPS_CEIL,
+                            adminFeeAmount = BigDecimal.ZERO,
+                            adminFeeBps = 70,
+                            expiryMinutes = 30,
+                            supportedBanks = persistentListOf(),
+                        ),
+                    ),
+                )
+            )
+            startTopUpHandler = { input ->
+                Ok(
+                    TopUpRecord(
+                        referenceNumber = TopUpReference("TOPUP-HOISTED"),
+                        status = TopUpStatus.PENDING,
+                        amount = BigDecimal.valueOf(input.amountRupiah),
+                        adminFee = BigDecimal("4500"),
+                        totalAmount = BigDecimal.valueOf(input.amountRupiah + 4500L),
+                        paymentMethod = input.paymentMethod,
+                        instructions = null,
+                    )
+                )
+            }
+        }
+        val handle = SavedStateHandle(mapOf("prefillAmountRupiah" to 75_000L))
+        val viewModel = WalletViewModel(
+            walletRepository = repo,
+            featureFlagProvider = FakeFeatureFlagProvider(walletTopUpEnabled = true),
+            savedStateHandle = handle,
+        )
+        advanceUntilIdle()
+
+        val initial = viewModel.uiState.value as WalletLoadedUiState
+        assertEquals("75000", initial.amountInput)
+        assertEquals(TopUpPaymentMethod.MIDTRANS_VA, initial.selectedMethod)
+        assertEquals(VirtualAccountBank.BNI, initial.resolvedSelectedBank)
+
+        viewModel.onAmountChanged("")
+        viewModel.submitTopUp()
+        val invalidState = viewModel.uiState.value as WalletLoadedUiState
+        assertEquals(
+            ClientValidationFailure(ClientValidationReason.TOP_UP_AMOUNT_INVALID),
+            invalidState.actionFailure,
+        )
+
+        viewModel.onSelectPresetAmount(100_000L)
+        viewModel.onSelectBank(VirtualAccountBank.BRI)
+        val afterDraftEdit = viewModel.uiState.value as WalletLoadedUiState
+        assertNull(afterDraftEdit.actionFailure)
+        assertEquals("100000", afterDraftEdit.amountInput)
+        assertEquals(VirtualAccountBank.BRI, afterDraftEdit.resolvedSelectedBank)
+
+        viewModel.refresh()
+        advanceUntilIdle()
+        val afterRefresh = viewModel.uiState.value as WalletLoadedUiState
+        assertEquals("100000", afterRefresh.amountInput)
+        assertEquals(TopUpPaymentMethod.MIDTRANS_VA, afterRefresh.selectedMethod)
+        assertEquals(VirtualAccountBank.BRI, afterRefresh.resolvedSelectedBank)
+
+        viewModel.submitTopUp()
+        advanceUntilIdle()
+        assertEquals(1, repo.startTopUpInputs.size)
+        assertEquals(100_000L, repo.startTopUpInputs.first().amountRupiah)
+        assertEquals(TopUpPaymentMethod.MIDTRANS_VA, repo.startTopUpInputs.first().paymentMethod)
+        assertEquals(VirtualAccountBank.BRI, repo.startTopUpInputs.first().bank)
+
+        viewModel.prefillAmount(125_000L)
+        viewModel.onSelectMethod(TopUpPaymentMethod.MIDTRANS_QRIS)
+        viewModel.submitTopUp()
+        advanceUntilIdle()
+        assertEquals(2, repo.startTopUpInputs.size)
+        assertEquals(125_000L, repo.startTopUpInputs[1].amountRupiah)
+        assertEquals(TopUpPaymentMethod.MIDTRANS_QRIS, repo.startTopUpInputs[1].paymentMethod)
+        assertNull(repo.startTopUpInputs[1].bank)
     }
 }

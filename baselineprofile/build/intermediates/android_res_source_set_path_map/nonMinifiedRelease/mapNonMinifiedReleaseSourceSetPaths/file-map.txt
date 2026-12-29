@@ -1,0 +1,8 @@
+com.kinetix.shop.baselineprofile-pngs-0 /Users/super/Development/real_time_ecommerce_app/kinetix-android/baselineprofile/build/generated/res/pngs/nonMinifiedRelease
+com.kinetix.shop.baselineprofile-updated_navigation_xml-1 /Users/super/Development/real_time_ecommerce_app/kinetix-android/baselineprofile/build/generated/updated_navigation_xml/nonMinifiedRelease
+com.kinetix.shop.baselineprofile-packageNonMinifiedReleaseResources-2 /Users/super/Development/real_time_ecommerce_app/kinetix-android/baselineprofile/build/intermediates/incremental/nonMinifiedRelease/packageNonMinifiedReleaseResources/merged.dir
+com.kinetix.shop.baselineprofile-packageNonMinifiedReleaseResources-3 /Users/super/Development/real_time_ecommerce_app/kinetix-android/baselineprofile/build/intermediates/incremental/nonMinifiedRelease/packageNonMinifiedReleaseResources/stripped.dir
+com.kinetix.shop.baselineprofile-nonMinifiedRelease-4 /Users/super/Development/real_time_ecommerce_app/kinetix-android/baselineprofile/build/intermediates/merged_res/nonMinifiedRelease/mergeNonMinifiedReleaseResources
+com.kinetix.shop.baselineprofile-main-5 /Users/super/Development/real_time_ecommerce_app/kinetix-android/baselineprofile/src/main/res
+com.kinetix.shop.baselineprofile-nonMinifiedRelease-6 /Users/super/Development/real_time_ecommerce_app/kinetix-android/baselineprofile/src/nonMinifiedRelease/res
+gradleHome-0 /Users/super/.gradle

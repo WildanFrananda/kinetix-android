@@ -8,6 +8,8 @@ import com.kinetix.shop.models.checkout.UnfinishedCheckoutAttempt
 import com.kinetix.shop.models.checkout.WaitingRoomStatus
 import com.kinetix.shop.models.profile.DeliveryProfile
 import com.kinetix.shop.models.wallet.CustomerWallet
+import java.math.BigDecimal
+import java.math.RoundingMode
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -40,6 +42,18 @@ data class CheckoutReadyUiState(
 ) : CheckoutUiState {
     val isWalletSufficientForQuote: Boolean? = if (wallet != null && quote != null) {
         wallet.availableBalance >= quote.finalTotal
+    } else {
+        null
+    }
+
+    val walletShortfallRupiah: Long? = if (wallet != null) {
+        val targetTotal = quote?.finalTotal ?: cart.subtotal
+        val shortfall = targetTotal.subtract(wallet.availableBalance)
+        if (shortfall > BigDecimal.ZERO) {
+            shortfall.setScale(0, RoundingMode.CEILING).toLong().takeIf { it > 0L }
+        } else {
+            null
+        }
     } else {
         null
     }

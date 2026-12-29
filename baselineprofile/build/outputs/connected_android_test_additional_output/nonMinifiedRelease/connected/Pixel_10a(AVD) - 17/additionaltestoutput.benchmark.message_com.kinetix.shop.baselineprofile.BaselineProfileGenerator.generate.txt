@@ -1,0 +1,6 @@
+BaselineProfileGenerator_generate
+Total run time Ns: 115958616930.
+Baseline profile [results](file://BaselineProfileGenerator_generate-startup-prof-2026-12-29-01-46-56.txt)
+
+To copy the profile use:
+adb -e pull "/sdcard/Android/media/com.kinetix.shop.baselineprofile/additional_test_output/BaselineProfileGenerator_generate-startup-prof.txt" .

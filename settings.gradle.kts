@@ -26,3 +26,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "kinetix-android"
 include(":app")
+include(":baselineprofile")

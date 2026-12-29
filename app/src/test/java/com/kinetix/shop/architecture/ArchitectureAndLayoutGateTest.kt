@@ -15,6 +15,14 @@ class ArchitectureAndLayoutGateTest {
         projectRoot,
         "app/src/test/java/com/kinetix/shop",
     )
+    private val androidTestJavaRoot = File(
+        projectRoot,
+        "app/src/androidTest/java/com/kinetix/shop",
+    )
+    private val baselineProfileJavaRoot = File(
+        projectRoot,
+        "baselineprofile/src/main/java/com/kinetix/shop/baselineprofile",
+    )
 
     private val allowedLayerImports: Map<String, Set<String>> = mapOf(
         "ui" to setOf("ui", "viewmodels", "state", "routes", "models", "core"),
@@ -193,6 +201,8 @@ class ArchitectureAndLayoutGateTest {
         val violations = mutableListOf<String>()
         val files = allKotlinFiles(mainJavaRoot) +
             allKotlinFiles(testJavaRoot) +
+            allKotlinFiles(androidTestJavaRoot) +
+            allKotlinFiles(baselineProfileJavaRoot) +
             listOf(
                 File(
                     projectRoot,
@@ -205,6 +215,10 @@ class ArchitectureAndLayoutGateTest {
                 File(
                     projectRoot,
                     "app/build.gradle.kts",
+                ),
+                File(
+                    projectRoot,
+                    "baselineprofile/build.gradle.kts",
                 ),
             )
 
@@ -394,7 +408,10 @@ class ArchitectureAndLayoutGateTest {
         )
         val violations = mutableListOf<String>()
 
-        (allKotlinFiles(mainJavaRoot) + allKotlinFiles(testJavaRoot)).forEach { file ->
+        (allKotlinFiles(mainJavaRoot) +
+            allKotlinFiles(testJavaRoot) +
+            allKotlinFiles(androidTestJavaRoot) +
+            allKotlinFiles(baselineProfileJavaRoot)).forEach { file ->
             val expectedName = file.nameWithoutExtension
             val declaredNames = mutableListOf<String>()
 

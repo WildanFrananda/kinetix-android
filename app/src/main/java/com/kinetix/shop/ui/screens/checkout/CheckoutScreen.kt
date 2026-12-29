@@ -88,7 +88,7 @@ private val CheckoutTierOptions: List<Pair<ShippingServiceTier?, Int>> = listOf(
 @Composable
 fun CheckoutScreen(
     viewModel: CheckoutViewModel,
-    onNavigateToWallet: () -> Unit,
+    onNavigateToWallet: (Long?) -> Unit,
     onViewOrder: (OrderId) -> Unit,
     onBackToCart: () -> Unit,
     onContinueShopping: () -> Unit,
@@ -221,7 +221,7 @@ fun CheckoutScreen(
                                 OutlinedButton(
                                     shape = MaterialTheme.shapes.small,
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-                                    onClick = onNavigateToWallet,
+                                    onClick = { onNavigateToWallet(current.walletShortfallRupiah) },
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .heightIn(min = 48.dp),
@@ -301,7 +301,7 @@ fun CheckoutScreen(
                                         shape = MaterialTheme.shapes.small,
                                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                        onClick = onNavigateToWallet,
+                                        onClick = { onNavigateToWallet(current.walletShortfallRupiah) },
                                         modifier = Modifier.heightIn(min = 48.dp),
                                     ) {
                                         Text(

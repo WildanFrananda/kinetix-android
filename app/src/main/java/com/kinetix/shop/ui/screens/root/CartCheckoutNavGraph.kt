@@ -74,7 +74,7 @@ object CartCheckoutNavGraph {
                     }
                     CheckoutScreen(
                         viewModel = checkoutViewModel,
-                        onNavigateToWallet = callbacks.onNavigateToWallet,
+                        onNavigateToWallet = callbacks.onNavigateToWalletWithPrefill,
                         onViewOrder = { orderId ->
                             navController.navigate(OrderDetailRoute(orderId = orderId.value)) {
                                 popUpTo<CheckoutRoute> { inclusive = true }

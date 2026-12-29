@@ -5,8 +5,10 @@ import com.kinetix.shop.models.ids.IdempotencyKey
 import com.kinetix.shop.models.ids.TopUpReference
 import com.kinetix.shop.models.wallet.CustomerWallet
 import com.kinetix.shop.models.wallet.TopUpHistoryItem
+import com.kinetix.shop.models.wallet.TopUpPaymentMethod
 import com.kinetix.shop.models.wallet.TopUpPolicy
 import com.kinetix.shop.models.wallet.TrackedTopUpItem
+import com.kinetix.shop.models.wallet.VirtualAccountBank
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
@@ -32,6 +34,9 @@ data class WalletLoadedUiState(
     val ledgerUnavailableFailure: Failure? = null,
     val actionFailure: Failure? = null,
     val highlightedPendingReference: TopUpReference? = null,
+    val amountInput: String = "",
+    val selectedMethod: TopUpPaymentMethod = TopUpPaymentMethod.MIDTRANS_VA,
+    val selectedBank: VirtualAccountBank = VirtualAccountBank.BCA,
 ) : WalletUiState {
     val unfinishedTopUps: ImmutableList<TrackedTopUpItem> =
         trackedTopUps.filter { it.needsUserResolution }.toImmutableList()
@@ -41,5 +46,13 @@ data class WalletLoadedUiState(
     val visibleServerHistory: ImmutableList<TopUpHistoryItem> = run {
         val trackedRefs = activeAndRecentTopUps.mapNotNull { it.referenceNumber?.value }.toSet()
         topUpHistory.filterNot { it.referenceNumber.value in trackedRefs }.toImmutableList()
+    }
+    val resolvedSelectedBank: VirtualAccountBank = run {
+        val supportedBanks = policy
+            ?.methodPolicy(TopUpPaymentMethod.MIDTRANS_VA)
+            ?.supportedBanks
+            ?.takeIf { it.isNotEmpty() }
+            ?: VirtualAccountBank.entries
+        selectedBank.takeIf { it in supportedBanks } ?: supportedBanks.first()
     }
 }

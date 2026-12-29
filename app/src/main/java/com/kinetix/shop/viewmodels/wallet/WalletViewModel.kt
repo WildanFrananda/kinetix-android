@@ -1,5 +1,7 @@
 package com.kinetix.shop.viewmodels.wallet
 
+import android.annotation.SuppressLint
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kinetix.shop.core.config.NetworkPolicy
@@ -52,9 +54,24 @@ import kotlinx.coroutines.launch
 class WalletViewModel @Inject constructor(
     private val walletRepository: WalletRepository,
     private val featureFlagProvider: FeatureFlagProvider,
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
+    @SuppressLint("VisibleForTests")
+    constructor(
+        walletRepository: WalletRepository,
+        featureFlagProvider: FeatureFlagProvider,
+    ) : this(
+        walletRepository = walletRepository,
+        featureFlagProvider = featureFlagProvider,
+        savedStateHandle = SavedStateHandle(),
+    )
+
     private val mutableState = MutableStateFlow<WalletUiState>(WalletLoadingUiState)
     val uiState: StateFlow<WalletUiState> = mutableState.asStateFlow()
+
+    private var draftAmountInput: String = resolveInitialAmountInput(savedStateHandle)
+    private var draftSelectedMethod: TopUpPaymentMethod = resolveInitialMethod(savedStateHandle)
+    private var draftSelectedBank: VirtualAccountBank = resolveInitialBank(savedStateHandle)
 
     private var loadJob: Job? = null
     private var submitJob: Job? = null
@@ -102,6 +119,77 @@ class WalletViewModel @Inject constructor(
         if (current.actionFailure != null) {
             mutableState.value = current.copy(actionFailure = null)
         }
+    }
+
+    fun onAmountChanged(
+        updated: String,
+    ) {
+        val normalized = normalizeDraftAmount(updated)
+        draftAmountInput = normalized
+        savedStateHandle[KEY_DRAFT_AMOUNT] = normalized
+        val current = mutableState.value as? WalletLoadedUiState ?: return
+        mutableState.value = current.copy(
+            amountInput = normalized,
+            actionFailure = null,
+        )
+    }
+
+    fun onSelectPresetAmount(
+        presetAmountRupiah: Long,
+    ) {
+        if (presetAmountRupiah <= 0L) {
+            return
+        }
+        onAmountChanged(presetAmountRupiah.toString())
+    }
+
+    fun prefillAmount(
+        amountRupiah: Long,
+    ) {
+        if (amountRupiah <= 0L) {
+            return
+        }
+        onAmountChanged(amountRupiah.toString())
+    }
+
+    fun onSelectMethod(
+        method: TopUpPaymentMethod,
+    ) {
+        if (method == TopUpPaymentMethod.UNKNOWN) {
+            return
+        }
+        draftSelectedMethod = method
+        savedStateHandle[KEY_DRAFT_METHOD] = method.wireName
+        val current = mutableState.value as? WalletLoadedUiState ?: return
+        mutableState.value = current.copy(
+            selectedMethod = method,
+            actionFailure = null,
+        )
+    }
+
+    fun onSelectBank(
+        bank: VirtualAccountBank,
+    ) {
+        draftSelectedBank = bank
+        savedStateHandle[KEY_DRAFT_BANK] = bank.wireName
+        val current = mutableState.value as? WalletLoadedUiState ?: return
+        mutableState.value = current.copy(
+            selectedBank = bank,
+            actionFailure = null,
+        )
+    }
+
+    fun submitTopUp() {
+        val current = mutableState.value as? WalletLoadedUiState ?: return
+        createTopUp(
+            rawAmount = current.amountInput,
+            paymentMethod = current.selectedMethod,
+            bank = if (current.selectedMethod == TopUpPaymentMethod.MIDTRANS_VA) {
+                current.resolvedSelectedBank
+            } else {
+                null
+            },
+        )
     }
 
     fun loadMoreTopUpHistory() {
@@ -687,6 +775,9 @@ class WalletViewModel @Inject constructor(
                         isTopUpEnabled = featureFlagProvider.isWalletTopUpEnabled(),
                         isRefreshing = false,
                         ledgerUnavailableFailure = ledgerFailure,
+                        amountInput = draftAmountInput,
+                        selectedMethod = draftSelectedMethod,
+                        selectedBank = draftSelectedBank,
                     )
 
                     hydratePendingTopUpStatuses(generation)
@@ -1129,7 +1220,51 @@ class WalletViewModel @Inject constructor(
         return stripped.toLongOrNull()
     }
 
+    private fun normalizeDraftAmount(
+        raw: String,
+    ): String {
+        return raw.filter { it.isDigit() }.take(MAX_AMOUNT_DIGITS)
+    }
+
+    private fun resolveInitialAmountInput(
+        handle: SavedStateHandle,
+    ): String {
+        val savedDraft = handle.get<String>(KEY_DRAFT_AMOUNT)
+        if (savedDraft != null) {
+            return normalizeDraftAmount(savedDraft)
+        }
+        val routePrefill = handle.get<Long>(KEY_ROUTE_PREFILL_AMOUNT)
+        if (routePrefill != null && routePrefill > 0L) {
+            return normalizeDraftAmount(routePrefill.toString())
+        }
+        return ""
+    }
+
+    private fun resolveInitialMethod(
+        handle: SavedStateHandle,
+    ): TopUpPaymentMethod {
+        val wire = handle.get<String>(KEY_DRAFT_METHOD) ?: return TopUpPaymentMethod.MIDTRANS_VA
+        val parsed = TopUpPaymentMethod.fromWire(wire)
+        return if (parsed == TopUpPaymentMethod.UNKNOWN) {
+            TopUpPaymentMethod.MIDTRANS_VA
+        } else {
+            parsed
+        }
+    }
+
+    private fun resolveInitialBank(
+        handle: SavedStateHandle,
+    ): VirtualAccountBank {
+        val wire = handle.get<String>(KEY_DRAFT_BANK) ?: return VirtualAccountBank.BCA
+        return VirtualAccountBank.fromWire(wire) ?: VirtualAccountBank.BCA
+    }
+
     companion object {
         private const val HISTORY_PAGE_SIZE = 20
+        private const val MAX_AMOUNT_DIGITS = 9
+        private const val KEY_DRAFT_AMOUNT = "wallet_draft_amount"
+        private const val KEY_DRAFT_METHOD = "wallet_draft_method"
+        private const val KEY_DRAFT_BANK = "wallet_draft_bank"
+        private const val KEY_ROUTE_PREFILL_AMOUNT = "prefillAmountRupiah"
     }
 }

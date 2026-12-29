@@ -475,6 +475,7 @@ class CheckoutViewModelTest {
         assertEquals("Wildan", initialReady.recipientNameInput)
         assertEquals(BigDecimal("192000"), initialReady.quote?.finalTotal)
         assertEquals(true, initialReady.isWalletSufficientForQuote)
+        assertNull(initialReady.walletShortfallRupiah)
 
         viewModel.onShippingTierSelected(ShippingServiceTier.KINETIX_INSTANT)
         advanceUntilIdle()
@@ -482,5 +483,6 @@ class CheckoutViewModelTest {
         val afterInstant = viewModel.uiState.value as CheckoutReadyUiState
         assertEquals(BigDecimal("580000"), afterInstant.quote?.finalTotal)
         assertEquals(false, afterInstant.isWalletSufficientForQuote)
+        assertEquals(80_000L, afterInstant.walletShortfallRupiah)
     }
 }

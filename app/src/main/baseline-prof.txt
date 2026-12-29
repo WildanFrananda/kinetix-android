@@ -21,4 +21,4 @@ Lcom/kinetix/shop/core/format/LocaleFormatter;
 Lcom/kinetix/shop/viewmodels/root/AppRootViewModel;
 Lcom/kinetix/shop/viewmodels/catalog/HomeCatalogViewModel;
 Lcom/kinetix/shop/repositories/auth/SessionRepositoryImpl;
-Lcom/kinetix/shop/services/session/EncryptedFileTokenStore;
+Lcom/kinetix/shop/services/storage/EncryptedFileTokenStore;

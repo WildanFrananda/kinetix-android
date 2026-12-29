@@ -24,9 +24,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -34,8 +31,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kinetix.shop.R
-import com.kinetix.shop.models.wallet.TopUpPaymentMethod
-import com.kinetix.shop.models.wallet.VirtualAccountBank
 import com.kinetix.shop.state.wallet.WalletBuyerOnlyUiState
 import com.kinetix.shop.state.wallet.WalletErrorUiState
 import com.kinetix.shop.state.wallet.WalletLoadedUiState
@@ -57,21 +52,7 @@ fun WalletScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
 
-    var amountInput by rememberSaveable { mutableStateOf("") }
-    var selectedMethodWire by rememberSaveable { mutableStateOf(TopUpPaymentMethod.MIDTRANS_VA.wireName) }
-    var selectedBankWire by rememberSaveable { mutableStateOf(VirtualAccountBank.BCA.wireName) }
-
-    val selectedMethod = TopUpPaymentMethod.fromWire(selectedMethodWire)
     val loaded = state as? WalletLoadedUiState
-    val supportedBanks = loaded?.policy
-        ?.methodPolicy(TopUpPaymentMethod.MIDTRANS_VA)
-        ?.supportedBanks
-        ?.takeIf { it.isNotEmpty() }
-        ?: VirtualAccountBank.entries
-    val selectedBank = VirtualAccountBank.fromWire(selectedBankWire)
-        ?.takeIf { it in supportedBanks }
-        ?: supportedBanks.first()
-
     val highlightedReference = loaded?.highlightedPendingReference
 
     LaunchedEffect(highlightedReference) {
@@ -271,40 +252,28 @@ fun WalletScreen(
                             contentType = "composer_card",
                         ) {
                             WalletTopUpComposerCard(
-                                amountInput = amountInput,
-                                selectedMethod = selectedMethod,
-                                selectedBank = selectedBank,
+                                amountInput = current.amountInput,
+                                selectedMethod = current.selectedMethod,
+                                selectedBank = current.resolvedSelectedBank,
                                 policy = current.policy,
                                 activePendingCount = current.activePendingCount,
                                 isTopUpEnabled = current.isTopUpEnabled,
                                 isLedgerAvailable = current.ledgerUnavailableFailure == null,
                                 isSubmitting = current.isSubmitting,
                                 onAmountChanged = { updated ->
-                                    amountInput = updated
-                                    viewModel.clearActionFailure()
+                                    viewModel.onAmountChanged(updated)
                                 },
                                 onSelectPresetAmount = { preset ->
-                                    amountInput = preset.toString()
-                                    viewModel.clearActionFailure()
+                                    viewModel.onSelectPresetAmount(preset)
                                 },
                                 onSelectMethod = { method ->
-                                    selectedMethodWire = method.wireName
-                                    viewModel.clearActionFailure()
+                                    viewModel.onSelectMethod(method)
                                 },
                                 onSelectBank = { bank ->
-                                    selectedBankWire = bank.wireName
-                                    viewModel.clearActionFailure()
+                                    viewModel.onSelectBank(bank)
                                 },
                                 onSubmit = {
-                                    viewModel.createTopUp(
-                                        rawAmount = amountInput,
-                                        paymentMethod = selectedMethod,
-                                        bank = if (selectedMethod == TopUpPaymentMethod.MIDTRANS_VA) {
-                                            selectedBank
-                                        } else {
-                                            null
-                                        },
-                                    )
+                                    viewModel.submitTopUp()
                                 },
                             )
                         }

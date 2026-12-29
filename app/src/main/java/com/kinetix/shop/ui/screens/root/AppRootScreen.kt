@@ -178,7 +178,8 @@ fun AppRootScreen(
                 }
             }
             isOnWallet -> {
-                pendingAuthTarget = "wallet"
+                val prefillAmount = backStackEntry?.toRoute<WalletRoute>()?.prefillAmountRupiah ?: 0L
+                pendingAuthTarget = if (prefillAmount > 0L) "wallet:$prefillAmount" else "wallet"
                 navController.navigate(SignInRoute) {
                     popUpTo<WalletRoute> { inclusive = true }
                     launchSingleTop = true
@@ -272,7 +273,13 @@ fun AppRootScreen(
                     navController.navigate(OrderReviewsRoute(orderId = orderId)) { launchSingleTop = true }
                 }
             }
-            target == "wallet" -> navController.navigate(WalletRoute) { launchSingleTop = true }
+            target == "wallet" -> navController.navigate(WalletRoute()) { launchSingleTop = true }
+            target != null && target.startsWith("wallet:") -> {
+                val prefillAmount = target.removePrefix("wallet:").toLongOrNull()?.takeIf { it > 0L } ?: 0L
+                navController.navigate(WalletRoute(prefillAmountRupiah = prefillAmount)) {
+                    launchSingleTop = true
+                }
+            }
             target == "profile" -> navigateTopLevelTab(ProfileRoute)
             target == "two_factor_settings" -> navController.navigate(TwoFactorSettingsRoute) {
                 launchSingleTop = true
@@ -287,7 +294,12 @@ fun AppRootScreen(
             isSignedInProvider = { sessionState is SessionSignedIn },
             onRequireSignInForTarget = { target -> requireSignInForTarget(target) },
             onNavigateTopLevelTab = { route -> navigateTopLevelTab(route) },
-            onNavigateToWallet = { navigateAuthenticated("wallet", WalletRoute) },
+            onNavigateToWallet = { navigateAuthenticated("wallet", WalletRoute()) },
+            onNavigateToWalletWithPrefill = { prefillRupiah ->
+                val normalized = prefillRupiah?.takeIf { it > 0L } ?: 0L
+                val authTarget = if (normalized > 0L) "wallet:$normalized" else "wallet"
+                navigateAuthenticated(authTarget, WalletRoute(prefillAmountRupiah = normalized))
+            },
             onNavigateToCheckout = { navigateAuthenticated("checkout", CheckoutRoute) },
             onNavigateToOrders = { navigateAuthenticated("orders", OrdersRoute) },
             onNavigateToDeliveryAddress = { navigateAuthenticated("delivery_address", DeliveryAddressRoute) },

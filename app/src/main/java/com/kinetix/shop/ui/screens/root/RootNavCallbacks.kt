@@ -11,6 +11,7 @@ data class RootNavCallbacks(
     val onRequireSignInForTarget: (String) -> Unit,
     val onNavigateTopLevelTab: (Any) -> Unit,
     val onNavigateToWallet: () -> Unit,
+    val onNavigateToWalletWithPrefill: (Long?) -> Unit,
     val onNavigateToCheckout: () -> Unit,
     val onNavigateToOrders: () -> Unit,
     val onNavigateToDeliveryAddress: () -> Unit,
